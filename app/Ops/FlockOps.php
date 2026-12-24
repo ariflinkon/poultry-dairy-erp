@@ -7,6 +7,7 @@ use App\Farm\CurrentFarm;
 use App\Farm\FlockFigures;
 use App\Farm\Holds;
 use App\Farm\Ledger;
+use App\Farm\Standards;
 use App\Farm\Store;
 use App\Models\Batch;
 use App\Models\Farm;
@@ -38,7 +39,8 @@ class FlockOps
             throw new Refused('no_birds');
         }
         $batch = Batch::create(['id' => $d['id'], 'unit_id' => $unit->id, 'name' => $d['name'], 'kind' => $d['kind'], 'breed' => $d['breed'] ?? null,
-            'placed_on' => $op->work_date, 'placed' => $placed, 'chick_g' => $d['chick_g'] ?? null, 'hatchery_id' => $d['party_id'] ?? null, 'state' => 'running']);
+            'placed_on' => $op->work_date, 'counted_from' => empty($d['so_far']) ? $op->work_date : max($op->work_date, Calc::dhakaDate($op->received_at->timestamp)),
+            'standard_id' => Standards::pick($d['kind'], $d['breed'] ?? null, $op->work_date), 'placed' => $placed, 'chick_g' => $d['chick_g'] ?? null, 'hatchery_id' => $d['party_id'] ?? null, 'state' => 'running']);
         $unit->update(['state' => 'running', 'state_since' => $op->work_date]);
         $about = ['batch_id' => $batch->id];
         Ledger::move($op, 'birds', ['outside', $about], ['shed', $about], $placed);
@@ -59,7 +61,7 @@ class FlockOps
             $this->read($op, 'weight', $d['chick_g'], $batch);
         }
 
-        return ['batch' => $batch->id, 'placed' => $placed, 'crowded' => $unit->capacity !== null && $placed > $unit->capacity];
+        return ['batch' => $batch->id, 'placed' => $placed, 'crowded' => Standards::crowded($unit, $placed)];
     }
 
     #[Op('batch.daily', 'daily', [

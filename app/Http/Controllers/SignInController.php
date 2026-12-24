@@ -66,14 +66,17 @@ class SignInController extends Controller
     /** The phone app trades the code of the browser for its own key. The code works once. */
     public function appKey(Request $request): JsonResponse
     {
-        $data = $request->validate(['code' => 'required|string|size:48', 'secret' => 'required|string|between:32,128', 'device' => 'required|string|between:8,64']);
+        $data = $request->validate(['code' => 'required|string|size:48', 'secret' => 'required|string|between:32,128', 'device' => 'required|string|between:8,64', 'device_name' => 'nullable|string|max:80']);
         $found = Cache::pull('app-code:'.hash('sha256', $data['code']));
         $member = $found && hash_equals($found['hash'], hash('sha256', $data['secret'])) ? Membership::withoutGlobalScope('farm')->find($found['member']) : null;
         if (! $member) {
             return response()->json(['error' => ['code' => 'sign_in', 'message' => __('refused.sign_in')]], 422);
         }
 
-        return response()->json(['key' => AccessToken::issue($member, 'app', $data['device'])[1]]);
+        [$token, $secret] = AccessToken::issue($member, 'app', $data['device']);
+        $token->update(['device_name' => $data['device_name'] ?? null]);
+
+        return response()->json(['key' => $secret]);
     }
 
     public function logout(Request $request): RedirectResponse

@@ -139,6 +139,19 @@ final class Calc
         return $perDay > 0 ? intdiv(max(0, $stock), $perDay) : null;
     }
 
+    /** More birds than the shed holds, by its written capacity or by the floor each bird needs. A square foot is 929.0304 cm². */
+    public static function crowded(int $birds, ?int $capacity, ?int $lengthCm, ?int $widthCm, ?int $sqftX100): bool
+    {
+        return ($capacity !== null && $birds > $capacity)
+            || ($lengthCm !== null && $widthCm !== null && $sqftX100 !== null && $lengthCm * $widthCm * 1_000_000 < $birds * $sqftX100 * 9_290_304);
+    }
+
+    /** Worth asking once before it is saved: many times yesterday's number, and not a small number. */
+    public static function unusual(int $value, ?int $yesterday, int $times, int $least): bool
+    {
+        return $yesterday !== null && $value >= $least && $value >= max(1, $yesterday) * $times;
+    }
+
     /** Quantity in grams or millilitres, price for a kilogram or a litre. */
     public static function amount(int $qty, int $priceP): int
     {

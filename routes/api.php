@@ -1,13 +1,32 @@
 <?php
 
 use App\Http\Controllers\EntriesController;
+use App\Http\Controllers\FarmsController;
+use App\Http\Controllers\FilesController;
+use App\Http\Controllers\HistoryController;
+use App\Http\Controllers\PeopleController;
 use App\Http\Controllers\SignInController;
 use App\Http\Middleware\EnterFarm;
 use Illuminate\Support\Facades\Route;
 
-Route::post('v1/app-key', [SignInController::class, 'appKey'])->middleware('throttle:20,1');
+Route::middleware('throttle:20,1')->prefix('v1')->group(function () {
+    Route::post('app-key', [SignInController::class, 'appKey']);
+    Route::post('phone/link', [PeopleController::class, 'link']);
+    Route::get('phone/people', [PeopleController::class, 'onPhone']);
+    Route::post('phone/pin', [PeopleController::class, 'pinSignIn']);
+});
 
 Route::prefix('v1')->middleware(['throttle:240,1', EnterFarm::class])->group(function () {
     Route::get('state', [EntriesController::class, 'state']);
     Route::post('entries', [EntriesController::class, 'store']);
+    Route::get('history', HistoryController::class);
+    Route::post('files', [FilesController::class, 'store']);
+    Route::get('files/{id}', [FilesController::class, 'show'])->whereUuid('id');
+    Route::get('farms', [FarmsController::class, 'list']);
+    Route::post('farms', [FarmsController::class, 'add']);
+    Route::post('farms/switch', [FarmsController::class, 'switch']);
+    Route::post('people/{id}/pin', [PeopleController::class, 'pin'])->whereNumber('id');
+    Route::post('people/link-code', [PeopleController::class, 'linkCode']);
+    Route::get('phones', [PeopleController::class, 'phones']);
+    Route::post('phones/remove', [PeopleController::class, 'removePhone']);
 });

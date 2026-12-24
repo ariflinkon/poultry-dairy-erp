@@ -72,6 +72,8 @@ final _plain = <String, Function>{
   'dhakaDate': Calc.dhakaDate,
   'trustedNow': Calc.trustedNow,
   'ageDays': Calc.ageDays,
+  'crowded': Calc.crowded,
+  'unusual': Calc.unusual,
 };
 
 void main() {

@@ -19,7 +19,11 @@ class FarmOps
         'mode' => 'sometimes|in:easy,full', 'settings' => 'sometimes|array',
         'settings.cycle_days' => 'integer|between:1,60', 'settings.gestation_days' => 'integer|between:100,400', 'settings.dry_days' => 'integer|between:0,120',
         'settings.signal_percent' => 'integer|between:5,50', 'settings.bag_kg' => 'integer|between:1,100', 'settings.unusual_times' => 'integer|between:2,20',
-        'settings.manager_sale_limit_p' => 'integer|min:0',
+        'settings.manager_sale_limit_p' => 'nullable|integer|min:0',
+        'settings.feed_unit' => 'in:bag,kg,mon', 'settings.egg_unit' => 'in:piece,hali,dozen,tray', 'settings.mon_g' => 'integer|between:37000,42000',
+        'settings.floor_sqft_x100' => 'nullable|integer|between:5,1000', 'settings.weigh_days' => 'integer|between:1,60',
+        'settings.time_daily' => 'date_format:H:i', 'settings.time_am' => 'date_format:H:i', 'settings.time_pm' => 'date_format:H:i',
+        'settings.extras' => 'array|max:40', 'settings.extras.*' => 'string|max:30', 'settings.yard' => 'array:w,h', 'settings.yard.*' => 'integer|between:100,10000',
     ])]
     public function farm(Operation $op, array $d, bool $accepted = false): array
     {
@@ -27,6 +31,7 @@ class FarmOps
         if (isset($d['settings'])) {
             $d['settings'] = array_merge($farm->settings ?? [], $d['settings']);
         }
+        // Only what the rules know is kept.
         $farm->update($d);
 
         return ['farm' => $farm->only('name', 'kinds', 'mode', 'settings')];

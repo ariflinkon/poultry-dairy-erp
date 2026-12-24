@@ -50,6 +50,16 @@
     {"id": "T19 missing day is not zero", "fn": "trend", "in": {"today": 200000, "last7": [200000, null, 200000, 200000, 200000, 200000, 200000], "limitPercent": 15}, "out": {"average": 200000, "changeX10": 0, "signal": "none", "estimated": true}},
     {"id": "too few days for a trend", "fn": "trend", "in": {"today": 1, "last7": [null, null, null, null, null, 200000, 200000], "limitPercent": 15}, "out": {"average": null, "changeX10": null, "signal": "none", "estimated": true}},
     {"id": "day 0", "fn": "ageDays", "in": {"placedOn": "2026-12-24", "on": "2026-12-24"}, "out": 0},
-    {"id": "over new year", "fn": "ageDays", "in": {"placedOn": "2026-12-24", "on": "2027-01-28"}, "out": 35}
+    {"id": "over new year", "fn": "ageDays", "in": {"placedOn": "2026-12-24", "on": "2027-01-28"}, "out": 35},
+    {"id": "F003 more than the capacity", "fn": "crowded", "in": {"birds": 1001, "capacity": 1000, "lengthCm": null, "widthCm": null, "sqftX100": null}, "out": true},
+    {"id": "F003 as many as the capacity", "fn": "crowded", "in": {"birds": 1000, "capacity": 1000, "lengthCm": null, "widthCm": null, "sqftX100": null}, "out": false},
+    {"id": "F003 10,000 birds of 1 sqft on 100 by 100 feet", "fn": "crowded", "in": {"birds": 10000, "capacity": null, "lengthCm": 3048, "widthCm": 3048, "sqftX100": 100}, "out": false},
+    {"id": "F003 one more bird than the floor has room for", "fn": "crowded", "in": {"birds": 10001, "capacity": null, "lengthCm": 3048, "widthCm": 3048, "sqftX100": 100}, "out": true},
+    {"id": "F003 nothing known, so no warning", "fn": "crowded", "in": {"birds": 5000, "capacity": null, "lengthCm": 3000, "widthCm": 3000, "sqftX100": null}, "out": false},
+    {"id": "F016 30 dead after 2 yesterday", "fn": "unusual", "in": {"value": 30, "yesterday": 2, "times": 3, "least": 5}, "out": true},
+    {"id": "F016 3 dead after 1 is too few to ask", "fn": "unusual", "in": {"value": 3, "yesterday": 1, "times": 3, "least": 5}, "out": false},
+    {"id": "F016 6 dead after none", "fn": "unusual", "in": {"value": 6, "yesterday": 0, "times": 3, "least": 5}, "out": true},
+    {"id": "F016 no yesterday to compare with", "fn": "unusual", "in": {"value": 30, "yesterday": null, "times": 3, "least": 5}, "out": false},
+    {"id": "F016 exactly three times", "fn": "unusual", "in": {"value": 15, "yesterday": 5, "times": 3, "least": 5}, "out": true}
   ]
 }

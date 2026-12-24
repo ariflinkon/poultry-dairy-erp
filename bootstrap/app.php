@@ -22,7 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // The web app uses the same API with its session cookie, so the API needs the session and the check of the origin.
         $middleware->web(replace: [PreventRequestForgery::class => CheckOriginUnlessBearer::class]);
         // Has no cookie to protect: the app proves itself with its own secret.
-        $middleware->preventRequestForgery(except: ['api/v1/app-key']);
+        $middleware->preventRequestForgery(except: ['api/v1/app-key', 'api/v1/phone/*']);
         $middleware->group('api', [EncryptCookies::class, AddQueuedCookiesToResponse::class, StartSession::class, CheckOriginUnlessBearer::class, SubstituteBindings::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

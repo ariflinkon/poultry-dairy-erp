@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Farm\BelongsToFarm;
+use App\Farm\EntryData;
 use Illuminate\Database\Eloquent\Model;
 
 class Operation extends Model
@@ -15,6 +16,6 @@ class Operation extends Model
 
     protected function casts(): array
     {
-        return ['data' => 'array', 'result' => 'array', 'received_at' => 'datetime', 'device_at' => 'datetime'];
+        return ['data' => EntryData::class, 'result' => 'array', 'received_at' => 'datetime', 'device_at' => 'datetime'];
     }
 }

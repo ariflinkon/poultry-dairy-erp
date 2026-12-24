@@ -9,6 +9,7 @@ use App\Models\Operation;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use ReflectionClass;
 
 /**
@@ -17,7 +18,7 @@ use ReflectionClass;
  */
 final class Desk
 {
-    private const HANDLERS = [FarmOps::class, FlockOps::class, DairyOps::class, HealthOps::class, TradeOps::class, DeskOps::class];
+    private const HANDLERS = [FarmOps::class, FlockOps::class, DairyOps::class, HealthOps::class, TradeOps::class, WorkOps::class, PeopleOps::class, DeskOps::class];
 
     /** @var array<string, array{0: class-string, 1: string, 2: Op}>|null */
     private static ?array $types = null;
@@ -46,7 +47,7 @@ final class Desk
      */
     public static function take(array $entry, string $client, ?string $device): array
     {
-        $hash = hash('sha256', json_encode([$entry['type'], $entry['work_date'], $entry['data']]));
+        $hash = hash_hmac('sha256', json_encode([$entry['type'], $entry['work_date'], $entry['data']]), config('app.key'));
         if ($old = Operation::where('uuid', $entry['uuid'])->first()) {
             return self::again($old, $hash);
         }
@@ -95,6 +96,14 @@ final class Desk
 
             return self::answer($operation);
         }, 3);
+    }
+
+    /** Notes in the history something that did not come as an entry, such as a linked phone. Never the secret itself. */
+    public static function note(string $type, array $data, string $client, ?string $device = null): Operation
+    {
+        $entry = ['uuid' => (string) Str::uuid(), 'type' => $type, 'work_date' => Calc::dhakaDate(now()->timestamp), 'data' => $data];
+
+        return self::store($entry, $client, $device, hash('sha256', $entry['uuid']), 'done');
     }
 
     /** Runs an entry that waited: a person has looked at it and said yes. */

@@ -211,6 +211,28 @@ abstract final class Calc {
 
   static DateTime _day(String date) => DateTime.parse('${date}T00:00:00Z');
 
+  /// More birds than the shed holds, by its written capacity or by the floor each bird needs. A square foot is 929.0304 cm².
+  static bool crowded({
+    required int birds,
+    required int? capacity,
+    required int? lengthCm,
+    required int? widthCm,
+    required int? sqftX100,
+  }) =>
+      (capacity != null && birds > capacity) ||
+      (lengthCm != null &&
+          widthCm != null &&
+          sqftX100 != null &&
+          lengthCm * widthCm * 1000000 < birds * sqftX100 * 9290304);
+
+  /// Worth asking once before it is saved: many times yesterday's number, and not a small number.
+  static bool unusual({
+    required int value,
+    required int? yesterday,
+    required int times,
+    required int least,
+  }) => yesterday != null && value >= least && value >= (yesterday < 1 ? 1 : yesterday) * times;
+
   static String addDays(String date, int days) =>
       _day(date).add(Duration(days: days)).toIso8601String().substring(0, 10);
 
