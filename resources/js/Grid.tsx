@@ -27,10 +27,15 @@ export function Grid({ name, corner, groups, cols, rows, cell, foot, onEdit, onO
 
     // The newest day is in sight first.
     useLayoutEffect(() => {
-        if (!box.current) return;
-        box.current.scrollTop = box.current.scrollHeight;
-        // Where the days stand beside each other, the newest is at the right.
-        if (groups[0]?.dairy) box.current.scrollLeft = box.current.scrollWidth;
+        const show = () => {
+            if (!box.current) return;
+            box.current.scrollTop = box.current.scrollHeight;
+            // Where the days stand beside each other, the newest is at the right.
+            if (groups[0]?.dairy) box.current.scrollLeft = box.current.scrollWidth;
+        };
+        show();
+        // The letters change the height of the lines when they arrive.
+        if (document.fonts.status === 'loading') void document.fonts.ready.then(show);
     }, []);
     useEffect(() => {
         const up = () => (dragging.current = false);
