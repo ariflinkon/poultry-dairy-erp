@@ -7,6 +7,7 @@ use App\Farm\CurrentFarm;
 use App\Farm\FlockFigures;
 use App\Farm\Holds;
 use App\Farm\Ledger;
+use App\Farm\License;
 use App\Farm\Standards;
 use App\Farm\Store;
 use App\Farm\Vaccines;
@@ -41,6 +42,9 @@ class FlockOps
         if ($placed < 1) {
             throw new Refused('no_birds');
         }
+        $gone = $d['so_far'] ?? [];
+        License::fits('birds', max(0, $placed - ($gone['dead'] ?? 0) - ($gone['culled'] ?? 0) - ($gone['sold'] ?? 0)));
+        License::fits('batches', 1);
         $batch = Batch::create(['id' => $d['id'], 'unit_id' => $unit->id, 'name' => $d['name'], 'kind' => $d['kind'], 'breed' => $d['breed'] ?? null,
             'placed_on' => $op->work_date, 'counted_from' => empty($d['so_far']) ? $op->work_date : max($op->work_date, Calc::dhakaDate($op->received_at->timestamp)),
             'standard_id' => Standards::pick($d['kind'], $d['breed'] ?? null, $op->work_date), 'placed' => $placed, 'chick_g' => $d['chick_g'] ?? null, 'hatchery_id' => $d['party_id'] ?? null, 'state' => 'running']);

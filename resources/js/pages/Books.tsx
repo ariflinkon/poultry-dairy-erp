@@ -111,7 +111,7 @@ function SensorForm() {
         );
     }
     return (
-        <Drawer title={title} icon="ui/thermometer-simple" onClose={close}><Form save={save} onDone={() => {}} ready={!!name.trim() && !!unit} lacks={crossed ? tr('নিচের সীমা উপরের সীমার কম হবে', 'The lower limit must be below the upper one') : null}>
+        <Drawer title={title} icon="ui/thermometer-simple" onClose={close}><Form save={save} onDone={() => {}} ready={!!name.trim() && !!unit} stop={crossed ? tr('নিচের সীমা উপরের সীমার কম হবে', 'The lower limit must be below the upper one') : null}>
             <TextField title={tr('যন্ত্রের নাম', 'Name of the device')} value={name} onChange={setName} maxLength={60} />
             <Pick<string> title={tr('কোন ঘরে', 'In which house')} chosen={[unit]} onPick={setUnit} choices={s.units!.map((u) => ({ value: u.id, words: u.name }))} />
             <p className="hint">{tr('কোন সীমার বাইরে গেলে আজকের কাজে জানাবে, তা আপনি ঠিক করুন। খালি রাখলে শুধু মাপ লেখা হবে।', 'Choose the limits outside which it stands in the work of today. Left empty, it only measures.')}</p>

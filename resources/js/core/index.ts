@@ -106,6 +106,8 @@ export const Core = {
     mix: (limits: unknown) => ask<{ grams: Record<string, number>; kg_p: number; holds: Record<string, number>; fails: (string | null)[]; unknown: string[] } | null>('mix', limits),
     moneyLine: (grade: string) => ask<string>('moneyLine', grade),
     around: (price: unknown) => ask<{ what: string; each: string; price: string; old: boolean }>('around', price),
+    /** Why so many more do not fit into the size of the package, or null. */
+    room: (what: 'birds' | 'cattle' | 'batches', more: number) => ask<string | null>('room', what, more),
     sensor: (s: unknown) => ask<Row>('sensor', s),
     /** What the device has to send, to pass on to the one who sets it up. */
     sensorSetup: (url: string, key: string) => ask<string>('sensorSetup', url, key),

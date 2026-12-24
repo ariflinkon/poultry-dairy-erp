@@ -4,6 +4,7 @@ namespace App\Ops;
 
 use App\Farm\Holds;
 use App\Farm\Ledger;
+use App\Farm\License;
 use App\Models\Animal;
 use App\Models\Calving;
 use App\Models\MilkTest;
@@ -42,6 +43,7 @@ class DairyOps
             }
             $old->update($row);
         } else {
+            License::fits('cattle', 1);
             Animal::create($row + ['state_since' => $op->work_date]);
             Pays::cost($op, 'animal', ['animal_id' => $d['id'], 'grade' => 'bought'], $price, $d['paid_p'] ?? $price, $d['account'] ?? 'cash', $d['party_id'] ?? null);
         }

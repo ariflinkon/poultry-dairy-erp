@@ -157,7 +157,7 @@ export function PlaceForm({ unit: first, plan, chicks }: { unit?: string; plan?:
     };
     return (
         <Drawer title={tr('বাচ্চা তোলা', 'New chicks')} icon="farm/chick" onClose={() => close(null)} under={placed > 0 ? tr(`শেডে থাকবে ${Say.number(left)}টি`, `${Say.number(left)} birds in the shed`) : undefined}>
-            <Form onDone={() => close(null)} save={save} ready={get('bought') > 0 && left >= 0 && (unit !== null || shed.trim() !== '') && (!price || payOk(pay, price))}>
+            <Form onDone={() => close(null)} save={save} stop={Core.room('batches', 1) ?? (left > 0 ? Core.room('birds', left) : null)} ready={get('bought') > 0 && left >= 0 && (unit !== null || shed.trim() !== '') && (!price || payOk(pay, price))}>
                 {kinds.length > 1 && (
                     <Pick title={tr('কোন পাখি?', 'Which birds?')} choices={kinds.map((k) => ({ value: k, words: Core.kind(k).name, icon: Core.kind(k).icon }))} chosen={[kind]}
                         onPick={(k) => { setKind(k); setBreed(null); }} />
@@ -269,7 +269,7 @@ export function AnimalForm({ animal: old, unit: first }: { animal?: Animal; unit
     };
     return (
         <Drawer dairy title={old ? animalName(old) : tr('নতুন পশু', 'New animal')} icon={animalIcon({ species: mine, state, sex: male ? 'm' : 'f' })} onClose={() => close(null)}>
-            <Form ready={!!(name.trim() || tag.trim()) && (!price || payOk(pay, price))} onDone={() => close(null)} save={save}>
+            <Form stop={old ? null : Core.room('cattle', 1)} ready={!!(name.trim() || tag.trim()) && (!price || payOk(pay, price))} onDone={() => close(null)} save={save}>
                 {species.length > 1 && !old && (
                     <Pick choices={species.map((x) => ({ value: x, words: x === 'cow' ? tr('গরু', 'Cattle') : Core.kind(x).name, icon: `farm/${x}` }))} chosen={[mine]} onPick={setMine} />
                 )}

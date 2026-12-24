@@ -478,3 +478,22 @@ abstract final class AroundWords {
   /// A price of more than three days ago says that it is old (F107).
   static bool old(Map p, String today) => Calc.ageDays(placedOn: p['on'] as String, on: today) > 3;
 }
+
+/// How many more birds or animals fit into the size of the package. The server decides; this says it before the form is sent.
+abstract final class Room {
+  static String? lacks(Json view, String what, int more) {
+    final room = (view['room'] as Map?)?[what] as int?;
+    if (room == null || more <= room) return null;
+    return switch (what) {
+      'birds' => tr(
+        'এই খামারের সীমায় আর ${Say.number(room)} পাখির জায়গা আছে।',
+        'There is room for ${Say.number(room)} more birds on this farm.',
+      ),
+      'cattle' => tr(
+        'এই খামারের সীমায় আর ${Say.number(room)} পশুর জায়গা আছে।',
+        'There is room for ${Say.number(room)} more animals on this farm.',
+      ),
+      _ => tr('চলতি ব্যাচ বন্ধ করে নতুনটি তুলুন।', 'Close the running batch and then place the next.'),
+    };
+  }
+}

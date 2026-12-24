@@ -118,6 +118,9 @@ final class FarmState
             $state['links'] = Share::where('kind', VetLinkController::KIND)->whereNull('revoked_at')->where('expires_at', '>', now())->orderBy('expires_at')->get()
                 ->map(fn ($l) => ['id' => $l->id, 'name' => $l->data['name'], 'until' => Calc::dhakaDate($l->expires_at->timestamp)]);
         }
+        if ($member->can('batch.open')) {
+            $state['room'] = License::room();
+        }
         $state['sensors'] = SensorsController::state($own);
         if ($own === null) {
             $state['day'] = DayBook::day($today, $money);

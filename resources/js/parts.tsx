@@ -191,7 +191,7 @@ export function Drawer({ title, under, icon, onClose, children, wide, dairy }: {
  */
 export type Question = { title: string; words: string; yes: string; alarm?: boolean };
 
-export function Form({ children, ready = true, save, onDone, go: words, lacks }: { children: ReactNode; ready?: boolean; lacks?: string | null; save: (sure: boolean) => Promise<Question | void>; onDone: () => void; go?: string }) {
+export function Form({ children, ready = true, save, onDone, go: words, lacks, stop }: { stop?: string | null; children: ReactNode; ready?: boolean; lacks?: string | null; save: (sure: boolean) => Promise<Question | void>; onDone: () => void; go?: string }) {
     const [busy, setBusy] = useState(false);
     const [wrong, setWrong] = useState<string | null>(null);
     const [question, setQuestion] = useState<Question | null>(null);
@@ -215,7 +215,7 @@ export function Form({ children, ready = true, save, onDone, go: words, lacks }:
         // A slip in one field holds back the whole form, or its number would silently be missing.
         const slip = e.currentTarget.querySelector<HTMLInputElement>('input:invalid');
         if (slip) return slip.focus();
-        if (ready && !busy) void run(question !== null);
+        if (ready && !stop && !busy) void run(question !== null);
     };
     return (
         <form className="form" onSubmit={submit} noValidate>
@@ -228,8 +228,9 @@ export function Form({ children, ready = true, save, onDone, go: words, lacks }:
                         <p>{question.words}</p>
                     </div>
                 )}
+                {stop && <p className="wrong">{stop}</p>}
                 {lacks && <p className="hint">{tr(`বাকি: ${lacks}`, `Still needed: ${lacks}`)}</p>}
-                <button type="submit" className="button main big" disabled={!ready || busy}>
+                <button type="submit" className="button main big" disabled={!ready || !!stop || busy}>
                     {busy ? tr('সেভ হচ্ছে', 'Saving') : (question?.yes ?? words ?? tr('সেভ করুন', 'Save'))}
                 </button>
             </div>

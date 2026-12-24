@@ -298,6 +298,7 @@ final _all = <String, Object? Function(List<dynamic> a)>{
     };
   },
   'moneyLine': (a) => MoneyWords.line(a[0] as String),
+  'room': (a) => Room.lacks(_view, a[0] as String, a[1] as int),
   'sensor': (a) {
     final r = a[0] as Json;
     return _row(

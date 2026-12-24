@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'form.dart';
+import 'cattle_forms.dart' show Small;
 import 'here.dart';
 import 'look.dart';
 import 'notes.dart';
@@ -968,6 +969,7 @@ class _PlacePageState extends State<PlacePage> {
     final breeds = here.list('breeds').where((b) => b['kind'] == kind).toList();
     final placed = _get('bought') + _get('free') - _get('way');
     final left = placed - (_running ? _get('dead') + _get('culled') + _get('sold') : 0);
+    final full = Room.lacks(here.farm, 'batches', 1) ?? Room.lacks(here.farm, 'birds', left);
     final whole = tr('টি', 'birds'), taka = tr('টাকা', 'taka');
     NumberRow number(
       String key,
@@ -993,7 +995,8 @@ class _PlacePageState extends State<PlacePage> {
       icon: 'farm/chick',
       foot: Go(
         tr('সেভ করুন', 'Save'),
-        _get('bought') > 0 &&
+        full == null &&
+                _get('bought') > 0 &&
                 left >= 0 &&
                 (_price == 0 || _pay.ok(_price)) &&
                 (_unit != null || _shed.text.trim().isNotEmpty)
@@ -1001,6 +1004,7 @@ class _PlacePageState extends State<PlacePage> {
             : null,
       ),
       children: [
+        if (full != null) Small(full),
         if (kinds.length > 1)
           PickRow<String>(
             title: tr('কোন পাখি?', 'Which birds?'),
@@ -1145,13 +1149,14 @@ class _AnimalPageState extends State<AnimalPage> {
     final was = sex == 'f' && !const {'calf', 'heifer'}.contains(state) && !written;
     String? said(String k) => _text[k]!.text.trim().isEmpty ? null : _text[k]!.text.trim();
     final price = _price ?? 0, first = '${int.parse(here.today.substring(0, 4)) - 20}-01-01';
+    final full = old == null ? Room.lacks(here.farm, 'cattle', 1) : null;
     return Sheet(
       title: old == null ? tr('নতুন পশু', 'New animal') : TaskWords.animalName(old),
       icon: animalIcon({'species': mine, 'state': state, 'sex': sex}),
       dairy: true,
       foot: Go(
         tr('সেভ করুন', 'Save'),
-        (said('name') == null && said('tag') == null) || !_pay.ok(price)
+        full != null || (said('name') == null && said('tag') == null) || !_pay.ok(price)
             ? null
             : () {
                 here.write('animal.save', {
@@ -1170,6 +1175,7 @@ class _AnimalPageState extends State<AnimalPage> {
               },
       ),
       children: [
+        if (full != null) Small(full),
         if (species.length > 1 && old == null)
           PickRow<String>(
             choices: [
