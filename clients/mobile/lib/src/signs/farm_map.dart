@@ -54,15 +54,10 @@ class FarmMap extends StatelessWidget {
           height: box.maxWidth * ratio,
           child: Stack(
             children: [
-              Positioned.fill(child: CustomPaint(painter: _YardPainter(look, houses))),
+              Positioned.fill(child: CustomPaint(painter: YardPainter(look, houses))),
               for (final h in houses)
                 Positioned.fromRect(
-                  rect: Rect.fromLTWH(
-                    h.place.left * u,
-                    h.place.top * u,
-                    h.place.width * u,
-                    h.place.height * u,
-                  ),
+                  rect: Rect.fromLTWH(h.place.left * u, h.place.top * u, h.place.width * u, h.place.height * u),
                   child: _House(h, () => onOpen(h)),
                 ),
             ],
@@ -81,9 +76,7 @@ class _House extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final look = Look.of(context),
-        h = house,
-        scale = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
+    final look = Look.of(context), h = house, scale = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
     final field = h.barn ? look.milkField : look.yolkField, empty = h.state != null;
     final words = look.onField;
     final roof = empty
@@ -92,7 +85,7 @@ class _House extends StatelessWidget {
     final shade = empty ? Color.lerp(look.sheet, look.soft, .24)! : field[2];
     return Semantics(
       button: true,
-      label: '${h.name}${h.deadToday == null ? '' : ', আজ মরেছে ${Say.number(h.deadToday!)}টি'}',
+      label: '${h.name}${h.deadToday == null ? '' : ', ${tr('আজ মরেছে', 'died today')} ${Say.number(h.deadToday!)}'}',
       child: GestureDetector(
         onTap: onTap,
         child: CustomPaint(
@@ -119,7 +112,7 @@ class _House extends StatelessWidget {
                         'ui/warning',
                         size: 20,
                         color: look.dark ? look.alarm : const Color(0xff8c1610),
-                        label: 'নজর দিন',
+                        label: tr('নজর দিন', 'Look here'),
                       ),
                     ],
                   ],
@@ -148,11 +141,11 @@ class _House extends StatelessWidget {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          _Fact('বয়স', '${Say.number(h.ageDays ?? 0)} দিন', words, scale),
+                          _Fact(tr('বয়স', 'Age'), Say.days(h.ageDays ?? 0), words, scale),
                           const SizedBox(width: 18),
                           _Fact(
-                            'আজ মরেছে',
-                            h.deadToday == null ? 'লেখা হয়নি' : Say.number(h.deadToday!),
+                            tr('আজ মরেছে', 'Died today'),
+                            h.deadToday == null ? tr('লেখা হয়নি', 'not written') : Say.number(h.deadToday!),
                             words,
                             scale,
                           ),
@@ -204,6 +197,7 @@ class _Stalls extends StatelessWidget {
     final look = Look.of(context);
     return LayoutBuilder(
       builder: (context, box) {
+        if (stalls.isEmpty) return const SizedBox.shrink();
         // As many columns as give the largest square stalls.
         var columns = 1, side = 0.0;
         for (var c = 1; c <= stalls.length; c++) {
@@ -250,14 +244,7 @@ class _Stalls extends StatelessWidget {
 }
 
 class _RoofPainter extends CustomPainter {
-  const _RoofPainter(
-    this.roof,
-    this.shade,
-    this.look, {
-    required this.alarm,
-    required this.held,
-    required this.barn,
-  });
+  const _RoofPainter(this.roof, this.shade, this.look, {required this.alarm, required this.held, required this.barn});
 
   final List<Color> roof;
   final Color shade;
@@ -336,8 +323,8 @@ class _RoofPainter extends CustomPainter {
 }
 
 /// The yard: earth, a trodden path that joins the doors, and nothing else.
-class _YardPainter extends CustomPainter {
-  const _YardPainter(this.look, this.houses);
+class YardPainter extends CustomPainter {
+  const YardPainter(this.look, this.houses);
 
   final Look look;
   final List<MapHouse> houses;
@@ -378,5 +365,5 @@ class _YardPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_YardPainter old) => old.look != look || old.houses != houses;
+  bool shouldRepaint(YardPainter old) => old.look != look || old.houses != houses;
 }

@@ -9,10 +9,24 @@ import '../signs/keypad.dart';
 /// One number of the daily entry.
 @immutable
 class Ask {
-  const Ask({required this.key, required this.title, required this.unit, required this.icon, this.yesterday});
+  const Ask({
+    required this.key,
+    required this.title,
+    required this.unit,
+    required this.icon,
+    this.yesterday,
+    this.onUnit,
+    this.least,
+  });
 
   final String key, title, unit, icon;
   final int? yesterday;
+
+  /// Changes between bags and kilograms, or to another feed.
+  final VoidCallback? onUnit;
+
+  /// From this number on, many times yesterday's is asked about once (F016). Null never asks.
+  final int? least;
 }
 
 /// The day of one shed on one screen: tap a number, type, next. Twenty seconds, one thumb.
@@ -27,6 +41,10 @@ class DailyPage extends StatefulWidget {
     this.onBack,
     this.dairy = false,
     this.start = const {},
+    this.times = 3,
+    this.action,
+    this.above,
+    this.below,
   });
 
   final String shed, under, icon;
@@ -35,6 +53,10 @@ class DailyPage extends StatefulWidget {
   final bool dairy;
   final void Function(Map<String, int> values) onSave;
   final VoidCallback? onBack;
+  final int times;
+
+  /// Beside the name, such as the camera. [above] stands over the list and [below] under it, such as the choice of the day.
+  final Widget? action, above, below;
 
   @override
   State<DailyPage> createState() => _DailyPageState();
@@ -46,7 +68,23 @@ class _DailyPageState extends State<DailyPage> {
 
   bool get _last => _at == widget.asks.length - 1;
 
-  void _next() {
+  Future<void> _next() async {
+    final ask = widget.asks[_at], value = _values[ask.key];
+    if (value != null &&
+        ask.least != null &&
+        Calc.unusual(value: value, yesterday: ask.yesterday, times: widget.times, least: ask.least!)) {
+      final right = await sure(
+        context,
+        title: '${ask.title}: ${Say.number(value)} ${ask.unit}',
+        words: tr(
+          'গতকাল ছিল ${Say.number(ask.yesterday!)}। আজকের সংখ্যাটি কি ঠিক আছে?',
+          'Yesterday it was ${Say.number(ask.yesterday!)}. Is the number of today right?',
+        ),
+        yes: tr('হ্যাঁ, ঠিক আছে', 'Yes, it is right'),
+        no: tr('না, আবার লিখি', 'No, write again'),
+      );
+      if (!right || !mounted) return;
+    }
     if (!_last) {
       setState(() => _at++);
       return;
@@ -68,7 +106,14 @@ class _DailyPageState extends State<DailyPage> {
             dairy: widget.dairy,
             child: Column(
               children: [
-                PageHead(title: widget.shed, under: widget.under, icon: widget.icon, onBack: widget.onBack),
+                PageHead(
+                  title: widget.shed,
+                  under: widget.under,
+                  icon: widget.icon,
+                  dairy: widget.dairy,
+                  onBack: widget.onBack,
+                  action: widget.action,
+                ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
                   child: Row(
@@ -81,8 +126,11 @@ class _DailyPageState extends State<DailyPage> {
                             Text(ask.title, style: Words.title.copyWith(color: on)),
                             Text(
                               ask.yesterday == null
-                                  ? 'গতকাল লেখা হয়নি'
-                                  : 'গতকাল ${Say.number(ask.yesterday!)} ${ask.unit}',
+                                  ? tr('আগের দিন লেখা হয়নি', 'Not written the day before')
+                                  : tr(
+                                      'আগের দিন ${Say.number(ask.yesterday!)} ${ask.unit}',
+                                      'The day before ${Say.number(ask.yesterday!)} ${ask.unit}',
+                                    ),
                               style: Words.small.copyWith(color: on),
                             ),
                           ],
@@ -100,7 +148,23 @@ class _DailyPageState extends State<DailyPage> {
                       ),
                       Padding(
                         padding: const EdgeInsets.only(left: 8, bottom: 8),
-                        child: Text(ask.unit, style: Words.body.copyWith(color: on)),
+                        child: ask.onUnit == null
+                            ? Text(ask.unit, style: Words.body.copyWith(color: on))
+                            : InkWell(
+                                onTap: ask.onUnit,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(ask.unit, style: Words.strong.copyWith(color: on)),
+                                    Pic(
+                                      'ui/caret-down',
+                                      size: 18,
+                                      color: on,
+                                      label: tr('একক বদলান', 'Change the unit'),
+                                    ),
+                                  ],
+                                ),
+                              ),
                       ),
                     ],
                   ),
@@ -114,6 +178,7 @@ class _DailyPageState extends State<DailyPage> {
               child: ListView(
                 padding: EdgeInsets.zero,
                 children: [
+                  ?widget.above,
                   for (final (i, a) in widget.asks.indexed)
                     InkWell(
                       onTap: () => setState(() => _at = i),
@@ -121,9 +186,7 @@ class _DailyPageState extends State<DailyPage> {
                         constraints: const BoxConstraints(minHeight: 52),
                         padding: const EdgeInsets.fromLTRB(16, 6, 20, 6),
                         decoration: BoxDecoration(
-                          color: i == _at
-                              ? (look.dark ? const Color(0xff3a3016) : const Color(0xfffff4d1))
-                              : null,
+                          color: i == _at ? (look.dark ? const Color(0xff3a3016) : const Color(0xfffff4d1)) : null,
                           border: Border(
                             left: BorderSide(color: i == _at ? Look.yolk : Colors.transparent, width: 4),
                             bottom: BorderSide(color: look.line),
@@ -137,7 +200,9 @@ class _DailyPageState extends State<DailyPage> {
                               child: Text(a.title, style: Words.strong.copyWith(color: look.ink)),
                             ),
                             Text(
-                              _values[a.key] == null ? 'লিখুন' : '${Say.number(_values[a.key]!)} ${a.unit}',
+                              _values[a.key] == null
+                                  ? tr('লিখুন', 'Write')
+                                  : '${Say.number(_values[a.key]!)} ${a.unit}',
                               style: (_values[a.key] == null ? Words.body : Words.strong).copyWith(
                                 color: _values[a.key] == null ? look.soft : look.ink,
                               ),
@@ -146,6 +211,7 @@ class _DailyPageState extends State<DailyPage> {
                         ),
                       ),
                     ),
+                  ?widget.below,
                 ],
               ),
             ),
@@ -156,7 +222,7 @@ class _DailyPageState extends State<DailyPage> {
               value: value,
               onChanged: (v) => setState(() => _values[ask.key] = v),
               onNext: _next,
-              nextWords: _last ? 'সেভ করুন' : 'পরেরটি',
+              nextWords: _last ? tr('সেভ করুন', 'Save') : tr('পরেরটি', 'Next'),
               onYesterday: ask.yesterday == null
                   ? null
                   : () {

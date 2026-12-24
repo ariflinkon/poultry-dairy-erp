@@ -31,6 +31,18 @@
       "out": []
     },
     {
+      "id": "F006 a farm in the easy mode is not asked to weigh",
+      "state": {"today": "2027-02-01", "me": {"id": 1, "can": ["daily"]}, "farm": {"mode": "easy", "settings": null},
+        "batches": [{"id": "b1", "state": "running", "placed_on": "2027-01-20", "counted_from": "2027-02-01", "figures": {"avg_on": null}, "days": [{"on": "2027-02-01", "written": true}]}]},
+      "out": []
+    },
+    {
+      "id": "F006 unless it turned that on",
+      "state": {"today": "2027-02-01", "me": {"id": 1, "can": ["daily"]}, "farm": {"mode": "easy", "settings": {"extras": ["weigh"]}},
+        "batches": [{"id": "b1", "state": "running", "placed_on": "2027-01-20", "counted_from": "2027-02-01", "figures": {"avg_on": null}, "days": [{"on": "2027-02-01", "written": true}]}]},
+      "out": [{"task": "weigh:b1", "kind": "weigh", "due_on": "2027-01-27", "time": null, "about": "b1", "n": null}]
+    },
+    {
       "id": "a batch that is sold out asks for nothing",
       "state": {"today": "2027-02-01", "me": {"id": 1, "can": ["daily"]}, "farm": {"settings": {}},
         "batches": [{"id": "b1", "state": "sold", "placed_on": "2026-12-31", "counted_from": "2026-12-31", "figures": {"avg_on": null}, "days": []}]},

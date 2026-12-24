@@ -45,8 +45,7 @@ class CowPage extends StatelessWidget {
                       PageHead(title: name, under: under, icon: 'farm/cow', dairy: true, onBack: onBack),
                       const SizedBox(height: 4),
                       LayoutBuilder(
-                        builder: (context, box) =>
-                            CowCycle(turn: turn, size: (box.maxWidth - 40).clamp(240, 320)),
+                        builder: (context, box) => CowCycle(turn: turn, size: (box.maxWidth - 40).clamp(240, 320)),
                       ),
                       const SizedBox(height: 12),
                     ],
@@ -58,12 +57,12 @@ class CowPage extends StatelessWidget {
                     children: [
                       Line(
                         icon: 'farm/milk-can',
-                        title: 'আজকের দুধ',
-                        under: held ? 'ওষুধ চলছে, এই দুধ বিক্রি নয়' : null,
+                        title: tr('আজকের দুধ', 'Milk today'),
+                        under: held
+                            ? tr('ওষুধ চলছে, এই দুধ বিক্রি নয়', 'Under medicine, this milk is not for sale')
+                            : null,
                         held: held,
-                        value: milkMl == null
-                            ? 'লেখা হয়নি'
-                            : '${Say.fixed((milkMl! / 100).round(), 1)} লিটার',
+                        value: milkMl == null ? tr('লেখা হয়নি', 'not written') : Units.litre(milkMl!),
                         tint: look.milk,
                       ),
                       for (final (i, n) in next.indexed)
@@ -85,7 +84,7 @@ class CowPage extends StatelessWidget {
             top: false,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-              child: Go('এই গাভীর কথা লিখুন', onWrite, icon: 'ui/note-pencil'),
+              child: Go(tr('এই গাভীর কথা লিখুন', 'Write about this cow'), onWrite, icon: 'ui/note-pencil'),
             ),
           ),
         ],
@@ -115,8 +114,8 @@ class HerdPage extends StatelessWidget {
             child: Column(
               children: [
                 PageHead(
-                  title: 'গাভীর চক্র',
-                  under: '${Say.number(cows.length)}টি গাভী',
+                  title: tr('গাভীর চক্র', 'Cycle of the cows'),
+                  under: tr('${Say.number(cows.length)}টি গাভী', '${cows.length} cows'),
                   icon: 'farm/barn',
                   dairy: true,
                   onBack: onBack,

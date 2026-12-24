@@ -50,10 +50,10 @@ class CowCycle extends StatelessWidget {
   Widget build(BuildContext context) {
     final look = Look.of(context);
     final (String value, String words) = turn.late
-        ? (Say.number(turn.today - turn.openGoal), 'দিন বৃথা গেছে')
+        ? (Say.number(turn.today - turn.openGoal), tr('দিন বৃথা গেছে', 'days lost'))
         : turn.servedDay == null
-        ? (Say.number(turn.today), 'দিন আগে প্রসব')
-        : (Say.number(max(0, turn.calving - turn.today)), 'দিন পরে প্রসব');
+        ? (Say.number(turn.today), tr('দিন আগে প্রসব', 'days since calving'))
+        : (Say.number(max(0, turn.calving - turn.today)), tr('দিন পরে প্রসব', 'days to calving'));
     const thick = 26.0;
     final r = size / 2 - thick / 2 - 22;
     Widget mark(num day, String icon, String label) {
@@ -82,19 +82,16 @@ class CowCycle extends StatelessWidget {
         alignment: Alignment.center,
         children: [
           Positioned.fill(child: CustomPaint(painter: _RingPainter(turn, look, thick, r))),
-          mark(0, 'farm/calf', 'প্রসব'),
-          if (turn.servedDay != null) mark(turn.served, 'farm/semen-straw', 'বীজ দেওয়া'),
-          if (turn.servedDay != null) mark(turn.dryOff, 'farm/milk-can', 'দুধ শুকানো'),
+          mark(0, 'farm/calf', tr('প্রসব', 'Calving')),
+          if (turn.servedDay != null) mark(turn.served, 'farm/semen-straw', tr('বীজ দেওয়া', 'Service')),
+          if (turn.servedDay != null) mark(turn.dryOff, 'farm/milk-can', tr('দুধ শুকানো', 'Drying off')),
           SizedBox(
             width: r * 1.35,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 FittedBox(
-                  child: Text(
-                    value,
-                    style: Words.main.copyWith(color: turn.late ? look.watch : look.onField),
-                  ),
+                  child: Text(value, style: Words.main.copyWith(color: turn.late ? look.watch : look.onField)),
                 ),
                 Text(
                   words,
@@ -211,8 +208,7 @@ class HerdWheel extends StatelessWidget {
 
   static double _place(CowTurn t) {
     double within(int part, num from, num to) =>
-        _parts[part] +
-        (_parts[part + 1] - _parts[part]) * ((t.today - from) / max(1, to - from)).clamp(0, .97);
+        _parts[part] + (_parts[part + 1] - _parts[part]) * ((t.today - from) / max(1, to - from)).clamp(0, .97);
     if (t.servedDay == null || t.today < t.served) {
       return t.today < t.restDays ? within(0, 0, t.restDays) : within(1, t.restDays, t.openGoal + 60);
     }
@@ -260,10 +256,7 @@ class HerdWheel extends StatelessWidget {
                   child: Text(
                     cow.name,
                     textScaler: scale,
-                    style: Words.small.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: late ? look.watch : Colors.white,
-                    ),
+                    style: Words.small.copyWith(fontWeight: FontWeight.w700, color: late ? look.watch : Colors.white),
                   ),
                 ),
               ),
@@ -289,7 +282,7 @@ class HerdWheel extends StatelessWidget {
                 style: Words.main.copyWith(color: late > 0 ? look.watch : look.onField),
               ),
               Text(
-                'গাভীর দিন\nবৃথা যাচ্ছে',
+                tr('গাভীর দিন\nবৃথা যাচ্ছে', 'cows are\nlosing days'),
                 textScaler: scale,
                 textAlign: TextAlign.center,
                 style: Words.small.copyWith(color: look.onField),
@@ -312,17 +305,19 @@ class HerdWheel extends StatelessWidget {
           spacing: 18,
           runSpacing: 6,
           children: [
-            for (final (i, name) in const ['বিশ্রামে', 'বীজের সময়', 'গাভিন', 'শুকনো'].indexed)
+            for (final (i, name) in [
+              tr('বিশ্রামে', 'Resting'),
+              tr('বীজের সময়', 'To serve'),
+              tr('গাভিন', 'Pregnant'),
+              tr('শুকনো', 'Dry'),
+            ].indexed)
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
                     width: 18,
                     height: 8,
-                    decoration: BoxDecoration(
-                      color: _colours(look)[i],
-                      borderRadius: BorderRadius.circular(4),
-                    ),
+                    decoration: BoxDecoration(color: _colours(look)[i], borderRadius: BorderRadius.circular(4)),
                   ),
                   const SizedBox(width: 7),
                   Text('$name ${Say.number(parts[i])}', style: Words.small.copyWith(color: look.onField)),

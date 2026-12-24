@@ -46,7 +46,7 @@ class PageHead extends StatelessWidget {
             IconButton(
               onPressed: onBack,
               constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-              icon: Pic('ui/arrow-left', color: color, label: 'ফিরে যান'),
+              icon: Pic('ui/arrow-left', color: color, label: tr('ফিরে যান', 'Back')),
             ),
           Pic(
             icon,
@@ -69,6 +69,20 @@ class PageHead extends StatelessWidget {
       ),
     );
   }
+}
+
+/// How this person reads: with large pictures and every line read aloud, for whom letters are hard.
+class Ways extends InheritedWidget {
+  const Ways({super.key, required this.speak, required super.child});
+
+  /// Null when lines are read with the eyes.
+  final void Function(String words)? speak;
+
+  static void Function(String words)? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<Ways>()?.speak;
+
+  @override
+  bool updateShouldNotify(Ways old) => old.speak != speak;
 }
 
 /// One line of a list: what, and how much at the right, in columns that line up.
@@ -94,7 +108,7 @@ class Line extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final look = Look.of(context);
+    final look = Look.of(context), speak = Ways.of(context);
     return Held(
       held: held,
       child: InkWell(
@@ -108,7 +122,7 @@ class Line extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Pic(icon, size: 28, tint: tint),
+              Pic(icon, size: speak == null ? 28 : 48, tint: tint),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -130,7 +144,13 @@ class Line extends StatelessWidget {
                   ),
                 ),
               ],
-              if (onTap != null)
+              if (speak != null)
+                IconButton(
+                  constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                  onPressed: () => speak([title, ?under, ?value].join('. ')),
+                  icon: Pic('ui/speaker-high', label: tr('পড়ে শোনান', 'Read aloud')),
+                ),
+              if (onTap != null && speak == null)
                 Padding(
                   padding: const EdgeInsets.only(left: 6),
                   child: Pic('ui/caret-right', size: 18, color: look.soft),
@@ -186,4 +206,218 @@ class Go extends StatelessWidget {
   );
 }
 
-String birds(int n) => '${Say.number(n)}টি';
+String birds(int n) => tr('${Say.number(n)}টি', Say.number(n));
+
+/// A page with the field on top, the rest below it, and a main button that stays under the thumb.
+class Sheet extends StatelessWidget {
+  const Sheet({
+    super.key,
+    required this.title,
+    this.under,
+    required this.icon,
+    this.dairy = false,
+    this.top,
+    required this.children,
+    this.foot,
+    this.action,
+  });
+
+  final String title, icon;
+  final String? under;
+  final bool dairy;
+
+  /// On the field, under the name of the page.
+  final Widget? top;
+  final List<Widget> children;
+  final Widget? foot, action;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: Column(
+      children: [
+        Expanded(
+          child: ListView(
+            padding: EdgeInsets.zero,
+            children: [
+              Field(
+                dairy: dairy,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    PageHead(
+                      title: title,
+                      under: under,
+                      icon: icon,
+                      dairy: dairy,
+                      action: action,
+                      onBack: Navigator.canPop(context) ? () => Navigator.maybePop(context) : null,
+                    ),
+                    ?top,
+                    const SizedBox(height: 18),
+                  ],
+                ),
+              ),
+              Material(
+                color: Look.of(context).sheet,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+              ),
+            ],
+          ),
+        ),
+        if (foot != null)
+          SafeArea(
+            top: false,
+            child: Padding(padding: const EdgeInsets.fromLTRB(16, 10, 16, 10), child: foot),
+          ),
+      ],
+    ),
+  );
+}
+
+/// Words over a part of a list.
+class Over extends StatelessWidget {
+  const Over(this.words, {super.key, this.action});
+
+  final String words;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 20, 12, 6),
+    child: Row(
+      children: [
+        Expanded(
+          child: Semantics(
+            header: true,
+            child: Text(words, style: Words.title.copyWith(color: Look.of(context).ink)),
+          ),
+        ),
+        ?action,
+      ],
+    ),
+  );
+}
+
+/// An empty list says what the first step is.
+class Empty extends StatelessWidget {
+  const Empty({super.key, required this.icon, required this.title, required this.words, this.go, this.onGo});
+
+  final String icon, title, words;
+  final String? go;
+  final VoidCallback? onGo;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = Look.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 36, 24, 28),
+      child: Column(
+        children: [
+          Pic(icon, size: 72),
+          const SizedBox(height: 14),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: Words.title.copyWith(color: look.ink),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            words,
+            textAlign: TextAlign.center,
+            style: Words.body.copyWith(color: look.soft),
+          ),
+          if (go != null) ...[const SizedBox(height: 20), Go(go!, onGo)],
+        ],
+      ),
+    );
+  }
+}
+
+/// A short word at the bottom after something was done.
+void tell(BuildContext context, String words) => ScaffoldMessenger.of(context)
+  ..clearSnackBars()
+  ..showSnackBar(
+    SnackBar(
+      content: Text(words, style: Words.body.copyWith(color: Look.of(context).sheet)),
+      backgroundColor: Look.of(context).ink,
+      behavior: SnackBarBehavior.floating,
+      duration: const Duration(seconds: 3),
+    ),
+  );
+
+/// One question with two answers. True for the first.
+Future<bool> sure(
+  BuildContext context, {
+  required String title,
+  required String words,
+  required String yes,
+  String? no,
+  bool alarm = false,
+}) async =>
+    await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Look.of(context).sheet,
+      builder: (context) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(title, style: Words.title.copyWith(color: alarm ? Look.of(context).alarm : Look.of(context).ink)),
+              const SizedBox(height: 6),
+              Text(words, style: Words.body.copyWith(color: Look.of(context).ink)),
+              const SizedBox(height: 20),
+              Go(yes, () => Navigator.pop(context, true)),
+              const SizedBox(height: 8),
+              Quiet(no ?? tr('না, ফিরে যান', 'No, go back'), () => Navigator.pop(context, false)),
+            ],
+          ),
+        ),
+      ),
+    ) ??
+    false;
+
+/// A button that does not call for attention.
+class Quiet extends StatelessWidget {
+  const Quiet(this.words, this.onTap, {super.key, this.icon, this.color});
+
+  final String words;
+  final String? icon;
+  final VoidCallback? onTap;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = color ?? Look.of(context).ink;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 52),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Look.of(context).soft.withValues(alpha: .5), width: 1.4),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (icon != null) ...[Pic(icon!, color: ink), const SizedBox(width: 8)],
+            Flexible(
+              child: Text(
+                words,
+                textAlign: TextAlign.center,
+                style: Words.strong.copyWith(color: ink),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+void open(BuildContext context, Widget page) =>
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));

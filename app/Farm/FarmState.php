@@ -16,6 +16,7 @@ use App\Models\Task;
 use App\Models\TaskMark;
 use App\Models\Treatment;
 use App\Models\Unit;
+use App\Models\User;
 
 /** What this person may see of the farm, as one answer. What they may not see is not in it, not even as an empty field. */
 final class FarmState
@@ -72,8 +73,10 @@ final class FarmState
             $state['purses'] = LedgerBalance::where('ledger', 'money')->whereIn('account', ['cash', 'bkash', 'nagad', 'bank'])->pluck('qty', 'account');
         }
         if ($member->can('accept')) {
-            $state['waiting'] = Operation::whereIn('status', ['review', 'refused'])->orderBy('id')->limit(200)->get()
-                ->map(fn ($o) => $o->only('id', 'uuid', 'type', 'work_date', 'data', 'status', 'about_id', 'user_id') + ['code' => $o->result['code'] ?? null]);
+            $rows = Operation::whereIn('status', ['review', 'refused'])->orderBy('id')->limit(200)->get();
+            $names = User::whereIn('id', $rows->pluck('user_id')->unique())->pluck('name', 'id');
+            $state['waiting'] = $rows->map(fn ($o) => $o->only('id', 'uuid', 'type', 'work_date', 'data', 'status', 'about_id', 'user_id')
+                + ['who' => $names[$o->user_id] ?? null, 'code' => $o->result['code'] ?? null, 'message' => $o->result['message'] ?? __('refused.'.($o->result['code'] ?? 'asked'))]);
         }
 
         if ($member->can('people')) {

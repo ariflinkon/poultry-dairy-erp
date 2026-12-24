@@ -15,6 +15,8 @@ abstract final class Today {
     final settings = (s['farm'] as Json)['settings'];
     final set = settings is Map ? settings : const {};
     final marks = _list(s['marks']), list = <Json>[];
+    // A farm in the easy mode is asked to weigh only when it wants that.
+    final weigh = (s['farm'] as Json)['mode'] != 'easy' || (set['extras'] as List? ?? const []).contains('weigh');
 
     void add(String task, String due, {String? time, String? about, int? n, Json more = const {}}) {
       for (final m in marks) {
@@ -46,7 +48,7 @@ abstract final class Today {
         (b['figures'] as Json)['avg_on'] as String? ?? b['placed_on'] as String,
         set['weigh_days'] as int? ?? 7,
       );
-      if (due.compareTo(today) <= 0) add('weigh:$id', due, about: id);
+      if (weigh && due.compareTo(today) <= 0) add('weigh:$id', due, about: id);
     }
 
     final cows = _list(s['animals']).where((a) => a['state'] == 'milking').length;

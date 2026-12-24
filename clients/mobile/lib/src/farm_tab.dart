@@ -1,0 +1,867 @@
+import 'dart:math';
+
+import 'package:farm_core/farm_core.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'form.dart';
+import 'here.dart';
+import 'look.dart';
+import 'notes.dart';
+import 'pages/batch_page.dart';
+import 'pages/farm_page.dart';
+import 'parts.dart';
+import 'signs/farm_map.dart';
+import 'signs/flock_line.dart';
+import 'today_tab.dart';
+import 'work.dart';
+
+bool heldNow(Here here, {String? batch, String? animal}) => const [
+  'meat',
+  'milk',
+  'egg',
+].any((p) => Holds.on(here.list('holds'), product: p, date: here.today, batchId: batch, animalId: animal).isNotEmpty);
+
+/// The houses in the arrangement of the farmer, or two beside each other until somebody arranges them.
+List<MapHouse> housesOf(Here here) {
+  final units = here.list('units'), animals = here.list('animals'), batches = here.list('batches');
+  var y = 40.0, column = 0;
+  Rect free(bool barn, double height) {
+    if (barn) {
+      if (column == 1) y += 290;
+      column = 0;
+      final r = Rect.fromLTWH(40, y, 920, height);
+      y += height + 50;
+      return r;
+    }
+    final r = Rect.fromLTWH(column == 0 ? 40 : 520, y, 440, 240);
+    column == 0 ? column = 1 : (column = 0, y += 290);
+    return r;
+  }
+
+  // What was arranged keeps its place, and the rest goes below it.
+  for (final u in units) {
+    if (u['place'] case {'y': final int top, 'h': final int height}) y = max(y, top + height + 50);
+  }
+  return [
+    for (final u in units)
+      () {
+        final batch = batches.where((b) => b['unit_id'] == u['id']).firstOrNull;
+        final barn = u['type'] != 'shed', stalls = animals.where((a) => a['unit_id'] == u['id']).toList();
+        final day = batch == null ? null : dayOf(batch, here.today), place = u['place'];
+        return MapHouse(
+          id: u['id'] as String,
+          name: u['name'] as String,
+          barn: barn,
+          place: place is Map
+              ? Rect.fromLTWH(
+                  (place['x'] as int).toDouble(),
+                  (place['y'] as int).toDouble(),
+                  (place['w'] as int).toDouble(),
+                  (place['h'] as int).toDouble(),
+                )
+              : free(barn, stalls.length > 8 ? 380 : 270),
+          ageDays: (batch?['figures'] as Map?)?['age_days'] as int?,
+          deadToday: day?['written'] == true ? day!['dead'] as int? ?? 0 : null,
+          alarm: batch?['crowded'] == true,
+          held: batch != null && heldNow(here, batch: batch['id'] as String),
+          state: barn
+              ? (stalls.isEmpty ? tr('কোনো পশু নেই', 'No animals') : null)
+              : (batch == null ? StateWords.shed(u['state'] as String) : null),
+          stalls: [
+            for (final a in stalls)
+              (
+                name: TaskWords.animalName(a),
+                icon: animalIcon(a),
+                watch: false,
+                held: heldNow(here, animal: a['id'] as String),
+              ),
+          ],
+        );
+      }(),
+  ];
+}
+
+double yardRatio(List<MapHouse> houses) => max(.6, (houses.map((h) => h.place.bottom).fold(0.0, max) + 70) / 1000);
+
+class FarmTab extends StatelessWidget {
+  const FarmTab({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final here = Here.of(context), houses = housesOf(here), manage = here.can('farm.manage');
+    final sheds = houses.where((h) => !h.barn).length, barns = houses.length - sheds;
+    final batches = here.list('batches'), animals = here.list('animals');
+    final homeless = animals.where((a) => here.find('units', a['unit_id']) == null).toList();
+    if (!here.can('see.production')) {
+      return Sheet(
+        title: (here.farm['farm'] as Json)['name'] as String,
+        icon: 'ui/house-line',
+        children: [
+          Empty(
+            icon: 'ui/lock-key',
+            title: tr('দেখার অনুমতি নেই', 'Not for you to see'),
+            words: tr('খামারের তথ্য দেখতে মালিককে বলুন।', 'Ask the owner if you need to see the farm.'),
+          ),
+        ],
+      );
+    }
+    return FarmPage(
+      name: (here.farm['farm'] as Json)['name'] as String,
+      under: [
+        if (sheds > 0) tr('${Say.number(sheds)}টি শেড', '$sheds ${sheds == 1 ? 'shed' : 'sheds'}'),
+        if (barns > 0) tr('${Say.number(barns)}টি গোয়াল', '$barns ${barns == 1 ? 'barn' : 'barns'}'),
+        if (animals.isNotEmpty) tr('${Say.number(animals.length)}টি পশু', '${animals.length} animals'),
+      ].join(', '),
+      houses: houses,
+      ratio: yardRatio(houses),
+      onOpen: (h) => open(context, UnitView(h.id)),
+      notes: [
+        if (houses.isEmpty && animals.isEmpty) FirstSteps(here),
+        for (final b in batches)
+          Line(
+            icon: Kinds.icon(b['kind'] as String),
+            title: b['name'] as String,
+            under: [
+              here.find('units', b['unit_id'])?['name'] as String? ?? '',
+              tr(
+                '${Say.number((b['figures'] as Json)['age_days'] as int)} দিন বয়স',
+                '${Say.days((b['figures'] as Json)['age_days'] as int)} old',
+              ),
+            ].where((x) => x.isNotEmpty).join(', '),
+            value: birds((b['figures'] as Json)['left'] as int),
+            onTap: () => open(context, BatchScreen(b['id'] as String)),
+          ),
+        if (animals.isNotEmpty)
+          Line(
+            icon: 'farm/cow',
+            title: tr('সব পশু', 'All animals'),
+            under: homeless.isEmpty
+                ? null
+                : tr('${Say.number(homeless.length)}টির গোয়াল ঠিক করা নেই', '${homeless.length} without a barn'),
+            value: birds(animals.length),
+            onTap: () => open(context, const AnimalsPage()),
+          ),
+        if (manage)
+          Line(
+            icon: 'ui/plus',
+            title: !here.cattle
+                ? tr('শেড যোগ করুন', 'Add a shed')
+                : (here.birds ? tr('শেড বা গোয়াল যোগ করুন', 'Add a shed or barn') : tr('গোয়াল যোগ করুন', 'Add a barn')),
+            onTap: () => open(context, const UnitPage()),
+          ),
+        if (manage && houses.length > 1 && here.has('map'))
+          Line(
+            icon: 'ui/map-trifold',
+            title: tr('নকশা সাজান', 'Arrange the farm'),
+            under: tr('টেনে জায়গামতো বসান', 'Pull each to where it stands'),
+            onTap: () => open(context, const ArrangePage()),
+          ),
+        const SizedBox(height: 12),
+      ],
+    );
+  }
+}
+
+/// Pull a house to its place; pull its corner to make it larger. It settles on a fine grid.
+class ArrangePage extends StatefulWidget {
+  const ArrangePage({super.key});
+
+  @override
+  State<ArrangePage> createState() => _ArrangePageState();
+}
+
+class _ArrangePageState extends State<ArrangePage> {
+  late final List<MapHouse> _first = housesOf(Here.read(context));
+  late final Map<String, Rect> _place = {for (final h in _first) h.id: h.place};
+
+  static double _grid(double v) => (v / 20).round() * 20;
+
+  Rect _inside(Rect r) {
+    final w = _grid(r.width.clamp(220, 960)), h = _grid(r.height.clamp(160, 900));
+    return Rect.fromLTWH(_grid(r.left.clamp(20, 980 - w)), _grid(r.top.clamp(20, 6000)), w, h);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final here = Here.read(context), look = Look.of(context);
+    final ratio = max(1.2, (_place.values.map((r) => r.bottom).fold(0.0, max) + 300) / 1000);
+    return Scaffold(
+      body: Column(
+        children: [
+          Field(
+            dairy: false,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: PageHead(
+                title: tr('নকশা সাজান', 'Arrange the farm'),
+                under: tr('টেনে সরান, কোনা টেনে বড় বা ছোট করুন', 'Pull it, or its corner to change the size'),
+                icon: 'farm/shed',
+                onBack: () => Navigator.pop(context),
+              ),
+            ),
+          ),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final u = box.maxWidth / 1000;
+                return SingleChildScrollView(
+                  child: SizedBox(
+                    height: box.maxWidth * ratio,
+                    child: Stack(
+                      children: [
+                        Positioned.fill(child: CustomPaint(painter: YardPainter(look, const []))),
+                        for (final h in _first)
+                          Positioned.fromRect(
+                            rect: Rect.fromLTWH(
+                              _place[h.id]!.left * u,
+                              _place[h.id]!.top * u,
+                              _place[h.id]!.width * u,
+                              _place[h.id]!.height * u,
+                            ),
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                GestureDetector(
+                                  onPanUpdate: (e) => setState(() => _place[h.id] = _place[h.id]!.shift(e.delta / u)),
+                                  onPanEnd: (_) => _settle(h.id),
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(6),
+                                      gradient: LinearGradient(
+                                        colors: h.barn ? look.milkField : look.yolkField,
+                                        begin: Alignment.topCenter,
+                                        end: Alignment.bottomCenter,
+                                      ),
+                                      boxShadow: const [
+                                        BoxShadow(color: Color(0x33402c05), blurRadius: 7, offset: Offset(4, 6)),
+                                      ],
+                                    ),
+                                    padding: const EdgeInsets.all(12),
+                                    child: Text(
+                                      h.name,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: Words.strong.copyWith(color: look.onField),
+                                    ),
+                                  ),
+                                ),
+                                Align(
+                                  alignment: Alignment.bottomRight,
+                                  child: GestureDetector(
+                                    onPanUpdate: (e) => setState(() {
+                                      final r = _place[h.id]!;
+                                      _place[h.id] = Rect.fromLTWH(
+                                        r.left,
+                                        r.top,
+                                        max(120, r.width + e.delta.dx / u),
+                                        max(100, r.height + e.delta.dy / u),
+                                      );
+                                    }),
+                                    onPanEnd: (_) => _settle(h.id),
+                                    child: Container(
+                                      width: 48,
+                                      height: 48,
+                                      color: Colors.transparent,
+                                      alignment: Alignment.bottomRight,
+                                      padding: const EdgeInsets.all(6),
+                                      child: Container(
+                                        width: 18,
+                                        height: 18,
+                                        decoration: BoxDecoration(
+                                          border: Border(
+                                            right: BorderSide(color: look.onField, width: 3),
+                                            bottom: BorderSide(color: look.onField, width: 3),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+              child: Go(tr('এভাবে রাখুন', 'Keep it like this'), () {
+                for (final u in here.list('units')) {
+                  final r = _place[u['id']];
+                  final place = r == null
+                      ? null
+                      : {'x': r.left.round(), 'y': r.top.round(), 'w': r.width.round(), 'h': r.height.round()};
+                  final old = u['place'];
+                  if (place == null || (old is Map && place.entries.every((e) => old[e.key] == e.value))) continue;
+                  here.write('unit.save', {'id': u['id'], 'name': u['name'], 'type': u['type'], 'place': place});
+                }
+                finish(context);
+              }),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _settle(String id) {
+    HapticFeedback.selectionClick();
+    setState(() => _place[id] = _inside(_place[id]!));
+  }
+}
+
+/// One house: the batch in it, the animals in it, or what an empty shed needs next.
+class UnitView extends StatelessWidget {
+  const UnitView(this.id, {super.key});
+
+  final String id;
+
+  @override
+  Widget build(BuildContext context) {
+    final here = Here.of(context), unit = here.find('units', id);
+    if (unit == null) return const Gone();
+    final batches = here.list('batches').where((b) => b['unit_id'] == id).toList();
+    if (batches.length == 1) return BatchScreen(batches.single['id'] as String);
+    final animals = here.list('animals').where((a) => a['unit_id'] == id).toList(), barn = unit['type'] != 'shed';
+    final state = unit['state'] as String, since = unit['state_since'] as String?;
+    final next = switch (state) {
+      'empty' || 'ready' => (go: 'cleaning', words: tr('পরিষ্কার শুরু হয়েছে', 'Cleaning has begun')),
+      'cleaning' => (go: 'resting', words: tr('পরিষ্কার শেষ, খালি রাখা শুরু', 'Clean, and now it rests empty')),
+      'resting' => (go: 'ready', words: tr('বিরতি শেষ, শেড তৈরি', 'Rested, the shed is ready')),
+      _ => null,
+    };
+    return Sheet(
+      title: unit['name'] as String,
+      under: barn
+          ? tr('${Say.number(animals.length)}টি পশু', '${animals.length} animals')
+          : [
+              StateWords.shed(state),
+              if (since != null && state != 'empty') tr('${Say.date(since)} থেকে', 'since ${Say.date(since)}'),
+            ].join(', '),
+      icon: barn ? 'farm/barn' : 'farm/shed',
+      dairy: barn,
+      foot: !barn && batches.isEmpty && here.can('batch.open')
+          ? Go(tr('বাচ্চা তুলুন', 'Put chicks in'), () => open(context, PlacePage(unit: id)), icon: 'farm/chick')
+          : (barn && here.can('batch.open')
+                ? Go(tr('পশু যোগ করুন', 'Add an animal'), () => open(context, AnimalPage(unit: id)), icon: 'ui/plus')
+                : null),
+      children: [
+        for (final b in batches)
+          Line(
+            icon: Kinds.icon(b['kind'] as String),
+            title: b['name'] as String,
+            value: birds((b['figures'] as Json)['left'] as int),
+            onTap: () => open(context, BatchScreen(b['id'] as String)),
+          ),
+        if (!barn && batches.isEmpty && next != null && here.can('daily'))
+          Line(
+            icon: 'ui/check-circle',
+            title: next.words,
+            onTap: () => here.write('unit.state', {'id': id, 'state': next.go}),
+          ),
+        for (final a in animals) AnimalLine(a),
+        if (barn && animals.isEmpty)
+          Empty(
+            icon: 'farm/cow',
+            title: tr('এই গোয়াল খালি', 'This barn is empty'),
+            words: tr(
+              'পশু যোগ করুন, অথবা পশুর পাতা থেকে গোয়াল বদলান।',
+              'Add an animal, or change the barn on the page of an animal.',
+            ),
+          ),
+        if (here.can('farm.manage'))
+          Line(
+            icon: 'ui/pencil-simple-line',
+            title: tr('মাপ ও ধারণক্ষমতা', 'Size and how many it holds'),
+            under: unit['capacity'] == null
+                ? tr('লেখা নেই', 'Not written')
+                : tr('${Say.number(unit['capacity'] as int)}টি ধরে', 'Holds ${Say.number(unit['capacity'] as int)}'),
+            onTap: () => open(context, UnitPage(unit: unit)),
+          ),
+        Notes(field: 'unit_id', id: id, dairy: barn),
+        const SizedBox(height: 16),
+      ],
+    );
+  }
+}
+
+/// The line of the flock from what is written: known weighings, and estimates only between two of them.
+List<FlockDay> flockDays(Json batch) {
+  final placed = batch['placed_on'] as String, days = (batch['days'] as List).cast<Json>();
+  final known = [
+    for (final d in days)
+      if (d['weight_g'] != null)
+        (day: Calc.ageDays(placedOn: placed, on: d['on'] as String), grams: d['weight_g'] as int),
+  ];
+  if (known.isEmpty) return const [];
+  final f = batch['figures'] as Json, start = f['placed'] as int;
+  // For a batch from the middle, or one that is partly sold, the days alone do not say how much feed one kilogram took.
+  final whole =
+      batch['counted_from'] == placed &&
+      (f['sold'] as int? ?? 0) == 0 &&
+      (f['moved'] as int? ?? 0) == 0 &&
+      (f['age_days'] as int) <= 60;
+  int upTo(int day, String key) => days
+      .where((d) => Calc.ageDays(placedOn: placed, on: d['on'] as String) <= day)
+      .fold(0, (a, d) => a + (d[key] as int? ?? 0));
+  return [
+    for (var i = 0; i < known.length; i++)
+      for (var day = known[i].day; day < (i == known.length - 1 ? known[i].day + 1 : known[i + 1].day); day++)
+        () {
+          final a = known[i], b = i == known.length - 1 ? a : known[i + 1];
+          final grams = day == a.day
+              ? a.grams
+              : a.grams +
+                    Calc.ratio([(b.grams - a.grams).abs(), day - a.day], [b.day - a.day]) *
+                        (b.grams < a.grams ? -1 : 1);
+          final feed = whole ? upTo(day, 'feed_g') : 0;
+          return (
+            day: day,
+            grams: grams,
+            weighed: day == a.day,
+            fcrX100: feed == 0
+                ? null
+                : Calc.fcrX100(feedG: feed, weightG: (start - upTo(day, 'dead') - upTo(day, 'culled')) * grams),
+            noLossP: null as int?,
+          );
+        }(),
+  ];
+}
+
+class BatchScreen extends StatelessWidget {
+  const BatchScreen(this.id, {super.key});
+
+  final String id;
+
+  @override
+  Widget build(BuildContext context) {
+    final here = Here.of(context), batch = here.find('batches', id);
+    if (batch == null) return const Gone();
+    final f = batch['figures'] as Json, today = dayOf(batch, here.today), missing = Today.missing(batch, here.today);
+    final standards = here.farm['standards'],
+        standard = standards is Map ? standards['${batch['standard_id']}'] as Map? : null;
+    final holds = Holds.on(here.list('holds'), product: 'meat', date: here.today, batchId: id);
+    final until = [
+      for (final h in holds)
+        Calc.withdrawal(lastDose: h['last_dose_on'] as String, days: h['meat_days'] as int?).heldThrough,
+    ];
+    final last = holds.isEmpty || until.contains(null) ? null : (until.cast<String>()..sort()).last;
+    return BatchPage(
+      batch: BatchView(
+        name: batch['name'] as String,
+        shed: here.find('units', batch['unit_id'])?['name'] as String? ?? '',
+        icon: Kinds.icon(batch['kind'] as String),
+        ageDays: f['age_days'] as int,
+        left: f['left'] as int,
+        dead: f['dead'] as int,
+        noLossP: f['no_loss_price_p'] as int?,
+        days: flockDays(batch),
+        standard: [
+          for (final d in (standard?['days'] as List? ?? const []).cast<Map>())
+            if (d['weight_g'] != null && (d['day'] as int) <= (f['age_days'] as int) + 3)
+              (day: d['day'] as int, grams: d['weight_g'] as int),
+        ],
+        feedToday: (today?['feed_g'] as int? ?? 0) == 0 ? null : here.units.feed(today!['feed_g'] as int),
+        waterToday: today?['water_ml'] == null ? null : Units.litre(today!['water_ml'] as int),
+        held: holds.isNotEmpty,
+        heldThrough: last == null ? null : Say.date(last),
+      ),
+      onBack: () => Navigator.maybePop(context),
+      onWrite: here.can('daily') ? () => writeDay(context, batch) : null,
+      onWeigh: here.can('weigh') ? () => open(context, WeighPage(batch)) : null,
+      onCosts: f['costs_p'] is Map ? () => open(context, CostsPage(id)) : null,
+      above: [
+        if (batch['crowded'] == true)
+          Line(
+            icon: 'ui/warning',
+            title: tr('শেডে জায়গার চেয়ে বেশি পাখি', 'More birds than the shed holds'),
+            under: tr('ধারণক্ষমতা ঠিক আছে কি না দেখুন', 'See whether its size is written right'),
+            onTap: here.can('farm.manage')
+                ? () => open(context, UnitPage(unit: here.find('units', batch['unit_id'])))
+                : null,
+          ),
+        if (missing.isNotEmpty)
+          Line(
+            icon: 'ui/calendar-blank',
+            title: tr('${Say.number(missing.length)} দিনের হিসাব লেখা নেই', '${Say.days(missing.length)} not written'),
+            under: tr('তাই নিচের হিসাব আনুমানিক', 'So the figures below are estimates'),
+            onTap: here.can('daily') ? () => writeDay(context, batch, day: missing.first) : null,
+          ),
+      ],
+      rest: [
+        DayTable(batch),
+        Notes(field: 'batch_id', id: id),
+        const SizedBox(height: 12),
+      ],
+    );
+  }
+}
+
+/// The last two weeks of a shed, a line a day. A day that nobody wrote says so, and is not zero.
+class DayTable extends StatelessWidget {
+  const DayTable(this.batch, {super.key});
+
+  final Json batch;
+
+  @override
+  Widget build(BuildContext context) {
+    final here = Here.of(context),
+        look = Look.of(context),
+        from = batch['counted_from'] as String? ?? batch['placed_on'] as String;
+    Widget cell(String text, {bool head = false, Color? color, int flex = 3, TextAlign align = TextAlign.right}) =>
+        Expanded(
+          flex: flex,
+          child: Text(
+            text,
+            textAlign: align,
+            style: (head ? Words.small : Words.body).copyWith(color: color ?? (head ? look.soft : look.ink)),
+          ),
+        );
+    final days = [
+      for (var i = 0; i < 14; i++)
+        if (Calc.addDays(here.today, -i).compareTo(from) >= 0) Calc.addDays(here.today, -i),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Over(tr('দিন ধরে', 'Day by day')),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Row(
+            children: [
+              cell(tr('তারিখ', 'Date'), head: true, flex: 5, align: TextAlign.left),
+              cell(tr('মরেছে', 'Died'), head: true),
+              cell(tr('খাদ্য', 'Feed'), head: true, flex: 4),
+              cell(tr('পানি', 'Water'), head: true, flex: 4),
+            ],
+          ),
+        ),
+        for (final on in days)
+          () {
+            final d = dayOf(batch, on), written = d?['written'] == true;
+            return InkWell(
+              onTap: here.can('daily') ? () => writeDay(context, batch, day: on) : null,
+              child: Container(
+                margin: const EdgeInsets.symmetric(horizontal: 20),
+                constraints: const BoxConstraints(minHeight: 48),
+                decoration: BoxDecoration(
+                  border: Border(bottom: BorderSide(color: look.line)),
+                ),
+                child: Row(
+                  children: [
+                    cell(Say.when(on, here.today), flex: 5, align: TextAlign.left),
+                    if (!written)
+                      cell(tr('লেখা হয়নি', 'not written'), flex: 11, color: look.watch)
+                    else ...[
+                      cell(Say.number((d!['dead'] as int? ?? 0) + (d['culled'] as int? ?? 0))),
+                      cell(here.units.feed(d['feed_g'] as int? ?? 0), flex: 4),
+                      cell(d['water_ml'] == null ? '–' : Units.litre(d['water_ml'] as int), flex: 4),
+                    ],
+                  ],
+                ),
+              ),
+            );
+          }(),
+      ],
+    );
+  }
+}
+
+class CostsPage extends StatelessWidget {
+  const CostsPage(this.id, {super.key});
+
+  final String id;
+
+  @override
+  Widget build(BuildContext context) {
+    final here = Here.of(context), look = Look.of(context), batch = here.find('batches', id);
+    if (batch == null || (batch['figures'] as Json)['costs_p'] is! Map) return const Gone();
+    final f = batch['figures'] as Json, sum = f['cost_p'] as int, income = f['income_p'] as int? ?? 0;
+    final parts = (f['costs_p'] as Map).entries.where((e) => e.value != 0).toList()
+      ..sort((a, b) => (b.value as int).compareTo(a.value as int));
+    return Sheet(
+      title: tr('কোথায় কত খরচ', 'Where the money went'),
+      under: batch['name'] as String,
+      icon: 'ui/coins',
+      top: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(tr('এ পর্যন্ত মোট খরচ', 'All costs until now'), style: Words.body.copyWith(color: look.onField)),
+            FittedBox(
+              child: Text(Say.taka(sum, short: true), style: Words.main.copyWith(color: look.onField)),
+            ),
+          ],
+        ),
+      ),
+      foot: here.can('expense')
+          ? Go(tr('খরচ লিখুন', 'Write an expense'), () => open(context, ExpensePage(batch: id)), icon: 'ui/plus')
+          : null,
+      children: [
+        if (parts.isEmpty)
+          Empty(
+            icon: 'ui/coins',
+            title: tr('এখনও খরচ লেখা হয়নি', 'No costs yet'),
+            words: tr(
+              'খাদ্যের দাম দৈনিক হিসাব থেকে নিজে আসে, বাকিটা লিখতে হয়।',
+              'Feed comes by itself from the daily entry. Write the rest.',
+            ),
+          ),
+        for (final e in parts)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(MoneyWords.expense('${e.key}'), style: Words.strong.copyWith(color: look.ink)),
+                    ),
+                    Text(Say.taka(e.value as int, short: true), style: Words.strong.copyWith(color: look.ink)),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Container(
+                  height: 8,
+                  decoration: BoxDecoration(color: look.line, borderRadius: BorderRadius.circular(4)),
+                  alignment: Alignment.centerLeft,
+                  child: FractionallySizedBox(
+                    widthFactor: ((e.value as int) / max(1, sum)).clamp(.01, 1),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(gradient: Look.yolkButton, borderRadius: BorderRadius.circular(4)),
+                      child: const SizedBox.expand(),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        const SizedBox(height: 14),
+        if (income > 0)
+          Line(
+            icon: 'ui/wallet',
+            title: tr('বিক্রি থেকে এসেছে', 'Came in from sales'),
+            value: Say.taka(income, short: true),
+          ),
+        if (f['cost_per_kg_p'] != null)
+          Line(
+            icon: 'farm/weigh',
+            title: tr('প্রতি কেজি ওজনে খরচ', 'Cost of one kg'),
+            value: Say.taka(f['cost_per_kg_p'] as int),
+            last: true,
+          ),
+      ],
+    );
+  }
+}
+
+// ---- animals
+
+class AnimalLine extends StatelessWidget {
+  const AnimalLine(this.animal, {super.key, this.last = false});
+
+  final Json animal;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) {
+    final here = Here.of(context), look = Look.of(context), milk = _milkOn(here, animal['id'] as String, here.today);
+    return Line(
+      icon: animalIcon(animal),
+      tint: look.dark ? const Color(0xff4d7596) : const Color(0xffa9cbe8),
+      title: TaskWords.animalName(animal),
+      under: StateWords.animal(animal['state'] as String),
+      value: milk == null ? null : Units.litre(milk),
+      held: heldNow(here, animal: animal['id'] as String),
+      last: last,
+      onTap: () => open(context, AnimalView(animal['id'] as String)),
+    );
+  }
+}
+
+int? _milkOn(Here here, String id, String on) {
+  final all = [
+    for (final m in here.list('milk'))
+      if (m['on'] == on && m['cows'] is Map && (m['cows'] as Map)[id] != null) (m['cows'] as Map)[id] as int,
+  ];
+  return all.isEmpty ? null : all.fold<int>(0, (a, b) => a + b);
+}
+
+class AnimalsPage extends StatefulWidget {
+  const AnimalsPage({super.key});
+
+  @override
+  State<AnimalsPage> createState() => _AnimalsPageState();
+}
+
+class _AnimalsPageState extends State<AnimalsPage> {
+  final _find = TextEditingController();
+  String? _state;
+
+  @override
+  void initState() {
+    super.initState();
+    _find.addListener(() => setState(() {}));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final here = Here.of(context), all = here.list('animals'), text = _find.text.trim().toLowerCase();
+    final states = {for (final a in all) a['state'] as String};
+    final shown = [
+      for (final a in all)
+        if ((_state == null || a['state'] == _state) &&
+            (text.isEmpty ||
+                '${a['name'] ?? ''} ${a['tag'] ?? ''} ${Say.digits('${a['tag'] ?? ''}', bangla: true)}'
+                    .toLowerCase()
+                    .contains(text)))
+          a,
+    ];
+    return Sheet(
+      title: tr('সব পশু', 'All animals'),
+      under: tr('${Say.number(all.length)}টি', '${all.length}'),
+      icon: 'farm/cow',
+      dairy: true,
+      foot: here.can('batch.open')
+          ? Go(tr('পশু যোগ করুন', 'Add an animal'), () => open(context, const AnimalPage()), icon: 'ui/plus')
+          : null,
+      children: [
+        if (all.length > 8) TextRow(title: tr('নাম বা ট্যাগ খুঁজুন', 'Find a name or tag'), text: _find),
+        if (states.length > 1)
+          PickRow<String>(
+            choices: [for (final s in states) (value: s, words: StateWords.animal(s), icon: null)],
+            chosen: {?_state},
+            onTap: (s) => setState(() => _state = _state == s ? null : s),
+          ),
+        for (final (i, a) in shown.indexed) AnimalLine(a, last: i == shown.length - 1),
+        if (shown.isEmpty)
+          Empty(
+            icon: 'ui/magnifying-glass',
+            title: tr('মেলেনি', 'Nothing found'),
+            words: tr('অন্য নাম বা ট্যাগ দিয়ে দেখুন।', 'Try another name or tag.'),
+          ),
+      ],
+    );
+  }
+}
+
+class AnimalView extends StatelessWidget {
+  const AnimalView(this.id, {super.key});
+
+  final String id;
+
+  @override
+  Widget build(BuildContext context) {
+    final here = Here.of(context), look = Look.of(context), a = here.find('animals', id);
+    if (a == null) return const Gone();
+    final days = [
+      for (var i = 13; i >= 0; i--)
+        (on: Calc.addDays(here.today, -i), ml: _milkOn(here, id, Calc.addDays(here.today, -i))),
+    ];
+    final most = days.map((d) => d.ml ?? 0).fold(0, max),
+        held = Holds.on(here.list('holds'), product: 'milk', date: here.today, animalId: id).isNotEmpty;
+    final born = a['born_on'] as String?,
+        months = born == null ? null : Calc.ageDays(placedOn: born, on: here.today) ~/ 30;
+    return Sheet(
+      title: TaskWords.animalName(a),
+      under: [
+        if (a['name'] != null && a['tag'] != null) tr('ট্যাগ ${Say.digits('${a['tag']}')}', 'Tag ${a['tag']}'),
+        StateWords.animal(a['state'] as String),
+        ?a['breed'] as String?,
+      ].join(', '),
+      icon: animalIcon(a),
+      dairy: true,
+      top: most == 0
+          ? null
+          : Padding(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+              child: Semantics(
+                label: tr(
+                  '১৪ দিনের দুধ, সবচেয়ে বেশি ${Units.litre(most)}',
+                  'Milk of 14 days, at most ${Units.litre(most)}',
+                ),
+                child: ExcludeSemantics(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(
+                        height: 110,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            for (final d in days)
+                              Expanded(
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 2.5),
+                                  child: Container(
+                                    height: d.ml == null ? 3 : max(6, 110 * d.ml! / most),
+                                    decoration: BoxDecoration(
+                                      borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
+                                      color: look.onField.withValues(
+                                        alpha: d.ml == null ? .25 : (d.on == here.today ? 1 : .62),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(Say.date(days.first.on), style: Words.small.copyWith(color: look.onField)),
+                          ),
+                          Text(tr('আজ', 'Today'), style: Words.small.copyWith(color: look.onField)),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+      children: [
+        if (a['state'] == 'milking')
+          Line(
+            icon: 'farm/milk-can',
+            title: tr('আজকের দুধ', 'Milk today'),
+            under: held ? tr('ওষুধের মেয়াদ চলছে, বিক্রি নয়', 'A medicine is still working, not for sale') : null,
+            held: held,
+            value: days.last.ml == null ? tr('লেখা হয়নি', 'not written') : Units.litre(days.last.ml!),
+            onTap: here.can('daily') ? () => writeMilk(context) : null,
+          ),
+        Line(
+          icon: 'farm/barn',
+          title: tr('গোয়াল', 'Barn'),
+          value: here.find('units', a['unit_id'])?['name'] as String? ?? tr('ঠিক করা নেই', 'not set'),
+        ),
+        if (months != null)
+          Line(
+            icon: 'ui/calendar-blank',
+            title: tr('বয়স', 'Age'),
+            value: months >= 24
+                ? tr('${Say.number(months ~/ 12)} বছর', '${months ~/ 12} years')
+                : tr('${Say.number(months)} মাস', '$months months'),
+          ),
+        if (here.can('batch.open'))
+          Line(
+            icon: 'ui/pencil-simple-line',
+            title: tr('তথ্য বদলান', 'Change'),
+            onTap: () => open(context, AnimalPage(animal: a)),
+          ),
+        Notes(field: 'animal_id', id: id, dairy: true),
+        const SizedBox(height: 16),
+      ],
+    );
+  }
+}

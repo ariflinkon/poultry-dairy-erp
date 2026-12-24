@@ -1,3 +1,4 @@
+import 'package:farm_core/farm_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../look.dart';
@@ -12,6 +13,7 @@ class FarmPage extends StatelessWidget {
     required this.onOpen,
     required this.notes,
     this.bar,
+    this.ratio = 1.05,
   });
 
   final String name, under;
@@ -19,6 +21,7 @@ class FarmPage extends StatelessWidget {
   final void Function(MapHouse) onOpen;
   final List<Widget> notes;
   final Widget? bar;
+  final double ratio;
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +43,7 @@ class FarmPage extends StatelessWidget {
                 ],
               ),
             ),
-            FarmMap(houses: houses, onOpen: onOpen),
+            if (houses.isNotEmpty) FarmMap(houses: houses, onOpen: onOpen, ratio: ratio),
             Material(
               color: look.sheet,
               child: Column(children: notes),
@@ -106,14 +109,14 @@ class FarmBar extends StatelessWidget {
           ),
           child: Row(
             children: [
-              place(0, 'ui/list-checks', 'আজ'),
-              place(1, 'farm/shed', 'খামার'),
+              place(0, 'ui/list-checks', tr('আজ', 'Today')),
+              place(1, 'farm/shed', tr('খামার', 'Farm')),
               Expanded(
                 child: Center(
                   heightFactor: 1,
                   child: Semantics(
                     button: true,
-                    label: 'লিখুন',
+                    label: tr('লিখুন', 'Write'),
                     child: Material(
                       borderRadius: BorderRadius.circular(18),
                       clipBehavior: Clip.antiAlias,
@@ -132,8 +135,8 @@ class FarmBar extends StatelessWidget {
                   ),
                 ),
               ),
-              if (money) place(2, 'ui/wallet', 'টাকা'),
-              place(3, 'ui/dots-three-circle', 'আরও'),
+              if (money) place(2, 'ui/wallet', tr('টাকা', 'Money')),
+              place(3, 'ui/dots-three-circle', tr('আরও', 'More')),
             ],
           ),
         ),

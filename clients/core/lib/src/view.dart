@@ -63,6 +63,14 @@ abstract final class FarmView {
     _more(f, 'cost_p', p);
   }
 
+  /// Money that went out of a purse, or came into it. A purse is only in the state of those who may see it.
+  static void _purse(Json s, Json d, int p) {
+    if (s['purses'] == null) return;
+    if (s['purses'] is! Map) s['purses'] = <String, dynamic>{};
+    final paid = d['paid_p'] as int? ?? p.abs();
+    if (paid != 0) _more(s['purses'] as Map, d['account'] as String? ?? 'cash', p < 0 ? -paid : paid);
+  }
+
   static void _apply(Json s, String type, Json d, String on, String today) {
     final money = ((s['me'] as Json)['can'] as List).contains('see.money');
     final day = on == today ? s['day'] as Map? : null;
@@ -109,6 +117,7 @@ abstract final class FarmView {
         _list(s, 'batches').add(b);
         _find(s, 'units', d['unit_id'])?.addAll({'state': 'running', 'state_since': on});
         if (money) _more(day, 'cost_p', bought * (d['price_p'] as int? ?? 0));
+        _purse(s, d, -bought * (d['price_p'] as int? ?? 0));
       case 'batch.daily' when batch != null:
         final at = _day(batch, on)..['written'] = true;
         for (final k in const ['dead', 'culled']) {
@@ -151,6 +160,7 @@ abstract final class FarmView {
         _more(f, 'sold_g', d['weight_g'] as int);
         if (money) _more(f, 'income_p', amount);
         if (money) _more(day, 'income_p', amount);
+        _purse(s, d, amount);
       case 'batch.close' when batch != null:
         _list(s, 'batches').remove(batch);
         final id = batch['unit_id'];
@@ -168,18 +178,35 @@ abstract final class FarmView {
           }
         }
         if (money) _more(day, 'cost_p', p);
+        _purse(s, d, -p);
+      case 'purse.move':
+        final p = d['amount_p'] as int;
+        for (final (name, n) in [(d['from'], -p), (d['to'], p)]) {
+          if (name != 'owner') _purse(s, {'account': name}, n);
+        }
       case 'stock.buy':
         final item = _find(s, 'items', d['item_id']), qty = d['qty'] as int;
         _more(item, 'in_store', qty);
+        _purse(s, d, -(d['cost_p'] as int));
         if (money && qty > 0) item?['price_p'] = Calc.ratio([d['cost_p'] as int, 1000], [qty]);
       case 'animal.save':
         final old = _find(s, 'animals', d['id']);
+        if (old == null && (d['price_p'] as int? ?? 0) > 0) {
+          if (money) _more(day, 'cost_p', d['price_p'] as int);
+          _purse(s, d, -(d['price_p'] as int));
+        }
         _put(
           s,
           'animals',
           {...d}..removeWhere((k, _) => k.endsWith('_p') || k == 'account' || (k == 'state' && old != null)),
           {'state_since': on},
         );
+      case 'milk.order':
+        final order = (d['order'] as List).cast<String>();
+        for (final a in _list(s, 'animals')) {
+          final at = order.indexOf(a['id'] as String);
+          if (at >= 0) a['milk_order'] = at;
+        }
       case 'milk.record':
         final list = _list(s, 'milk');
         var at = list.where((m) => m['on'] == on && m['session'] == d['session']).firstOrNull;

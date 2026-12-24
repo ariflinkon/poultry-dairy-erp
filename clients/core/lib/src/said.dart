@@ -1,0 +1,228 @@
+import 'plan.dart';
+import 'text.dart';
+import 'today.dart';
+
+/// What somebody wrote, said again in words: for the history, for what waits, and for what was not taken.
+abstract final class EntryWords {
+  static ({String icon, String title, String? under}) of(Json view, String type, Json d) {
+    String? named(String list, Object? id) =>
+        (view[list] as List? ?? const []).cast<Json>().where((x) => x['id'] == id).firstOrNull?['name'] as String?;
+    int n(String k) => d[k] as int? ?? 0;
+    final u = Units((view['farm'] as Map)['settings']);
+    final where = TaskWords.about(view, {'about': d['batch_id'] ?? d['animal_id'] ?? d['unit_id']});
+    String join(Iterable<String?> parts) => parts.nonNulls.where((p) => p.isNotEmpty).join(', ');
+    String? money(String k) => d[k] is int ? Say.taka(n(k), short: true) : null;
+
+    return switch (type) {
+      'batch.daily' => (
+        icon: 'ui/note-pencil',
+        title: tr('দৈনিক হিসাব', 'Daily entry'),
+        under: join([
+          where,
+          tr('মরেছে ${Say.number(n('dead'))}', '${Say.number(n('dead'))} died'),
+          if (n('culled') > 0) tr('বাতিল ${Say.number(n('culled'))}', '${Say.number(n('culled'))} culled'),
+          for (final f in (d['feed'] as List? ?? const []).cast<Map>()) u.feed(f['g'] as int),
+          if (d['water_ml'] != null) Units.litre(n('water_ml')),
+          if (d['temp_c10'] != null) '${Say.fixed(n('temp_c10'), 1)}°',
+        ]),
+      ),
+      'batch.weigh' => (
+        icon: 'farm/weigh',
+        title: tr('ওজন নেওয়া', 'Weighing'),
+        under: join([
+          where,
+          if (d['weights'] is List)
+            tr('${Say.number((d['weights'] as List).length)}টি মুরগি', '${(d['weights'] as List).length} birds'),
+        ]),
+      ),
+      'batch.place' => (
+        icon: 'farm/chick',
+        title: tr('বাচ্চা তোলা', 'New chicks'),
+        under: join([
+          named('units', d['unit_id']),
+          d['name'] as String?,
+          tr('${Say.number(n('bought'))}টি', Say.number(n('bought'))),
+        ]),
+      ),
+      'batch.sell' => (
+        icon: 'ui/hand-coins',
+        title: tr('মুরগি বিক্রি', 'Birds sold'),
+        under: join([
+          where,
+          tr('${Say.number(n('birds'))}টি', '${Say.number(n('birds'))} birds'),
+          Units.kg(n('weight_g')),
+          money('price_p'),
+        ]),
+      ),
+      'batch.move' => (
+        icon: 'ui/truck',
+        title: tr('মুরগি সরানো', 'Birds moved'),
+        under: join([where, tr('${Say.number(n('birds'))}টি', Say.number(n('birds')))]),
+      ),
+      'batch.close' => (icon: 'ui/lock-key', title: tr('ব্যাচ বন্ধ', 'Batch closed'), under: where),
+      'eggs.collect' => (
+        icon: 'farm/egg',
+        title: tr('ডিম তোলা', 'Eggs collected'),
+        under: join([where, u.egg(n('good') + n('cracked') + n('small') + n('dirty'))]),
+      ),
+      'eggs.out' => (
+        icon: 'farm/egg-tray',
+        title: tr('ডিম বিক্রি বা ব্যবহার', 'Eggs sold or used'),
+        under: join([where, money('price_p')]),
+      ),
+      'milk.record' => (
+        icon: 'farm/milk-can',
+        title: d['session'] == 'pm' ? tr('বিকালের দুধ', 'Evening milk') : tr('সকালের দুধ', 'Morning milk'),
+        under: join([
+          if (d['cows'] is List)
+            tr('${Say.number((d['cows'] as List).length)}টি গাভী', '${(d['cows'] as List).length} cows'),
+          Units.litre((d['cows'] as List? ?? const []).fold(n('total_ml'), (a, c) => a + ((c as Map)['ml'] as int))),
+        ]),
+      ),
+      'milk.use' => (icon: 'farm/milk-can', title: tr('দুধের ব্যবহার', 'Milk used'), under: Units.litre(n('ml'))),
+      'milk.sell' => (
+        icon: 'ui/hand-coins',
+        title: tr('দুধ বিক্রি', 'Milk sold'),
+        under: join([Units.litre(n('ml')), money('price_p')]),
+      ),
+      'milk.order' => (icon: 'ui/list-checks', title: tr('দোহানোর ক্রম বদল', 'Order of milking changed'), under: null),
+      'expense.add' => (
+        icon: 'ui/hand-coins',
+        title: tr('খরচ', 'Expense'),
+        under: join([MoneyWords.expense('${d['kind']}'), money('amount_p'), where, d['note'] as String?]),
+      ),
+      'purse.move' => (
+        icon: 'ui/wallet',
+        title: d['from'] == 'owner'
+            ? tr('টাকা জমা', 'Money put in')
+            : (d['to'] == 'owner' ? tr('মালিক তুলেছেন', 'Taken out by the owner') : tr('টাকা সরানো', 'Money moved')),
+        under: join([
+          money('amount_p'),
+          if (d['from'] != 'owner') MoneyWords.purse('${d['from']}'),
+          if (d['to'] != 'owner') MoneyWords.purse('${d['to']}'),
+          d['note'] as String?,
+        ]),
+      ),
+      'stock.buy' => (
+        icon: 'farm/feed-sack',
+        title: tr('কেনা', 'Bought'),
+        under: join([named('items', d['item_id']), if (n('qty') > 0) Units.kg(n('qty')), money('cost_p')]),
+      ),
+      'debt.pay' => (
+        icon: 'ui/coins',
+        title: tr('বাকির টাকা', 'Debt paid'),
+        under: join([named('parties', d['party_id']), money('amount_p')]),
+      ),
+      'animal.save' => (
+        icon: 'farm/ear-tag',
+        title: tr('পশুর তথ্য', 'Animal'),
+        under: '${d['name'] ?? d['tag'] ?? ''}',
+      ),
+      'treatment.save' => (
+        icon: 'farm/syringe',
+        title: tr('চিকিৎসা', 'Treatment'),
+        under: join([where, d['medicine'] as String?]),
+      ),
+      'unit.save' => (icon: 'farm/shed', title: tr('শেড বা গোয়াল', 'Shed or barn'), under: d['name'] as String?),
+      'unit.state' => (
+        icon: 'farm/shed',
+        title: tr('শেডের অবস্থা', 'State of a shed'),
+        under: join([named('units', d['id']), StateWords.shed('${d['state']}')]),
+      ),
+      'item.save' => (icon: 'farm/feed-sack', title: tr('মজুদের জিনিস', 'Thing in store'), under: d['name'] as String?),
+      'party.save' => (icon: 'ui/handshake', title: tr('লেনদেনের নাম', 'Trade partner'), under: d['name'] as String?),
+      'farm.save' => (
+        icon: 'ui/gear-six',
+        title: tr('খামারের সেটিং', 'Settings of the farm'),
+        under: d['name'] as String?,
+      ),
+      'task.save' => (icon: 'ui/calendar-check', title: tr('নিজের কাজ', 'Own task'), under: d['title'] as String?),
+      'task.mark' => (
+        icon: 'ui/check-circle',
+        title: d['state'] == 'done' ? tr('কাজ হয়েছে', 'Task done') : tr('কাজ পরে রাখা', 'Task put off'),
+        under: d['due_on'] is String ? Say.date(d['due_on'] as String) : null,
+      ),
+      'task.end' => (icon: 'ui/calendar-check', title: tr('কাজ বাদ', 'Task ended'), under: null),
+      'file.add' => (
+        icon: d['kind'] == 'voice' ? 'ui/microphone' : 'ui/camera',
+        title: d['kind'] == 'voice' ? tr('কথার নোট', 'Spoken note') : tr('ছবি', 'Photo'),
+        under: where,
+      ),
+      'file.remove' => (icon: 'ui/trash', title: tr('ছবি বা কথা সরানো', 'Photo or note taken away'), under: null),
+      'person.save' => (icon: 'ui/users-three', title: tr('কর্মীর তথ্য', 'Person'), under: d['name'] as String?),
+      'person.stop' => (icon: 'ui/users-three', title: tr('কর্মীর প্রবেশ বন্ধ', 'Access ended'), under: null),
+      'person.pin' => (icon: 'ui/lock-key', title: tr('নতুন PIN', 'New PIN'), under: null),
+      'phone.remove' => (icon: 'ui/device-mobile', title: tr('ফোন বাদ', 'Phone removed'), under: null),
+      'review.decide' => (icon: 'ui/check', title: tr('সিদ্ধান্ত', 'Decision'), under: null),
+      'entry.correct' => (
+        icon: 'ui/pencil-simple-line',
+        title: tr('ভুল ঠিক করা', 'Correction'),
+        under: d['reason'] as String?,
+      ),
+      _ => (icon: 'ui/note-pencil', title: tr('লেখা', 'Entry'), under: where),
+    };
+  }
+}
+
+abstract final class MoneyWords {
+  static const expenses = [
+    'medicine', 'litter', 'labour', 'transport', 'power', 'rent', 'repair', 'fuel', 'vet', 'other', //
+  ];
+
+  static String expense(String kind) => switch (kind) {
+    'medicine' => tr('ওষুধ', 'Medicine'),
+    'litter' => tr('লিটার', 'Litter'),
+    'labour' => tr('মজুরি', 'Wages'),
+    'transport' => tr('পরিবহন', 'Transport'),
+    'power' => tr('বিদ্যুৎ', 'Electricity'),
+    'rent' => tr('ভাড়া', 'Rent'),
+    'repair' => tr('মেরামত', 'Repair'),
+    'fuel' => tr('জ্বালানি', 'Fuel'),
+    'vet' => tr('ডাক্তার', 'Vet'),
+    'chick' => tr('বাচ্চা', 'Chicks'),
+    'feed' => tr('খাদ্য', 'Feed'),
+    'before' => tr('অ্যাপ শুরুর আগের', 'Before the app'),
+    'moved' => tr('স্থানান্তর', 'Moved'),
+    _ => tr('অন্যান্য', 'Other'),
+  };
+
+  static const purses = ['cash', 'bkash', 'nagad', 'bank'];
+
+  static String purse(String name) => switch (name) {
+    'cash' => tr('হাতে নগদ', 'Cash in hand'),
+    'bkash' => tr('বিকাশ', 'bKash'),
+    'nagad' => tr('নগদ মোবাইল', 'Nagad mobile'),
+    _ => tr('ব্যাংক', 'Bank'),
+  };
+}
+
+abstract final class StateWords {
+  static String shed(String state) => switch (state) {
+    'running' => tr('মুরগি আছে', 'In use'),
+    'cleaning' => tr('পরিষ্কার চলছে', 'Being cleaned'),
+    'resting' => tr('বিরতি চলছে', 'Resting'),
+    'ready' => tr('তৈরি', 'Ready'),
+    _ => tr('খালি', 'Empty'),
+  };
+
+  static String animal(String state) => switch (state) {
+    'calf' => tr('বাছুর', 'Calf'),
+    'heifer' => tr('বকনা', 'Heifer'),
+    'served' => tr('বীজ দেওয়া', 'Served'),
+    'pregnant' => tr('গাভিন', 'Pregnant'),
+    'milking' => tr('দুধে', 'In milk'),
+    'dry' => tr('দুধ শুকনো', 'Dry'),
+    'bull' => tr('ষাঁড়', 'Bull'),
+    'sold' => tr('বিক্রি', 'Sold'),
+    'dead' => tr('মৃত', 'Dead'),
+    _ => tr('গাভিন নয়', 'Not pregnant'),
+  };
+
+  static String role(String role) => switch (role) {
+    'owner' => tr('মালিক', 'Owner'),
+    'manager' => tr('ম্যানেজার', 'Manager'),
+    'worker' => tr('কর্মী', 'Worker'),
+    'vet' => tr('ডাক্তার', 'Vet'),
+    _ => tr('হিসাবরক্ষক', 'Accountant'),
+  };
+}

@@ -232,4 +232,30 @@ class DailyWorkTest extends FarmTestCase
         $this->assertSame([], $this->ask($this->signIn($farm, 'worker', member: ['unit_ids' => []]), 'GET', 'history')->json('rows'));
         app(CurrentFarm::class)->run($farm->id, fn () => $this->assertSame(1, Operation::where('status', 'reversed')->count()));
     }
+
+    public function test_money_that_the_owner_puts_in_is_no_income(): void
+    {
+        $farm = $this->farm();
+        $owner = $this->signIn($farm);
+        $this->done($owner, 'purse.move', ['from' => 'owner', 'to' => 'cash', 'amount_p' => 5000000]);
+        $this->done($owner, 'purse.move', ['from' => 'cash', 'to' => 'bkash', 'amount_p' => 1200000]);
+        $state = $this->state($owner);
+        $this->assertEquals(['cash' => 3800000, 'bkash' => 1200000], $state['purses']);
+        $this->assertSame([0, 0], [$state['day']['cost_p'], $state['day']['income_p']]);
+        $worker = $this->signIn($farm, 'worker');
+        $this->assertSame('not_allowed', $this->write($worker, 'purse.move', ['from' => 'cash', 'to' => 'owner', 'amount_p' => 100])['code']);
+    }
+
+    public function test_f011_the_order_of_the_cows(): void
+    {
+        $owner = $this->signIn($this->farm());
+        $cows = [];
+        foreach (['ক', 'খ', 'গ'] as $name) {
+            $this->done($owner, 'animal.save', ['id' => $cows[] = (string) Str::uuid(), 'species' => 'cow', 'sex' => 'f', 'name' => $name, 'state' => 'milking']);
+        }
+        $this->done($owner, 'milk.order', ['order' => array_reverse($cows)]);
+        $this->assertSame(['গ', 'খ', 'ক'], array_column($this->state($owner)['animals'], 'name'));
+        $other = $this->signIn($this->farm());
+        $this->assertSame('not_found', $this->write($other, 'milk.order', ['order' => $cows])['code']);
+    }
 }

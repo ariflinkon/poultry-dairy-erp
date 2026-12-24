@@ -41,6 +41,22 @@ class DairyOps
         return ['animal' => $d['id']];
     }
 
+    /** Everybody who milks may put the cows in the order in which they stand. */
+    #[Op('milk.order', 'daily', ['order' => 'required|array|between:1,2000', 'order.*' => 'required|uuid|distinct'])]
+    public function order(Operation $op, array $d, bool $accepted = false): array
+    {
+        $animals = Animal::whereIn('id', $d['order'])->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+        if ($animals->count() !== count($d['order'])) {
+            throw new Refused('not_found');
+        }
+        $animals->each(fn ($a) => FarmOps::reach($a->unit_id));
+        foreach ($d['order'] as $at => $id) {
+            $animals[$id]->update(['milk_order' => $at]);
+        }
+
+        return ['cows' => count($d['order'])];
+    }
+
     #[Op('milk.record', 'daily', [
         'session' => 'required|in:am,pm', 'cows' => 'required_without:total_ml|array|between:1,500', 'cows.*.animal_id' => 'required|uuid|distinct', 'cows.*.ml' => 'required|integer|between:0,60000',
         'total_ml' => 'required_without:cows|prohibits:cows|integer|between:1,100000000', 'mixed_held' => 'boolean',

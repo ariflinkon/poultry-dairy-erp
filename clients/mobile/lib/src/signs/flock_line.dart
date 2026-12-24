@@ -62,18 +62,14 @@ class _FlockLineState extends State<FlockLine> {
             onHorizontalDragUpdate: (e) => _pull(e.localPosition.dx, box.maxWidth),
             onHorizontalDragEnd: (_) => setState(() => _at = null),
             child: Semantics(
-              label: 'ওজনের রেখা। দিন ${Say.number(d.day)}, গড় ওজন ${Say.number(d.grams)} গ্রাম',
+              label: tr(
+                'ওজনের রেখা। দিন ${Say.number(d.day)}, গড় ওজন ${Say.number(d.grams)} গ্রাম',
+                'Line of the weight. Day ${d.day}, average ${Say.number(d.grams)} grams',
+              ),
               child: SizedBox(
                 height: widget.height,
                 child: CustomPaint(
-                  painter: _LinePainter(
-                    widget.days,
-                    widget.standard,
-                    d,
-                    _end,
-                    look,
-                    MediaQuery.textScalerOf(context),
-                  ),
+                  painter: _LinePainter(widget.days, widget.standard, d, _end, look, MediaQuery.textScalerOf(context)),
                 ),
               ),
             ),
@@ -84,8 +80,14 @@ class _FlockLineState extends State<FlockLine> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              fact(d.weighed ? 'গড় ওজন' : 'আনুমানিক ওজন', '${Say.number(d.grams)} গ্রাম'),
-              fact('১ কেজিতে খাদ্য', d.fcrX100 == null ? 'তথ্য নেই' : '${Say.fixed(d.fcrX100!, 2)} কেজি'),
+              fact(
+                d.weighed ? tr('গড় ওজন', 'Average weight') : tr('আনুমানিক ওজন', 'Weight, estimated'),
+                '${Say.number(d.grams)} ${tr('গ্রাম', 'g')}',
+              ),
+              fact(
+                tr('১ কেজিতে খাদ্য', 'Feed for 1 kg'),
+                d.fcrX100 == null ? tr('তথ্য নেই', 'not known') : '${Say.fixed(d.fcrX100!, 2)} ${tr('কেজি', 'kg')}',
+              ),
             ],
           ),
         ),
@@ -210,7 +212,7 @@ class _LinePainter extends CustomPainter {
     canvas.drawCircle(o, 6.5, Paint()..color = look.dark ? Look.yolk : ink);
     _text(
       canvas,
-      'দিন ${Say.number(at.day)}',
+      tr('দিন ${Say.number(at.day)}', 'Day ${at.day}'),
       Offset(o.dx, o.dy - 38),
       Words.strong.copyWith(color: ink),
       center: true,

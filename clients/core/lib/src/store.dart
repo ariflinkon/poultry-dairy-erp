@@ -129,6 +129,9 @@ class Store {
   /// Always shown: how many entries are only on this phone.
   int get unsent => _db.select("SELECT COUNT(*) AS n FROM entries WHERE status = 'waiting'").first['n'] as int;
 
+  /// Only a refused one can go from this phone; the server keeps it in the history.
+  void dropRefused(String uuid) => _db.execute("DELETE FROM entries WHERE uuid = ? AND status = 'refused'", [uuid]);
+
   void keepAnswers(List<Map<String, dynamic>> answers, int serverTime) => _together(() {
     for (final a in answers) {
       _db.execute('UPDATE entries SET status = ?, answer = ? WHERE uuid = ?', [

@@ -46,7 +46,10 @@ void main() {
           'sex': 'f',
           'name': 'গাভী $round',
           'state': round == 3 ? 'dry' : 'milking',
-        });
+          'price_p': 9000000 + round,
+          if (round == 1) 'account': 'bkash',
+        })
+        ..write('milk.order', {'order': cows.reversed.toList()});
       for (var back = 9; back >= 0; back--) {
         if (r.nextInt(5) == 0) continue; // a day nobody wrote
         store.write('batch.daily', {
@@ -70,6 +73,7 @@ void main() {
           'batch_id': batch,
           'weights': [for (var i = 0; i < 12; i++) 250 + r.nextInt(60)],
         }, workDate: day(2))
+        ..write('purse.move', {'from': round.isEven ? 'owner' : 'cash', 'to': 'bkash', 'amount_p': 700000 + round})
         ..write('expense.add', {'kind': 'litter', 'amount_p': 123457, 'batch_id': batch});
       if (round > 0) {
         store
@@ -124,6 +128,11 @@ Object? _plain(Json s) => {
       if ((m['cows'] as Map).isNotEmpty || m['total_ml'] != 0)
         '${m['on']} ${m['session']} ${(m['cows'] as Map).entries.map((e) => '${e.key}${e.value}').toList()..sort()}',
   ]..sort(),
+  'purses': {
+    for (final e in (s['purses'] as Map? ?? const {}).entries)
+      if (e.value != 0) e.key: e.value,
+  },
+  'order': {for (final a in s['animals'] as List) a['id']: a['milk_order']},
   'batches': {
     for (final b in s['batches'] as List)
       b['id']: {

@@ -111,11 +111,8 @@ abstract final class Words {
 }
 
 ThemeData themeOf(Look look) {
-  final scheme =
-      ColorScheme.fromSeed(
-        seedColor: Look.yolk,
-        brightness: look.dark ? Brightness.dark : Brightness.light,
-      ).copyWith(
+  final scheme = ColorScheme.fromSeed(seedColor: Look.yolk, brightness: look.dark ? Brightness.dark : Brightness.light)
+      .copyWith(
         primary: Look.yolk,
         onPrimary: Look.onYolk,
         surface: look.sheet,
@@ -194,10 +191,7 @@ class Held extends StatelessWidget {
   Widget build(BuildContext context) => held
       ? ClipRRect(
           borderRadius: BorderRadius.circular(radius),
-          child: CustomPaint(
-            painter: StripePainter(Look.of(context).ink.withValues(alpha: .13)),
-            child: child,
-          ),
+          child: CustomPaint(painter: StripePainter(Look.of(context).ink.withValues(alpha: .13)), child: child),
         )
       : child;
 }

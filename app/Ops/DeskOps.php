@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
 class DeskOps
 {
     /** Types whose whole effect is in the ledgers and readings, so that turning those around undoes them. */
-    private const CORRECTABLE = ['batch.daily', 'batch.weigh', 'batch.sell', 'eggs.collect', 'eggs.out', 'milk.record', 'milk.use', 'milk.sell', 'stock.buy', 'expense.add', 'debt.pay'];
+    private const CORRECTABLE = ['batch.daily', 'batch.weigh', 'batch.sell', 'eggs.collect', 'eggs.out', 'milk.record', 'milk.use', 'milk.sell', 'stock.buy', 'expense.add', 'debt.pay', 'purse.move'];
 
     #[Op('review.decide', 'accept', ['operation_id' => 'required|integer', 'choice' => 'required|in:same,separate,accept,reject'])]
     public function decide(Operation $op, array $d, bool $accepted = false): array

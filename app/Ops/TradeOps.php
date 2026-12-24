@@ -59,6 +59,15 @@ class TradeOps
         return [];
     }
 
+    /** Money that is neither cost nor income: what the owner puts in or takes out, what was there at the start, or from one purse to another. */
+    #[Op('purse.move', 'see.money', ['from' => 'required|in:owner,'.Pays::ACCOUNTS, 'to' => 'required|different:from|in:owner,'.Pays::ACCOUNTS, 'amount_p' => 'required|integer|min:1', 'note' => 'nullable|string|max:200'])]
+    public function purse(Operation $op, array $d, bool $accepted = false): array
+    {
+        Ledger::move($op, 'money', [$d['from']], [$d['to']], $d['amount_p']);
+
+        return [];
+    }
+
     #[Op('milk.sell', 'sell', [
         'ml' => 'required|integer|min:1', 'price_p' => 'required|integer|min:0', 'paid_p' => 'nullable|integer|min:0', 'account' => 'in:'.Pays::ACCOUNTS, 'party_id' => 'nullable|uuid',
     ])]

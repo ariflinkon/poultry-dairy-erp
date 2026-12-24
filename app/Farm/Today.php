@@ -22,6 +22,8 @@ final class Today
         }
         $today = $s['today'];
         $set = $s['farm']['settings'] ?? [];
+        // A farm in the easy mode is asked to weigh only when it wants that.
+        $weigh = ($s['farm']['mode'] ?? null) !== 'easy' || in_array('weigh', $set['extras'] ?? [], true);
         $list = [];
         $add = function (string $task, string $due, ?string $time = null, ?string $about = null, ?int $n = null, array $more = []) use (&$list, $s, $today) {
             foreach ($s['marks'] ?? [] as $m) {
@@ -44,7 +46,7 @@ final class Today
                 $add("daily:{$b['id']}", $today, $set['time_daily'] ?? '07:00', $b['id']);
             }
             $due = Calc::addDays($b['figures']['avg_on'] ?? $b['placed_on'], $set['weigh_days'] ?? 7);
-            if ($due <= $today) {
+            if ($weigh && $due <= $today) {
                 $add("weigh:{$b['id']}", $due, null, $b['id']);
             }
         }
