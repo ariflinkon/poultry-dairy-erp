@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:farm_core/farm_core.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'entry_page.dart';
 import 'cattle.dart';
 import 'farm_tab.dart';
 import 'milk.dart';
@@ -170,6 +171,14 @@ void writeSomething(BuildContext context) {
       ('ui/hand-coins', tr('দুধ বিক্রি', 'Milk sold'), () => open(context, const SellMilkPage())),
     if (here.can('expense')) ('ui/hand-coins', tr('খরচ', 'Expense'), () => open(context, const ExpensePage())),
     if (here.can('buy')) ('farm/feed-sack', tr('খাদ্য কেনা', 'Feed bought'), () => open(context, const BuyFeedPage())),
+    if (Forms.may(here.farm, 'treatment.save'))
+      ('farm/syringe', tr('ওষুধ দেওয়া', 'Medicine given'), () => open(context, const EntryPage('treatment.save'))),
+    if (Forms.may(here.farm, 'sick.save'))
+      (
+        'ui/stethoscope',
+        tr('অসুস্থ মনে হচ্ছে', 'Something looks ill'),
+        () => open(context, const EntryPage('sick.save')),
+      ),
     if (here.can('batch.open') && here.birds)
       ('farm/chick', tr('বাচ্চা তোলা', 'New chicks'), () => open(context, const PlacePage())),
     if (here.can('batch.open') && here.cattle)

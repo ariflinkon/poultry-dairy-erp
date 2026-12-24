@@ -1,4 +1,5 @@
 import 'birds.dart';
+import 'calc.dart';
 import 'eggs.dart';
 import 'forms.dart';
 import 'herd.dart';
@@ -361,6 +362,42 @@ abstract final class MoneyWords {
     _ => tr('অন্যান্য', 'Other'),
   };
 
+  /// A line of the accounts: what money came from or went to.
+  static String line(String grade) => switch (grade) {
+    'birds' => tr('মুরগি', 'Birds'),
+    'eggs' => tr('ডিম', 'Eggs'),
+    'milk' => tr('দুধ', 'Milk'),
+    'animal' => tr('পশু', 'Animals'),
+    'interest' => tr('সুদ', 'Interest'),
+    'lost' => tr('নষ্ট ও ঘাটতি', 'Lost from the store'),
+    'count' => tr('গোনার অমিল', 'Difference when counted'),
+    'dung' => tr('গোবর', 'Dung'),
+    'bags' => tr('খালি বস্তা', 'Empty bags'),
+    'grass' => tr('ঘাস', 'Grass'),
+    'bought' => tr('পশু কেনা', 'Animals bought'),
+    'service' => tr('প্রজনন', 'Breeding'),
+    'medicine' => tr('ওষুধ ও টিকা', 'Medicine and vaccines'),
+    'machine' => tr('যন্ত্র ও ঘর', 'Machines and buildings'),
+    'result' => tr('এ পর্যন্ত লাভ', 'Result until now'),
+    'put_in' => tr('মূলধন', 'Capital'),
+    'receivable' => tr('ক্রেতার কাছে বাকি', 'Buyers owe'),
+    'payable' => tr('ডিলার ও অন্যের পাওনা', 'Owed to dealers and others'),
+    'loan' => tr('ঋণ', 'Loans'),
+    'store' => tr('মজুদ', 'Store'),
+    'machines' => tr('যন্ত্র ও ঘর (বর্তমান মূল্য)', 'Machines and buildings, worth now'),
+    'asset' => tr('যন্ত্র ও ঘর কেনা', 'Machines and buildings bought'),
+    'income' => tr('আয়', 'Income'),
+    'batch' => tr('ব্যাচের খরচ', 'Costs of batches'),
+    'shared' => tr('যৌথ খরচ', 'Shared costs'),
+    'owner' => tr('মালিকের দেওয়া-নেওয়া', 'Owner in and out'),
+    'opening' => tr('শুরুর হিসাব', 'Opening'),
+    'price_difference' => tr('দামের পার্থক্য', 'Difference of prices'),
+    'mixing' => tr('মিশ্রণ', 'Mixing'),
+    'buying' => tr('কেনা', 'Buying'),
+    'cash' || 'bkash' || 'nagad' || 'bank' => purse(grade),
+    _ => expense(grade),
+  };
+
   static const purses = ['cash', 'bkash', 'nagad', 'bank'];
 
   static String purse(String name) => switch (name) {
@@ -403,4 +440,27 @@ abstract final class StateWords {
     'vet' => tr('ডাক্তার', 'Vet'),
     _ => tr('হিসাবরক্ষক', 'Accountant'),
   };
+}
+
+/// Prices of the market and the weather, as they are said.
+abstract final class AroundWords {
+  static String what(String w) => switch (w) {
+    'eggs' => tr('ডিম', 'Eggs'),
+    'milk' => tr('দুধ', 'Milk'),
+    'beef' => tr('গরু, জীবন্ত', 'Cattle, live'),
+    _ => Kinds.name(w),
+  };
+
+  static String each(String w) => switch (w) {
+    'eggs' => tr('প্রতিটি', 'each'),
+    'milk' => tr('লিটার', 'a litre'),
+    _ => tr('কেজি', 'a kg'),
+  };
+
+  static String price(Map p) => p['low_p'] == p['high_p']
+      ? Say.taka(p['low_p'] as int, short: true)
+      : '${Say.taka(p['low_p'] as int, short: true)}–${Say.taka(p['high_p'] as int, short: true)}';
+
+  /// A price of more than three days ago says that it is old (F107).
+  static bool old(Map p, String today) => Calc.ageDays(placedOn: p['on'] as String, on: today) > 3;
 }

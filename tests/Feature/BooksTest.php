@@ -63,6 +63,16 @@ class BooksTest extends FarmTestCase
         $this->even($key);
     }
 
+    public function test_limits_of_a_mix_are_kept_only_with_the_name_of_who_gave_them(): void
+    {
+        $key = $this->signIn($this->farm());
+        $limit = ['name' => 'লেয়ার', 'source' => 'পুষ্টিবিদ', 'least' => ['protein' => 1700]];
+        $this->done($key, 'farm.save', ['settings' => ['mix_limits' => [$limit]]]);
+        $this->assertSame([$limit], $this->state($key)['farm']['settings']['mix_limits']);
+        $this->assertNotSame('done', $this->write($key, 'farm.save', ['settings' => ['mix_limits' => [['source' => ''] + $limit]]])['status']);
+        $this->assertNotSame('done', $this->write($key, 'farm.save', ['settings' => ['mix_limits' => [['least' => ['magic' => 1]] + $limit]]])['status']);
+    }
+
     public function test_what_is_missing_from_the_store_is_a_loss_of_the_farm(): void
     {
         $key = $this->signIn($this->farm());

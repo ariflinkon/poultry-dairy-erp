@@ -12,6 +12,7 @@ import 'parts.dart';
 import 'people.dart';
 import 'sign_in.dart';
 import 'waiting.dart';
+import 'vet_links.dart';
 import 'work.dart';
 
 class MoreTab extends StatelessWidget {
@@ -46,6 +47,16 @@ class MoreTab extends StatelessWidget {
             icon: 'ui/users-three',
             title: tr('কর্মী ও ফোন', 'People and phones'),
             onTap: () => open(context, const PeopleAndPhonesPage()),
+          ),
+        if (here.can('people'))
+          Line(
+            icon: 'ui/stethoscope',
+            title: tr('ডাক্তারকে দেখতে দিন', 'Let a vet look'),
+            under: tr(
+              'লিঙ্ক দিয়ে, নির্দিষ্ট দিন পর্যন্ত, টাকার হিসাব ছাড়া',
+              'With a link, for some days, without the money',
+            ),
+            onTap: () => open(context, const VetLinksPage()),
           ),
         Line(
           icon: 'ui/clock-counter-clockwise',
@@ -538,6 +549,13 @@ class ModePage extends StatelessWidget {
             choices: [
               if (here.birds)
                 (value: 'weigh', words: tr('ওজন নেওয়া মনে করানো', 'Reminders to weigh'), icon: 'farm/weigh'),
+              (value: 'safety', words: tr('জৈব নিরাপত্তার খাতা', 'Safety books'), icon: 'ui/lock-key'),
+              (value: 'store', words: tr('মজুদ, মিশ্রণ ও অর্ডার', 'Store, mixing and orders'), icon: 'farm/feed-sack'),
+              (
+                value: 'money',
+                words: tr('ঋণ, অংশীদার ও আরও হিসাব', 'Loans, partners and more books'),
+                icon: 'ui/handshake',
+              ),
               (value: 'tasks', words: tr('নিজের কাজ', 'Own tasks'), icon: 'ui/calendar-check'),
               (value: 'map', words: tr('খামারের নকশা সাজানো', 'Arranging the farm'), icon: 'ui/map-trifold'),
             ],

@@ -8,8 +8,8 @@ import '../signs/keypad.dart';
 
 /// One number of the daily entry.
 @immutable
-class Ask {
-  const Ask({
+class DailyAsk {
+  const DailyAsk({
     required this.key,
     required this.title,
     required this.unit,
@@ -48,7 +48,7 @@ class DailyPage extends StatefulWidget {
   });
 
   final String shed, under, icon;
-  final List<Ask> asks;
+  final List<DailyAsk> asks;
   final Map<String, int> start;
   final bool dairy;
   final void Function(Map<String, int> values) onSave;

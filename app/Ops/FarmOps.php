@@ -24,6 +24,9 @@ class FarmOps
         'settings.species' => 'array:buffalo,goat,sheep', 'settings.species.*' => 'array:cycle_days,gestation_days,dry_days,check_days,wait_days', 'settings.species.*.*' => 'nullable|integer|between:1,400',
         'settings.high_ml' => 'nullable|integer|between:500,60000', 'settings.wean_days' => 'nullable|integer|between:20,365', 'settings.open_day_p' => 'nullable|integer|min:0',
         'settings.milk_price' => 'nullable|array:base_p,fat_x100,step_p', 'settings.milk_price.*' => 'integer|min:0', 'settings.vet_phone' => 'nullable|string|max:20',
+        // Limits of a feed mix with who set them (F068). The app has none of its own.
+        'settings.mix_limits' => 'nullable|array|max:20', 'settings.mix_limits.*' => 'array:name,source,least,most', 'settings.mix_limits.*.name' => 'required|string|max:80', 'settings.mix_limits.*.source' => 'required|string|min:2|max:200',
+        'settings.mix_limits.*.least' => 'array:energy,protein,fibre,calcium,phosphorus,lysine,methionine,dry', 'settings.mix_limits.*.least.*' => 'integer|between:0,1000000', 'settings.mix_limits.*.most' => 'array:energy,protein,fibre,calcium,phosphorus,lysine,methionine,dry', 'settings.mix_limits.*.most.*' => 'integer|between:0,1000000',
         'settings.share_prices' => 'boolean', 'settings.cow_worth' => 'nullable|array:months,end_p', 'settings.cow_worth.months' => 'required_with:settings.cow_worth|integer|between:1,240', 'settings.cow_worth.end_p' => 'nullable|integer|min:0',
         'district' => 'nullable|string|max:40', 'upazila' => 'nullable|string|max:60',
         // From which heat and cold the farmer wants to be told a day before. Empty until the farmer or the vet gives them.

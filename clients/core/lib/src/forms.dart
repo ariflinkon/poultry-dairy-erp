@@ -1,4 +1,6 @@
 import 'birds.dart';
+import 'calc.dart';
+import 'herd.dart';
 import 'kinds.dart';
 import 'plan.dart';
 import 'said.dart';
@@ -343,7 +345,7 @@ abstract final class Forms {
       'waste.save',
       'daily',
       'ui/recycle',
-      tr('গোবর, লিটার ও মৃত পাখি', 'Dung, litter and the dead'),
+      tr('গোবর, লিটার ও মৃতদেহ', 'Dung, litter and the dead'),
       [
         Ask('what', tr('কী?', 'What?'), 'pick', must: true, choices: _words('waste', ['dung', 'litter', 'dead'])),
         Ask(
@@ -983,7 +985,49 @@ abstract final class Forms {
       ((view['farm'] as Json)['kinds'] as List? ?? const []).any(kinds.contains);
 
   static Iterable<String> get types => _types.keys;
-  static EntryForm of(Json view, String type) => _types[type]!(view);
+  static EntryForm of(Json view, String type) => _fitting(view, _types[type]!(view));
+
+  /// A farm without cattle is not asked about milk, one without birds not about eggs, and there a shed is a barn.
+  static EntryForm _fitting(Json view, EntryForm f) {
+    final kinds = ((view['farm'] as Json)['kinds'] as List? ?? const []).cast<String>();
+    final cattle = kinds.any(Kinds.cattle.contains), birds = kinds.isEmpty || !kinds.every(Kinds.cattle.contains);
+    if (cattle && birds) return f;
+    final not = cattle ? const {'batch_id', 'egg_days', 'eggs', 'birds', 'trays'} : const {'milk_days', 'milk'};
+    String said(String words) =>
+        cattle ? words.replaceAll('শেড', 'গোয়াল').replaceAll('Shed', 'Barn').replaceAll('shed', 'barn') : words;
+    return EntryForm(
+      f.type,
+      f.can,
+      f.icon,
+      said(f.title),
+      [
+        for (final a in f.asks)
+          if (!not.contains(a.key))
+            Ask(
+              a.key,
+              said(a.title),
+              a.kind,
+              must: a.must,
+              unit: a.unit,
+              places: a.places,
+              icon: a.icon,
+              hint: a.hint,
+              choices: [
+                for (final c in a.choices)
+                  if (!not.contains(c.value)) (value: c.value, words: said(c.words), icon: c.icon),
+              ],
+              of: a.of,
+              lines: a.lines,
+              when: a.when,
+              least: a.least,
+            ),
+      ],
+      words: f.words,
+      id: f.id,
+      dated: f.dated,
+    );
+  }
+
   static bool may(Json view, String type) => ((view['me'] as Json)['can'] as List).contains(_types[type]!(view).can);
 
   /// The answers a form begins with: what is known already, or the record that is changed.
@@ -1047,6 +1091,35 @@ abstract final class Forms {
     }
     return null;
   }
+
+  /// What somebody should know before saving: a forbidden medicine (F064), or what buying on credit costs (F096).
+  static List<({bool stop, String words})> notes(String type, Json a) => [
+    if (type == 'treatment.save')
+      if (Herd.banned('${a['medicine'] ?? ''} ${a['reason'] ?? ''}') case final String words)
+        (stop: true, words: words),
+    if (type == 'stock.buy' && a['cash_p'] is int && a['cost_p'] is int)
+      () {
+        final days = a['credit_days'] as int? ?? 0,
+            r = Calc.creditCost(cashP: a['cash_p'] as int, creditP: a['cost_p'] as int, days: days);
+        if (r.extraP <= 0) {
+          return (stop: false, words: tr('বাকিতে কিনে বাড়তি দাম পড়ছে না।', 'Credit costs nothing more here.'));
+        }
+        final year = r.yearPercent;
+        return (
+          stop: false,
+          words: [
+            tr(
+              'বাকিতে ${Say.taka(r.extraP, short: true)} বেশি পড়ছে (${Units.plain(r.percentX10!, 1)}%)।',
+              'Credit costs ${Say.taka(r.extraP, short: true)} more (${Units.plain(r.percentX10!, 1)}%).',
+            ),
+            if (year != null) tr('বছরের সুদ ধরলে ${Say.number(year)}%।', 'As a yearly interest that is $year%.'),
+          ].join(' '),
+        );
+      }(),
+  ];
+
+  /// What is still missing in one line of a list, such as an item with its amount.
+  static String? lacking(List<Ask> asks, Json line) => _lacks(asks, line);
 
   static String? _lacks(List<Ask> asks, Json a) {
     for (final q in asks) {

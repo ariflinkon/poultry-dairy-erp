@@ -1,11 +1,15 @@
 import 'package:farm_core/farm_core.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'books.dart';
+import 'entry_page.dart';
 import 'farm_tab.dart';
 import 'here.dart';
 import 'history.dart';
 import 'look.dart';
 import 'parts.dart';
+import 'reports.dart';
+import 'stock.dart';
 import 'work.dart';
 
 class MoneyTab extends StatelessWidget {
@@ -74,6 +78,13 @@ class MoneyTab extends StatelessWidget {
             title: tr('খাদ্য কেনা লিখুন', 'Write feed that you bought'),
             onTap: () => open(context, const BuyFeedPage()),
           ),
+        if (Forms.may(here.farm, 'other.sell'))
+          Line(
+            icon: 'ui/hand-coins',
+            title: tr('অন্য বিক্রি লিখুন', 'Write another sale'),
+            under: Forms.of(here.farm, 'other.sell').words,
+            onTap: () => open(context, const EntryPage('other.sell')),
+          ),
         Line(
           icon: 'ui/receipt',
           title: tr('খরচের খাতা', 'Book of expenses'),
@@ -103,6 +114,37 @@ class MoneyTab extends StatelessWidget {
                 : null,
             onTap: () => open(context, const PursePage()),
           ),
+          Over(tr('হিসাব কী বলে', 'What the books say')),
+          Line(
+            icon: 'ui/chart-line-up',
+            title: tr('লাভ-ক্ষতি', 'Profit'),
+            under: tr('মাস, ঘর, ব্যাচ বা পশু ধরে', 'By month, house, batch or animal'),
+            onTap: () => open(context, const ProfitPage()),
+          ),
+          Line(
+            icon: 'ui/calendar-check',
+            title: tr('সামনের টাকা ও কেনা', 'Money and buying ahead'),
+            under: tr('কোন দিন টান পড়তে পারে', 'On which day it may run short'),
+            onTap: () => open(context, const AheadPage()),
+          ),
+          if (here.has('money')) ...[
+            Line(
+              icon: 'ui/scales',
+              title: tr('কী আছে, কী দিতে হবে', 'What there is and what is owed'),
+              onTap: () => open(context, const BalancePage()),
+            ),
+            Line(
+              icon: 'ui/storefront',
+              title: tr('ক্রেতার তুলনা', 'Buyers compared'),
+              onTap: () => open(context, const BuyersPage()),
+            ),
+            if (here.birds)
+              Line(
+                icon: 'farm/feed-sack',
+                title: tr('খাদ্যের তুলনা', 'Feeds compared'),
+                onTap: () => open(context, const FeedsPage()),
+              ),
+          ],
           if (here.list('batches').isNotEmpty) Over(tr('চলতি ব্যাচ', 'Running batches')),
           for (final b in here.list('batches'))
             Line(
@@ -117,6 +159,10 @@ class MoneyTab extends StatelessWidget {
               value: Say.taka((b['figures'] as Json)['cost_p'] as int? ?? 0, short: true),
               onTap: () => open(context, CostsPage(b['id'] as String)),
             ),
+        ],
+        if (moneyLines(context) case final lines when lines.isNotEmpty) ...[
+          Over(tr('দেনা, ঋণ ও সম্পদ', 'Debts, loans and assets')),
+          ...lines,
         ],
         if (feeds.isNotEmpty) Over(tr('খাদ্যের মজুদ', 'Feed in store')),
         for (final (i, f) in feeds.indexed)
@@ -135,11 +181,17 @@ class MoneyTab extends StatelessWidget {
                     )
                   : (left == null ? null : tr('আর ${Say.number(left)} দিন চলবে', 'Lasts ${Say.days(left)}')),
               last: i == feeds.length - 1,
-              onTap: here.can('buy') ? () => open(context, BuyFeedPage(item: f['id'] as String)) : null,
+              onTap: () => open(context, ThingPage(f['id'] as String)),
             );
           }(),
         const SizedBox(height: 16),
       ],
     );
   }
+}
+
+/// The books of money. In the easy mode only the debts stand there until somebody wants the rest.
+List<Widget> moneyLines(BuildContext context) {
+  final here = Here.of(context);
+  return shelfLines(context, 'money', only: here.has('money') ? null : const {'parties'});
 }

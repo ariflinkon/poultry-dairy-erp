@@ -51,6 +51,8 @@ flutter:
     # Copies of shared/icons (tools/icons.py)
     - assets/icons/farm/
     - assets/icons/ui/
+    # Copy of shared/places.json
+    - assets/data/places.json
   fonts:
     - family: AnekBangla
       fonts: [{ asset: fonts/AnekBangla.ttf }]

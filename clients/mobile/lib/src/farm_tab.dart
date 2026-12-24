@@ -4,6 +4,8 @@ import 'package:farm_core/farm_core.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'around.dart';
+import 'books.dart';
 import 'cattle.dart';
 import 'chicks.dart';
 import 'form.dart';
@@ -173,6 +175,20 @@ class FarmTab extends StatelessWidget {
             value: birds(animals.length),
             onTap: () => open(context, const AnimalsPage()),
           ),
+        for (final s in Shelf.shelves(here.farm))
+          if (s.shelf == 'health' || (s.shelf != 'money' && here.has(s.shelf)))
+            Line(
+              icon: shelfIcon(s.shelf),
+              title: Shelf.shelf(s.shelf),
+              under: s.books.take(4).map((b) => Shelf.book(b).title).join(', '),
+              onTap: () => open(context, ShelfPage(s.shelf)),
+            ),
+        Line(
+          icon: 'ui/cloud-sun',
+          title: tr('এলাকার খবর', 'Around the farm'),
+          under: tr('আবহাওয়া, বাজারদর, সতর্কতা, ডাক্তার ও সেবা', 'Weather, prices, warnings, vets and services'),
+          onTap: () => open(context, const AroundPage()),
+        ),
         if (manage)
           Line(
             icon: 'ui/plus',
@@ -568,6 +584,7 @@ class BatchScreen extends StatelessWidget {
             under: tr('দিন ও লক্ষণ ধরে', 'By day and by sign'),
             onTap: () => open(context, DeathsPage(batch: id)),
           ),
+        ...healthLines(context, id),
         FigureLines(batch),
         DayTable(batch),
         Notes(field: 'batch_id', id: id),
@@ -735,4 +752,32 @@ class CostsPage extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Vaccines and medicines of one batch or animal.
+List<Widget> healthLines(BuildContext context, String id, {bool animal = false}) {
+  final here = Here.of(context), today = here.today;
+  final next =
+      here.list('vaccinations').where((v) => v[animal ? 'animal_id' : 'batch_id'] == id && v['state'] == 'due').toList()
+        ..sort((a, b) => (a['due_on'] as String).compareTo(b['due_on'] as String));
+  final given = here.list('holds').where((h) => h['batch_id'] == id || h['animal_id'] == id).length;
+  return [
+    if (!animal && here.farm['vaccinations'] is List)
+      Line(
+        icon: 'farm/vial',
+        title: tr('টিকা', 'Vaccines'),
+        under: next.isEmpty
+            ? tr('সামনে কোনো টিকা বসানো নেই', 'None is planned')
+            : '${Shelf.vaccine(here.farm, next.first).title}, ${Say.when(next.first['due_on'] as String, today)}',
+        onTap: () => open(context, VaccinesPage(batch: id)),
+      ),
+    if (here.farm['holds'] is List)
+      Line(
+        icon: 'farm/syringe',
+        title: tr('ওষুধ', 'Medicines'),
+        under: tr('লিখলে নিরাপদ দিন পর্যন্ত বিক্রি আটকাবে', 'Writing it holds the sale until it is safe'),
+        value: given == 0 ? null : Say.number(given),
+        onTap: () => open(context, MedicinesPage(about: id)),
+      ),
+  ];
 }

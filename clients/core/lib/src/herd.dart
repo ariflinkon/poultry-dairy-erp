@@ -254,6 +254,23 @@ abstract final class Herd {
     return names.contains(_plain(mother?['father'] as String?)) ? 'grandfather' : null;
   }
 
+  /// The last weight of an animal, weighed or guessed from its girth.
+  static int? weight(Json a) => _events(a, 'weight').lastOrNull?['g'] as int?;
+
+  /// What a cow gave on the last day that was written, today left out because it may not be over.
+  static int? milkBefore(Json s, String cow) {
+    final today = s['today'] as String, days = <String, int>{};
+    for (final m in _list(s['milk'])) {
+      final ml = m['cows'] is Map ? (m['cows'] as Map)[cow] as int? : null, on = m['on'] as String;
+      if (ml != null && on.compareTo(today) < 0) days[on] = (days[on] ?? 0) + ml;
+    }
+    return days.isEmpty ? null : days[(days.keys.toList()..sort()).last];
+  }
+
+  static bool pregnant(Json s, Json a) =>
+      a['state'] == 'pregnant' ||
+      _list(s['services']).any((v) => v['animal_id'] == a['id'] && v['state'] == 'pregnant' && v['ended_on'] == null);
+
   // Growth
 
   /// What the weighings say: the last weight, the gain a day, what a kilogram gained cost, and the way to the target.

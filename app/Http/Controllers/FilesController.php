@@ -3,10 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Farm\CurrentFarm;
+use App\Farm\FarmState;
 use App\Farm\License;
 use App\Models\Animal;
 use App\Models\Batch;
 use App\Models\File;
+use App\Models\Membership;
+use App\Models\Party;
+use App\Models\Record;
+use App\Models\Treatment;
 use App\Models\Unit;
 use App\Ops\Desk;
 use Illuminate\Http\JsonResponse;
@@ -27,7 +32,7 @@ class FilesController extends Controller
     {
         $d = $request->validate([
             'id' => 'required|uuid', 'file' => 'required|file|max:'.self::MOST_KB, 'work_date' => 'required|date_format:Y-m-d', 'note' => 'nullable|string|max:300',
-            'unit_id' => 'nullable|uuid', 'batch_id' => 'nullable|uuid', 'animal_id' => 'nullable|uuid', 'part' => 'nullable|in:face,left,right',
+            'unit_id' => 'nullable|uuid', 'batch_id' => 'nullable|uuid', 'animal_id' => 'nullable|uuid', 'about_id' => 'nullable|uuid', 'part' => 'nullable|in:face,left,right',
         ]);
         $me = app(CurrentFarm::class)->membership();
         $token = $request->attributes->get('token');
@@ -43,7 +48,12 @@ class FilesController extends Controller
         if ((isset($d['unit_id']) && ! $unit) || (isset($d['batch_id']) && ! $batch) || (isset($d['animal_id']) && ! $animal)) {
             return $this->no('not_found', 422);
         }
-        $unit ??= $batch?->unit_id ?? $animal?->unit_id;
+        // A bill of a dealer, a prescription, a result of the laboratory: only for those who may see what it is about.
+        $about = isset($d['about_id']) ? self::about($d['about_id']) : null;
+        if (isset($d['about_id']) && (! $about || ! self::sees($me, $about))) {
+            return $this->no('not_found', 422);
+        }
+        $unit ??= $batch?->unit_id ?? $animal?->unit_id ?? $about?->unit_id ?? $about?->batch?->unit_id ?? $about?->animal?->unit_id;
         if (! $me->reaches($unit)) {
             return $this->no('not_your_shed', 403);
         }
@@ -54,7 +64,7 @@ class FilesController extends Controller
         }
         $body = $request->file('file')->getContent();
         Storage::disk('local')->put(self::path($me->farm_id, $d['id']), Crypt::encryptString($body));
-        File::create(['id' => $d['id'], 'user_id' => $me->user_id, 'kind' => self::KINDS[$mime], 'part' => $d['part'] ?? null, 'unit_id' => $unit, 'batch_id' => $batch?->id, 'animal_id' => $animal?->id,
+        File::create(['id' => $d['id'], 'user_id' => $me->user_id, 'kind' => self::KINDS[$mime], 'part' => $d['part'] ?? null, 'unit_id' => $unit, 'batch_id' => $batch?->id, 'animal_id' => $animal?->id, 'about_id' => $about?->id,
             'work_date' => $d['work_date'], 'mime' => $mime, 'bytes' => strlen($body), 'note' => $d['note'] ?? null]);
         Desk::note('file.add', array_filter(['id' => $d['id'], 'kind' => self::KINDS[$mime], 'unit_id' => $unit, 'batch_id' => $batch?->id, 'animal_id' => $animal?->id]), $token->client, $token->device);
 
@@ -65,12 +75,26 @@ class FilesController extends Controller
     {
         $file = File::where('removed', false)->find($id);
         $me = app(CurrentFarm::class)->membership();
-        if (! $file || ! $me->can('see.production') || ! $me->reaches($file->unit_id)) {
+        if (! $file || ! $me->can('see.production') || ! $me->reaches($file->unit_id) || ($file->about_id !== null && ! (($about = self::about($file->about_id)) && self::sees($me, $about)))) {
             return $this->no('not_found', 404);
         }
 
         return response(Crypt::decryptString(Storage::disk('local')->get(self::path($me->farm_id, $id))), 200, ['Content-Type' => $file->mime, 'Cache-Control' => 'private, max-age=86400',
             'X-Content-Type-Options' => 'nosniff', 'Content-Disposition' => 'inline', 'Content-Security-Policy' => "default-src 'none'"]);
+    }
+
+    public static function about(string $id): Party|Treatment|Record|null
+    {
+        return Party::find($id) ?? Treatment::find($id) ?? Record::find($id);
+    }
+
+    public static function sees(Membership $me, Party|Treatment|Record $about): bool
+    {
+        return match (true) {
+            $about instanceof Party => $me->can('see.debts'),
+            $about instanceof Treatment => $me->can('see.health') || $me->can('treat'),
+            default => FarmState::seesBook($me, $about->kind),
+        };
     }
 
     private static function path(int $farm, string $id): string

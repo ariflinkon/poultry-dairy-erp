@@ -181,7 +181,7 @@ class _DayPageState extends State<DayPage> {
         ],
       ),
       asks: [
-        Ask(
+        DailyAsk(
           key: 'dead',
           title: tr('মরেছে', 'Died'),
           unit: tr('টি', 'birds'),
@@ -189,7 +189,7 @@ class _DayPageState extends State<DayPage> {
           yesterday: was('dead'),
           least: 5,
         ),
-        Ask(
+        DailyAsk(
           key: 'culled',
           title: tr('বাতিল', 'Culled'),
           unit: tr('টি', 'birds'),
@@ -198,7 +198,7 @@ class _DayPageState extends State<DayPage> {
           least: 5,
         ),
         if (item != null)
-          Ask(
+          DailyAsk(
             key: 'feed',
             title: tr('খাদ্য', 'Feed'),
             unit: Units.feedName(unit),
@@ -207,7 +207,7 @@ class _DayPageState extends State<DayPage> {
             onUnit: () => _changeFeed(here),
             least: 2,
           ),
-        Ask(
+        DailyAsk(
           key: 'water',
           title: tr('পানি', 'Water'),
           unit: tr('লিটার', 'litres'),
@@ -218,7 +218,7 @@ class _DayPageState extends State<DayPage> {
           },
           least: 20,
         ),
-        Ask(
+        DailyAsk(
           key: 'temp',
           title: tr('তাপমাত্রা', 'Temperature'),
           unit: tr('°সে', '°C'),

@@ -401,7 +401,7 @@ void main() {
     server.other['history'] = (_, _) => {
       'more': false,
       'rows': [
-        {'id': 71, 'type': 'expense.add', 'work_date': '2027-02-01', 'status': 'done', 'who': 'করিম', 'at': server.now, 'written_at': server.now, 'data': {'kind': 'litter', 'amount_p': 450000}},
+        {'id': 71, 'type': 'expense.add', 'work_date': '2027-02-01', 'status': 'done', 'may_undo': true, 'who': 'করিম', 'at': server.now, 'written_at': server.now, 'data': {'kind': 'litter', 'amount_p': 450000}},
       ],
     };
     await openApp(tester, phone, server);

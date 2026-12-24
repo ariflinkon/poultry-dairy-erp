@@ -4,10 +4,18 @@ import 'package:material_ui/material_ui.dart';
 import 'form.dart';
 import 'here.dart';
 import 'look.dart';
+import 'papers.dart';
 import 'parts.dart';
 import 'sign_in.dart';
 
 /// Something that only the server knows: waiting, wrong with a way to try again, or there.
+/// An answer of the server that is drawn as it comes, and asked for again when the path changes.
+FromServer<Json> fetched(String path, Widget Function(BuildContext context, Json got) build) => FromServer<Json>(
+  key: ValueKey(path),
+  load: (api) => api.get(path),
+  build: (context, got, _) => build(context, got),
+);
+
 class FromServer<T> extends StatefulWidget {
   const FromServer({super.key, required this.load, required this.build});
 
@@ -237,36 +245,16 @@ class _OnePage extends StatelessWidget {
   final Json row;
   final Future<void> Function() changed;
 
-  static const _correctable = {
-    'batch.daily',
-    'batch.weigh',
-    'batch.sell',
-    'eggs.collect',
-    'eggs.out',
-    'milk.record',
-    'milk.use',
-    'milk.sell',
-    'stock.buy',
-    'expense.add',
-    'debt.pay',
-    'purse.move',
-  };
-
   @override
   Widget build(BuildContext context) {
     final here = Here.of(context), data = row['data'];
     final said = EntryWords.of(here.farm, row['type'] as String, data is Map ? data.cast<String, dynamic>() : const {});
     final day = row['work_date'] as String;
-    // A worker puts right only what they wrote themselves, on the same day.
-    final may =
-        row['status'] == 'done' &&
-        _correctable.contains(row['type']) &&
-        (here.can('accept') || (here.can('daily') && day == here.today));
     return Sheet(
       title: said.title,
       under: Say.when(day, here.today),
       icon: said.icon,
-      foot: may
+      foot: row['may_undo'] == true
           ? Quiet(
               tr('এটি ভুল, বাতিল করুন', 'This is wrong, take it back'),
               () => _takeBack(context),
@@ -283,6 +271,14 @@ class _OnePage extends StatelessWidget {
             icon: 'ui/device-mobile',
             title: tr('ফোনে লেখা হয়েছিল', 'Written on the phone'),
             value: _clock(row['written_at'] as int),
+          ),
+        if (const {'batch.sell', 'eggs.out', 'milk.sell', 'other.sell', 'animal.sell'}.contains(row['type']) &&
+            row['status'] == 'done' &&
+            here.can('sell'))
+          Line(
+            icon: 'ui/file-pdf',
+            title: tr('রসিদ পাঠান (PDF)', 'Send the receipt (PDF)'),
+            onTap: () => sharePaper(context, 'sale/${row['id']}', 'receipt.pdf'),
           ),
         if (_stateWords(row['status'] as String) case final String words)
           Line(icon: 'ui/warning-diamond', title: words, last: true),

@@ -4,6 +4,9 @@ import 'package:farm_core/farm_core.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'around.dart';
+import 'books.dart';
+import 'entry_page.dart';
 import 'chicks.dart';
 import 'cattle.dart';
 import 'cattle_forms.dart';
@@ -13,6 +16,7 @@ import 'laying.dart';
 import 'look.dart';
 import 'more_tab.dart';
 import 'parts.dart';
+import 'stock.dart';
 import 'plans.dart';
 import 'waiting.dart';
 import 'work.dart';
@@ -199,7 +203,21 @@ class _TaskLine extends StatelessWidget {
 
   /// These are done by writing, so that nobody can say "done" for a number that nobody wrote.
   bool get _written => const {
-    'daily', 'missing', 'weigh', 'milk', 'place', 'candle', 'hatch', 'pregnancy', 'dry', 'placenta', 'calf', 'wean', //
+    'daily',
+    'missing',
+    'weigh',
+    'milk',
+    'place',
+    'candle',
+    'hatch',
+    'pregnancy',
+    'dry',
+    'placenta',
+    'calf',
+    'wean',
+    'vaccine',
+    'loan',
+    'safety', //
   }.contains(task['kind']);
 
   String get _id => (task['task'] as String).split(':').last;
@@ -230,6 +248,16 @@ class _TaskLine extends StatelessWidget {
         placentaOut(context, _id);
       case 'calf' || 'wean':
         open(context, CalfPage(_animal));
+      case 'signal':
+        open(context, SignalPage(task));
+      case 'vaccine':
+        open(context, VaccinePage(_id));
+      case 'loan':
+        open(context, RecordPage('loan', _id));
+      case 'safety':
+        open(context, const EntryPage('safety.save'));
+      case 'stock_low' when here.can('buy'):
+        open(context, ThingPage(task['about'] as String));
       default:
         _ask(context);
     }
@@ -247,6 +275,14 @@ class _TaskLine extends StatelessWidget {
     'heat' || 'return' => HeatPage(_animal),
     'calve' => CalvePage(_animal),
     'milk_drop' => AnimalView(_animal),
+    'feed_low' || 'stock_low' || 'expires' => ThingPage(task['about'] as String),
+    'isolated' => RecordPage('isolate', _id),
+    'arrives' => RecordPage('order', _id),
+    'silage' => RecordPage('silage', _id),
+    'cut' => RecordPage('plot', _id),
+    'hold_ends' => MedicinePage(_id),
+    'feed_step' => BatchScreen(task['about'] as String),
+    'hot' || 'cold' => const AroundPage(),
     'own' when task['group'] is String => GroupPage(task['group'] as String),
     _ => null,
   };

@@ -1,6 +1,7 @@
 /// Everything that needs no disk and no network, so that it also runs in a browser.
 library;
 
+export 'src/ahead.dart';
 export 'src/birds.dart';
 export 'src/by_name.dart';
 export 'src/calc.dart';
@@ -12,6 +13,7 @@ export 'src/herd.dart';
 export 'src/holds.dart';
 export 'src/how.dart';
 export 'src/kinds.dart';
+export 'src/mix.dart';
 export 'src/plan.dart';
 export 'src/said.dart';
 export 'src/shelf.dart';

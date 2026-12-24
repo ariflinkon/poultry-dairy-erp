@@ -10,6 +10,7 @@ import 'package:flutter/widgets.dart';
 import 'package:http/http.dart' as http;
 
 import 'phone.dart';
+import 'places.dart';
 
 /// Only a test build goes anywhere else.
 final farmAddress = Uri.parse(const String.fromEnvironment('FARM_URL', defaultValue: 'https://geckox.net/farm/'));
@@ -122,6 +123,7 @@ class Here extends ChangeNotifier with WidgetsBindingObserver {
     _choiceFile = File('${_folder.path}/choices.json');
     if (_choiceFile.existsSync()) _choices = jsonDecode(_choiceFile.readAsStringSync()) as Map<String, dynamic>;
     Say.inBangla = _choices['locale'] != 'en';
+    await Places.load();
     if (barnMode) unawaited(phone.stayAwake(true));
     WidgetsBinding.instance.addObserver(this);
     _line = phone.lineChanges.listen((_) => unawaited(sync()));

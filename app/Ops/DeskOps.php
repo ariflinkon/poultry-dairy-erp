@@ -6,6 +6,7 @@ use App\Farm\CurrentFarm;
 use App\Farm\Ledger;
 use App\Models\AnimalEvent;
 use App\Models\Batch;
+use App\Models\Membership;
 use App\Models\MilkTest;
 use App\Models\Operation;
 use App\Models\Reading;
@@ -80,6 +81,14 @@ class DeskOps
         return FlockOps::dailyParts($data) === [] && ! isset($data['temp_c10']) ? null : $data;
     }
 
+    /** Workers correct their own entry of the same day. Everything else is for those who may accept. */
+    public static function mayUndo(Membership $member, Operation $old, string $on): bool
+    {
+        return $old->status === 'done' && in_array($old->type, self::CORRECTABLE, true) && $member->can('daily')
+            && $member->can(Desk::types()[$old->type][2]->ability)
+            && ($member->can('accept') || ($old->user_id === $member->user_id && $old->work_date === $on));
+    }
+
     #[Op('entry.correct', 'daily', ['operation_id' => 'required|integer', 'reason' => 'required|string|min:3|max:200', 'data' => 'nullable|array'])]
     public function correct(Operation $op, array $d, bool $accepted = false): array
     {
@@ -89,8 +98,7 @@ class DeskOps
         if ($old->status !== 'done' || ! in_array($old->type, self::CORRECTABLE, true)) {
             throw new Refused('cannot_correct');
         }
-        // Workers correct their own entry of the same day. Everything else is for those who may accept.
-        if (! $member->can($rule->ability) || (! $member->can('accept') && ($old->user_id !== $member->user_id || $old->work_date !== $op->work_date))) {
+        if (! self::mayUndo($member, $old, $op->work_date)) {
             throw new Refused('not_allowed');
         }
         Desk::unlocked($old->work_date);

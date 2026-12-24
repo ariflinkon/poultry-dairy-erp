@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Calc\Calc;
 use App\Farm\CurrentFarm;
 use App\Models\Operation;
 use App\Models\User;
+use App\Ops\DeskOps;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -29,9 +31,11 @@ class HistoryController extends Controller
             ->orderByDesc('id')->limit(self::MOST + 1)->get();
         $names = User::whereIn('id', $rows->pluck('user_id')->unique())->pluck('name', 'id');
         $money = $me->can('see.money');
+        $today = Calc::dhakaDate(now()->timestamp);
 
         return response()->json(['more' => $rows->count() > self::MOST, 'rows' => $rows->take(self::MOST)->map(fn ($o) => $o->only('id', 'type', 'work_date', 'status', 'client', 'about_id', 'user_id')
             + ['who' => $names[$o->user_id] ?? null, 'at' => $o->received_at->timestamp, 'written_at' => $o->device_at?->timestamp, 'code' => $o->result['code'] ?? null,
+                'may_undo' => DeskOps::mayUndo($me, $o, $today),
                 // One's own words are no secret, but a price that somebody else wrote may be.
                 'data' => $money || $o->user_id === $me->user_id ? $o->data : self::withoutMoney($o->data)])->values()]);
     }

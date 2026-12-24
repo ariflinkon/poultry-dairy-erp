@@ -4,7 +4,7 @@ import 'plan.dart';
 import 'text.dart';
 import 'today.dart';
 
-typedef Row = ({String icon, String title, String? under, String? value});
+typedef ShelfRow = ({String icon, String title, String? under, String? value});
 
 /// The small books of the farm on their shelves: what there is, a line of each in words, and what can be done with it.
 abstract final class Shelf {
@@ -23,7 +23,7 @@ abstract final class Shelf {
 
   static String shelf(String s) => switch (s) {
     'health' => tr('স্বাস্থ্য', 'Health'),
-    'safety' => tr('জৈব নিরাপত্তা ও শেডের অবস্থা', 'Biosecurity and the sheds'),
+    'safety' => tr('জৈব নিরাপত্তা ও ঘরের অবস্থা', 'Biosecurity and the houses'),
     'store' => tr('খাদ্য ও মজুদ', 'Feed and store'),
     _ => tr('দেনা-পাওনা ও সম্পদ', 'Debts and assets'),
   };
@@ -74,7 +74,7 @@ abstract final class Shelf {
     'visitor' => (
       icon: 'ui/users-three',
       title: tr('প্রবেশের খাতা', 'Visitors'),
-      about: tr('মানুষ, গাড়ি, ডিমের ট্রে', 'People, vehicles, egg trays'),
+      about: tr('মানুষ, গাড়ি, বাইরের জিনিস', 'People, vehicles, things from outside'),
       type: 'visitor.save',
     ),
     'safety' => (
@@ -91,13 +91,13 @@ abstract final class Shelf {
     ),
     'air' => (
       icon: 'ui/wind',
-      title: tr('শেডের বাতাস', 'Air of the sheds'),
+      title: tr('ঘরের বাতাস', 'Air of the houses'),
       about: tr('তাপমাত্রা, আর্দ্রতা, অ্যামোনিয়া', 'Temperature, humidity, ammonia'),
       type: 'air.save',
     ),
     'waste' => (
       icon: 'ui/recycle',
-      title: tr('গোবর, লিটার, মৃত পাখি', 'Dung, litter, the dead'),
+      title: tr('গোবর, লিটার ও মৃতদেহ', 'Dung, litter, the dead'),
       about: tr('কোথায় গেল', 'Where it went'),
       type: 'waste.save',
     ),
@@ -163,7 +163,7 @@ abstract final class Shelf {
     ),
     'machine' => (
       icon: 'farm/fan',
-      title: tr('যন্ত্র ও শেড', 'Machines and sheds'),
+      title: tr('যন্ত্র ও ঘর', 'Machines and buildings'),
       about: tr('দাম ও মাসিক ক্ষয়', 'Price and monthly wear'),
       type: 'machine.save',
     ),
@@ -218,14 +218,14 @@ abstract final class Shelf {
   static String _join(Iterable<String?> parts) => parts.nonNulls.where((p) => p.isNotEmpty).join(', ');
 
   /// One line of a book. What it holds was written by people; nothing here is worked out that they did not write.
-  static Row line(Json view, Json r) {
+  static ShelfRow line(Json view, Json r) {
     final kind = r['kind'] as String,
         today = view['today'] as String,
         on = Say.when(r['on'] as String, today),
         where = _about(view, r);
     final icon = book(kind).icon, until = r['until'] as String?;
     String taka(String k) => Say.taka(r[k] as int? ?? 0, short: true);
-    Row row(String title, Iterable<String?> under, [String? value]) =>
+    ShelfRow row(String title, Iterable<String?> under, [String? value]) =>
         (icon: icon, title: title, under: _join(under), value: value);
     String? open() => r['open'] == true ? null : tr('শেষ', 'Over');
     return switch (kind) {
@@ -506,7 +506,7 @@ abstract final class Shelf {
   );
 
   /// A vaccine as a line: when, for whom, and by whose word.
-  static Row vaccine(Json view, Json v) {
+  static ShelfRow vaccine(Json view, Json v) {
     final today = view['today'] as String, done = v['state'] == 'done', until = v['until_on'] as String?;
     return (
       icon: 'farm/vial',
@@ -538,7 +538,7 @@ abstract final class Shelf {
     return left == null || pack == null ? null : (left + pack - 1) ~/ pack;
   }
 
-  static Row medicine(Json view, Json h) {
+  static ShelfRow medicine(Json view, Json h) {
     final ends = [
       for (final (p, words) in [('meat', tr('মাংস', 'meat')), ('milk', tr('দুধ', 'milk')), ('egg', tr('ডিম', 'eggs'))])
         if (Calc.withdrawal(lastDose: h['last_dose_on'] as String, days: h['${p}_days'] as int?).heldThrough

@@ -3,6 +3,7 @@
 namespace App\Farm;
 
 use App\Calc\Calc;
+use App\Http\Controllers\FilesController;
 use App\Http\Controllers\VetLinkController;
 use App\Models\Animal;
 use App\Models\Batch;
@@ -71,7 +72,8 @@ final class FarmState
             // The portraits of the animals always, of the other photos and notes the newest.
             'files' => $here(File::where('removed', false)->whereNull('part')->where(fn ($q) => $q->where('work_date', '>=', Calc::addDays($today, -30))->orWhereIn('animal_id', $animals->pluck('id'))))->orderByDesc('created_at')->limit(500)->get()
                 ->concat(File::where('removed', false)->whereNotNull('part')->whereIn('animal_id', $animals->pluck('id'))->orderByDesc('created_at')->get()->unique(fn ($f) => $f->animal_id.$f->part))
-                ->map->only('id', 'kind', 'part', 'unit_id', 'batch_id', 'animal_id', 'work_date', 'mime', 'bytes', 'note'),
+                ->filter(fn ($f) => $f->about_id === null || (($about = FilesController::about($f->about_id)) && FilesController::sees($member, $about)))->values()
+                ->map->only('id', 'kind', 'part', 'unit_id', 'batch_id', 'animal_id', 'about_id', 'work_date', 'mime', 'bytes', 'note'),
             'vaccinations' => self::vaccinations($batches->pluck('id')->all(), $animals, $own === null, $today),
             'vaccine_plans' => Vaccines::lists($farm->kinds),
             // Everybody who writes or sells needs the lock, also without a network. Why the medicine was given is for health only.
@@ -127,16 +129,20 @@ final class FarmState
     /** The small books: what is still open, and what was written in the last months. */
     private static function books(Membership $member, ?array $own, string $today): object
     {
-        $health = $member->can('see.health') || $member->can('look');
-        $sees = fn (string $kind) => match ($kind) {
-            'loan', 'machine', 'partner', 'own' => $member->can('see.money'),
-            'statement' => $member->can('see.debts'), 'customer' => $member->can('sell'), 'order', 'recipe', 'nutrient' => $member->can('buy'),
-            'sick', 'inquiry', 'advice' => $health, default => true,
-        };
+        $sees = fn (string $kind) => self::seesBook($member, $kind);
 
         return (object) Record::with('batch:id,unit_id', 'animal:id,unit_id')->where(fn ($q) => $q->where('open', true)->orWhere('on', '>=', Calc::addDays($today, -120)))->orderByDesc('on')->orderByDesc('created_at')->limit(1500)->get()
             ->filter(fn ($r) => $sees($r->kind) && ($own === null || ($unit = $r->unit_id ?? $r->batch?->unit_id ?? $r->animal?->unit_id) === null || in_array($unit, $own, true)))
             ->map(fn ($r) => ['kind' => $r->kind] + $r->only('id', 'on', 'until', 'open', 'unit_id', 'batch_id', 'animal_id', 'party_id') + $r->data)->groupBy('kind')->map->values()->all();
+    }
+
+    public static function seesBook(Membership $member, string $kind): bool
+    {
+        return match ($kind) {
+            'loan', 'machine', 'partner', 'own' => $member->can('see.money'),
+            'statement' => $member->can('see.debts'), 'customer' => $member->can('sell'), 'order', 'recipe', 'nutrient' => $member->can('buy'),
+            'sick', 'inquiry', 'advice' => $member->can('see.health') || $member->can('look'), default => true,
+        };
     }
 
     private static function vaccinations(array $batches, Collection $animals, bool $all, string $today): array

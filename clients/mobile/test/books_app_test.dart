@@ -1,0 +1,297 @@
+// Phase 5 on the phone: health, the store, debts, the small books, reports and what is around the farm.
+import 'dart:convert';
+
+import 'package:farm_app/src/around.dart';
+import 'package:farm_app/src/books.dart';
+import 'package:farm_app/src/cattle.dart';
+import 'package:farm_app/src/debts.dart';
+import 'package:farm_app/src/entry_page.dart';
+import 'package:farm_app/src/history.dart';
+import 'package:farm_app/src/parts.dart';
+import 'package:farm_app/src/reports.dart';
+import 'package:farm_app/src/stock.dart';
+import 'package:farm_app/src/vet_links.dart';
+import 'package:farm_core/farm_core.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'fake.dart';
+
+void main() {
+  const tall = Size(412, 3200);
+  late FakePhone phone;
+  setUp(() => phone = FakePhone());
+
+  Future<void> go(WidgetTester tester, Widget page) async {
+    open(tester.element(find.byType(Scaffold).last), page);
+    await settle(tester);
+  }
+
+  Future<void> number(WidgetTester tester, String title, String digits) async {
+    await tapOn(tester, title);
+    await type(tester, digits);
+    await tapOn(tester, 'ঠিক আছে');
+  }
+
+  bool ready(WidgetTester tester) => tester.widget<Go>(find.widgetWithText(Go, 'সেভ করুন').last).onTap != null;
+  List<Json> sent(FakeServer s, String type) => [for (final e in s.got) if (e['type'] == type) e['data'] as Json];
+
+  testWidgets('every book of every shelf opens with what is in it, and each line too', (tester) async {
+    final here = await openApp(tester, phone, bookFarm(), size: tall);
+    for (final s in Shelf.shelves(here.farm)) {
+      await go(tester, ShelfPage(s.shelf));
+      for (final b in s.books) {
+        expect(find.text(Shelf.book(b).title), findsWidgets, reason: b);
+        await go(tester, bookPage(b));
+        expect(tester.takeException(), isNull, reason: b);
+        Navigator.pop(tester.element(find.byType(Scaffold).last));
+        await settle(tester);
+        for (final r in Shelf.of(here.farm, b)) {
+          await go(tester, RecordPage(b, r['id'] as String));
+          expect(tester.takeException(), isNull, reason: b);
+          expect(find.textContaining('null'), findsNothing, reason: b);
+          Navigator.pop(tester.element(find.byType(Scaffold).last));
+          await settle(tester);
+        }
+      }
+    }
+  });
+
+  testWidgets('every form opens on a small phone with large letters and cannot be saved empty', (tester) async {
+    final here = await openApp(tester, phone, bookFarm(), choices: const {'barn': true});
+    for (final type in Forms.types) {
+      if (!Forms.may(here.farm, type)) continue;
+      await go(tester, EntryPage(type));
+      expect(tester.takeException(), isNull, reason: type);
+      if (type != 'vaccine.give') expect(ready(tester), isFalse, reason: type);
+      Navigator.pop(tester.element(find.byType(Scaffold).last));
+      await settle(tester);
+    }
+  });
+
+  testWidgets('T07 F077 a medicine is written, and the milk of that cow is held until its day', (tester) async {
+    final server = bookFarm();
+    final here = await openApp(tester, phone, server, size: tall);
+    await go(tester, AnimalView(cowId(0)));
+    await tapOn(tester, 'ওষুধ');
+    await tapOn(tester, 'ওষুধ দেওয়া লিখুন');
+    await tester.enterText(find.byType(TextField).first, 'টেস্টসিলিন');
+    await settle(tester);
+    await number(tester, 'দুধ বিক্রি বন্ধ', '3');
+    // Days without the place where they are written are not taken.
+    expect(ready(tester), isFalse);
+    await tester.enterText(find.byType(TextField).last, 'বোতলের লেবেল');
+    await settle(tester);
+    await tapOn(tester, 'সেভ করুন');
+    final data = sent(server, 'treatment.save').single;
+    expect((data['animal_id'], data['medicine'], data['milk_days'], data['period_source']), (cowId(0), 'টেস্টসিলিন', 3, 'বোতলের লেবেল'));
+    expect(Holds.on(here.list('holds'), product: 'milk', date: here.today, animalId: cowId(0)), isNotEmpty);
+    // Meat was not answered: unknown is held, not free.
+    expect(Holds.on(here.list('holds'), product: 'meat', date: '2027-12-31', animalId: cowId(0)), isNotEmpty);
+  });
+
+  testWidgets('F064 a steroid is stopped at while it is written', (tester) async {
+    await openApp(tester, phone, bookFarm(), size: tall);
+    await go(tester, const EntryPage('treatment.save'));
+    expect(find.textContaining('নিষিদ্ধ'), findsNothing);
+    await tester.enterText(find.byType(TextField).first, 'Dexamethasone');
+    await settle(tester);
+    expect(find.textContaining('নিষিদ্ধ'), findsOneWidget);
+  });
+
+  testWidgets('F074 a vaccine that is due is done only by writing it, with the vials that are needed', (tester) async {
+    final server = bookFarm();
+    final here = await openApp(tester, phone, server, size: tall);
+    await tapOn(tester, TaskWords.of(here.farm, Today.tasks(here.farm).firstWhere((t) => t['kind'] == 'vaccine')).title);
+    expect(find.text('রানীক্ষেত টিকা'), findsOneWidget);
+    expect(find.text('২টি ভায়াল'), findsOneWidget);
+    await tapOn(tester, 'দেওয়া হয়েছে, লিখুন');
+    await tapOn(tester, 'সেভ করুন');
+    expect(sent(server, 'vaccine.give').single['id'], vaccineId);
+    expect(Today.tasks(here.farm).where((t) => t['kind'] == 'vaccine'), isEmpty);
+  });
+
+  testWidgets('F096 buying on credit shows what it really costs', (tester) async {
+    final server = bookFarm();
+    await openApp(tester, phone, server, size: tall);
+    await go(tester, const EntryPage('stock.buy', given: {'item_id': maizeId, 'qty': 1000000, 'cost_p': 5400000, 'cash_p': 5000000, 'credit_days': 60}));
+    expect(find.textContaining('৪,০০০ বেশি'), findsOneWidget);
+    expect(find.textContaining('৪৯%'), findsOneWidget);
+  });
+
+  testWidgets('F103 the milk round writes the usual to all houses, and only the other house is touched', (tester) async {
+    final server = bookFarm();
+    await openApp(tester, phone, server, size: tall);
+    await go(tester, const MilkRoundPage());
+    await tapOn(tester, 'সকাল');
+    await number(tester, 'সালমা বেগম', '1');
+    await tapOn(tester, 'সেভ করুন');
+    final lines = (sent(server, 'milk.round').single['lines'] as List).cast<Json>();
+    expect({for (final l in lines) l['party_id']: l['ml']}, {party(2): 1000, party(3): 2000});
+  });
+
+  testWidgets('F095 the dealer’s book beside our own shows the line that differs', (tester) async {
+    await openApp(tester, phone, bookFarm(), size: tall);
+    await go(tester, const RecordPage('statement', statementId));
+    expect(find.text('শুধু ডিলারের খাতায়'), findsOneWidget);
+    expect(find.text('শুধু আমাদের খাতায়'), findsOneWidget);
+    expect(find.text('৳১,০০০'), findsOneWidget);
+  });
+
+  testWidgets('F106 a debt is reminded of politely from one’s own phone, and money that came lowers it', (tester) async {
+    final server = bookFarm();
+    final here = await openApp(tester, phone, server, size: tall);
+    await go(tester, const PartiesPage());
+    await tapOn(tester, 'জামাল পাইকার');
+    await tapOn(tester, 'ভদ্রভাবে মনে করিয়ে দিন');
+    expect(phone.shared.single, contains('২৬,০০০'));
+    await tapOn(tester, 'টাকা পেলাম');
+    await number(tester, 'কত টাকা', '10000');
+    await tapOn(tester, 'সেভ করুন');
+    expect(sent(server, 'debt.pay').single, containsPair('amount_p', 1000000));
+    expect(here.find('parties', party(1))!['owes_us_p'], 1600000);
+  });
+
+  testWidgets('F115 F117 profit opens to its parts, and money ahead says on which day it runs short', (tester) async {
+    await openApp(tester, phone, bookFarm(), size: tall);
+    await go(tester, const ProfitPage());
+    await tapOn(tester, 'ডিসেম্বর ২০২৬');
+    expect(find.text('৳৩,২৪,০০০'), findsOneWidget);
+    await go(tester, const AheadPage());
+    expect(find.textContaining('কিস্তি, গ্রামীণ ব্যাংক'), findsWidgets);
+    await go(tester, const BalancePage());
+    expect(find.text('৳৪,৫০,০০০'), findsOneWidget);
+    for (final page in const [BuyersPage(), FeedsPage(), AntibioticsPage()]) {
+      await go(tester, page);
+      expect(tester.takeException(), isNull);
+      expect(find.text('আবার চেষ্টা করুন'), findsNothing);
+    }
+  });
+
+  testWidgets('F115 without a line the report says so and can be asked for again', (tester) async {
+    final server = bookFarm();
+    await openApp(tester, phone, server, size: tall);
+    server.line = false;
+    await go(tester, const ProfitPage());
+    expect(find.text('এখন দেখা যাচ্ছে না'), findsOneWidget);
+    server.line = true;
+    await tapOn(tester, 'আবার চেষ্টা করুন');
+    expect(find.text('ডিসেম্বর ২০২৬'), findsOneWidget);
+  });
+
+  testWidgets('F068 the cheapest mix keeps the limits and becomes a recipe', (tester) async {
+    final server = bookFarm();
+    await openApp(tester, phone, server, size: tall);
+    await go(tester, const CheapestPage());
+    expect(find.text('১০০ কেজিতে'), findsOneWidget);
+    await tapOn(tester, 'রেসিপি হিসেবে রাখুন');
+    await tapOn(tester, 'ব্রয়লার গ্রোয়ার');
+    await tapOn(tester, 'সেভ করুন');
+    final lines = (sent(server, 'recipe.save').single['lines'] as List).cast<Json>();
+    expect(lines.fold(0, (a, l) => a + (l['g'] as int)), 100000);
+  });
+
+  testWidgets('F090 F107 the district is found by typing, and an old price says that it is old', (tester) async {
+    final server = bookFarm();
+    final here = await openApp(tester, phone, server, size: tall);
+    await go(tester, const AroundPage());
+    expect(find.textContaining('পুরোনো'), findsOneWidget);
+    await tapOn(tester, 'জেলা ও উপজেলা');
+    await tester.enterText(find.byType(TextField), 'যশোর');
+    await settle(tester);
+    await tapOn(tester, 'যশোর');
+    await tapOn(tester, 'উপজেলা দেব না');
+    expect(sent(server, 'farm.save').last, {'district': 'Jessore', 'upazila': null});
+    expect((here.farm['farm'] as Json)['district'], 'Jessore');
+  });
+
+  testWidgets('F081 a link for the vet is made, sent from one’s own phone, and ended', (tester) async {
+    final server = bookFarm();
+    server.other['vet-links'] = (_, body) {
+      final d = jsonDecode(body) as Json;
+      server.state['links'] = [{'id': d['id'], 'name': d['name'], 'until': '2027-02-08'}];
+      return {'id': d['id'], 'url': 'http://farm.test/farm/d/secret'};
+    };
+    server.other['shares/end'] = (_, _) {
+      server.state['links'] = <Json>[];
+      return {'ended': true};
+    };
+    await openApp(tester, phone, server, size: tall);
+    await go(tester, const VetLinksPage());
+    await tester.enterText(find.byType(TextField), 'ডা. করিম');
+    await settle(tester);
+    await tester.runAsync(() async {
+      await tester.tap(find.text('লিঙ্ক বানিয়ে পাঠান'));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await settle(tester);
+    expect(phone.shared.single, contains('/d/secret'));
+    await tapOn(tester, 'ডা. করিম');
+    await tester.runAsync(() async {
+      await tester.tap(find.text('বন্ধ করুন'));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await settle(tester);
+    expect(find.text('চলছে'), findsNothing);
+  });
+
+  testWidgets('F079 signals: what to look at, the vet, and no name of a disease', (tester) async {
+    await openApp(tester, phone, bookFarm(), size: tall);
+    await go(tester, const SignalPage({'task': 'signal:$batchId', 'kind': 'signal', 'about': batchId, 'due_on': '2027-02-01', 'what': ['feed', 'water'], 'change': {'feed': -220, 'water': -180}}));
+    expect(find.text('কী কী দেখবেন'), findsOneWidget);
+    expect(find.textContaining('এর মানে রোগ নয়'), findsOneWidget);
+  });
+
+  testWidgets('F003 the easy mode has health and debts, and the rest only when wanted', (tester) async {
+    final server = bookFarm();
+    (server.state['farm'] as Json)['mode'] = 'easy';
+    await openApp(tester, phone, server, size: tall);
+    await tester.tap(find.text('খামার').last);
+    await settle(tester);
+    expect(find.text('স্বাস্থ্য'), findsOneWidget);
+    expect(find.text('খাদ্য ও মজুদ'), findsNothing);
+    await tester.tap(find.text('টাকা').last);
+    await settle(tester);
+    expect(find.text('দেনা-পাওনা'), findsOneWidget);
+    expect(find.text('অংশীদার'), findsNothing);
+  });
+
+  testWidgets('a worker finds no price, no debt and no report', (tester) async {
+    final server = bookFarm();
+    server.state['me'] = {'id': 2, 'name': 'করিম', 'role': 'worker', 'can': ['daily', 'weigh', 'see.production', 'ask.treat']};
+    server.state.removeWhere((k, _) => const {'purses', 'parties', 'people', 'links', 'waiting', 'day', 'past', 'plans', 'hatches', 'holds'}.contains(k));
+    for (final i in (server.state['items'] as List).cast<Json>()) {
+      i.removeWhere((k, _) => k.endsWith('_p'));
+    }
+    (server.state['books'] as Json).removeWhere((k, _) => !const {'visitor', 'safety'}.contains(k));
+    final here = await openApp(tester, phone, server, size: tall);
+    await tester.tap(find.text('খামার').last);
+    await settle(tester);
+    for (final s in Shelf.shelves(here.farm)) {
+      expect(s.shelf, isNot('money'));
+      await go(tester, ShelfPage(s.shelf));
+      expect(find.textContaining('৳'), findsNothing);
+      expect(find.text('কম খরচে মিশ্রণ'), findsNothing);
+    }
+  });
+
+  testWidgets('F104 the receipt of a sale goes out from the history', (tester) async {
+    final server = bookFarm();
+    server.other['history'] = (_, _) => {
+      'more': false,
+      'rows': [
+        {'id': 88, 'type': 'milk.sell', 'work_date': '2027-02-01', 'status': 'done', 'may_undo': false, 'who': 'রহমান', 'at': server.now, 'written_at': server.now, 'data': {'ml': 5000, 'price_p': 8000}},
+      ],
+    };
+    server.other['papers/sale/88'] = (_, _) => 'pdf';
+    await openApp(tester, phone, server, size: tall);
+    await go(tester, const HistoryPage());
+    await tapOn(tester, 'দুধ বিক্রি');
+    expect(find.text('এটি ভুল, বাতিল করুন'), findsNothing);
+    await tester.runAsync(() async {
+      await tester.tap(find.text('রসিদ পাঠান (PDF)'));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    expect(phone.files, ['receipt.pdf']);
+  });
+}

@@ -367,6 +367,117 @@ FakeServer _cattle() {
   return s;
 }
 
+const maizeId = '12121212-1212-7212-8212-121212121212', soyId = '13131313-1313-7313-8313-131313131313', vialId = '14141414-1414-7414-8414-141414141414';
+const loanId = '15151515-1515-7515-8515-151515151515', orderId = '16161616-1616-7616-8616-161616161616', statementId = '17171717-1717-7717-8717-171717171717';
+const vaccineId = '18181818-1818-7818-8818-181818181818', medicineId = '19191919-1919-7919-8919-191919191919', sickId = '20202020-2020-7020-8020-202020202020';
+
+/// The busy farm with something in every small book: vaccines, a medicine, a store, debts, a loan and houses with daily milk.
+FakeServer bookFarm() {
+  final s = FakeServer(jsonDecode(_made['books'] ??= jsonEncode(_books().state)) as Json);
+  // What the server works out when a page is opened.
+  Json row(String key, String? name, Map<String, int> income, Map<String, int> cost) {
+    final p = income.values.fold(0, (a, b) => a + b) - cost.values.fold(0, (a, b) => a + b);
+    return {'key': key, 'name': name, 'income': income, 'cost': cost, 'own_p': 300000, 'wear_p': 0, 'profit_p': p, 'with_own_p': p - 300000};
+  }
+
+  s.other['books/profit'] = (r, _) => {
+    'rows': switch (r.url.queryParameters['by']) {
+      'batch' => [row(batchId, 'ব্যাচ ৭', const {}, const {'feed': 14950000, 'chick': 5500000}), row(oldId(1), 'ব্যাচ ৬', const {'birds': 32400000}, const {'feed': 19800000, 'chick': 5400000})],
+      _ => [row('2026-12', null, const {'birds': 32400000, 'eggs': 2100000}, const {'feed': 21400000, 'medicine': 640000, 'labour': 1200000}), row('2027-01', null, const {'milk': 1890000}, const {'feed': 9100000, 'power': 220000})],
+    },
+  };
+  s.other['books/balance'] = (_, _) => {
+    'has': {'cash': 8400000, 'bank': 25000000, 'receivable': 3500000, 'store': 6100000, 'machines': 45000000},
+    'owes': {'payable': 9800000, 'loan': 20000000},
+    'owner': {'put_in': 50000000, 'result': 8200000},
+    'living': null,
+  };
+  s.other['books/party'] = (_, _) => {
+    'lines': [
+      {'on': '2027-01-08', 'account': 'payable', 'p': -5000000, 'type': 'stock.buy', 'operation_id': 5, 'item': 'ভুট্টা', 'qty': 1000000},
+      {'on': '2027-01-20', 'account': 'payable', 'p': 2000000, 'type': 'debt.pay', 'operation_id': 6, 'item': null, 'qty': null},
+      {'on': '2027-01-24', 'account': 'payable', 'p': -6800000, 'type': 'stock.buy', 'operation_id': 7, 'item': 'সয়াবিন খৈল', 'qty': 800000},
+    ],
+  };
+  s.other['books/buyers'] = (_, _) => {
+    'rows': [
+      {'name': 'জামাল পাইকার', 'what': 'birds', 'price_p': 17200, 'times': 4, 'days_to_pay': 12},
+      {'name': 'রফিক ট্রেডার্স', 'what': 'birds', 'price_p': 16800, 'times': 2, 'days_to_pay': 0},
+    ],
+  };
+  s.other['books/feeds'] = (_, _) => {
+    'rows': [
+      {'maker': 'সবুজ ফিড', 'batches': 3, 'fcr_x100': 162, 'feed_kg_p': 6500, 'meat_kg_p': 10530},
+    ],
+  };
+  s.other['books/antibiotics'] = (_, _) => {
+    'months': [
+      {'month': '2026-11', 'times': 4, 'days': 14, 'without_vet': 1},
+      {'month': '2026-12', 'times': 2, 'days': 8, 'without_vet': 0},
+      {'month': '2027-01', 'times': 1, 'days': 5, 'without_vet': 0},
+    ],
+  };
+  return s;
+}
+
+FakeServer _books() {
+  const t = '2027-02-01';
+  String day(int n) => Calc.addDays(t, n);
+  final s = busyFarm();
+  s.state.addAll({'books': <String, dynamic>{}, 'vaccinations': <Json>[], 'vaccine_plans': <Json>[], 'links': <Json>[], 'services': <Json>[], 'milk_days': <Json>[], 'tank_ml': 0});
+  (s.state['farm'] as Json).addAll({'district': 'Bogra', 'upazila': 'Sherpur', 'settings': <String, dynamic>{'vet_phone': '01700000000', 'hot_c10': 340}});
+  s.state['around'] = {
+    'weather': {
+      'source': 'MET Norway', 'at': 1, //
+      'days': [for (final (i, low, high) in const [(0, 142, 268), (1, 151, 279), (2, 163, 291)]) {'on': day(i), 'low_c10': low, 'high_c10': high, 'humid': 70}],
+    },
+    'market': [
+      {'what': 'broiler', 'low_p': 16500, 'high_p': 17500, 'on': day(-1), 'source': 'জেলা বাজার', 'district': 'Bogra'},
+      {'what': 'eggs', 'low_p': 980, 'high_p': 1050, 'on': day(-6), 'source': 'জেলা বাজার', 'district': 'Bogra'},
+    ],
+    'farmers': <Json>[], 'alerts': <Json>[], 'services': <Json>[], //
+  };
+  before(s, 'party.save', {'id': party(0), 'kind': 'dealer', 'name': 'করিম ফিড হাউস', 'phone': '01711111111'});
+  before(s, 'party.save', {'id': party(1), 'kind': 'buyer', 'name': 'জামাল পাইকার', 'phone': '01722222222', 'credit_limit_p': 2000000});
+  before(s, 'party.save', {'id': party(2), 'kind': 'buyer', 'name': 'সালমা বেগম'});
+  before(s, 'party.save', {'id': party(3), 'kind': 'buyer', 'name': 'হক সাহেব'});
+  before(s, 'party.save', {'id': party(4), 'kind': 'lender', 'name': 'গ্রামীণ ব্যাংক'});
+  before(s, 'item.save', {'id': maizeId, 'kind': 'feed', 'name': 'ভুট্টা', 'pack': 50000});
+  before(s, 'item.save', {'id': soyId, 'kind': 'feed', 'name': 'সয়াবিন খৈল', 'pack': 50000});
+  before(s, 'item.save', {'id': vialId, 'kind': 'vaccine', 'name': 'রানীক্ষেত টিকা', 'pack': 500, 'cold': true, 'low_qty': 1000});
+  before(s, 'stock.buy', {'item_id': maizeId, 'qty': 1000000, 'cost_p': 5000000, 'paid_p': 0, 'party_id': party(0)}, day(-24));
+  before(s, 'stock.buy', {'item_id': soyId, 'qty': 800000, 'cost_p': 6800000, 'paid_p': 0, 'party_id': party(0)}, day(-8));
+  before(s, 'stock.buy', {'item_id': vialId, 'qty': 500, 'cost_p': 60000, 'expires_on': day(18)}, day(-5));
+  before(s, 'debt.pay', {'party_id': party(0), 'way': 'give', 'amount_p': 2000000, 'account': 'cash'}, day(-12));
+  before(s, 'other.sell', {'what': 'litter', 'amount_p': 2600000, 'paid_p': 0, 'party_id': party(1)}, day(-40));
+  before(s, 'vaccine.save', {'id': vaccineId, 'batch_id': batchId, 'name': 'রানীক্ষেত (লাসোটা)', 'due_on': t, 'way': 'পানিতে', 'source': 'ডা. করিম'});
+  before(s, 'vaccine.save', {'id': vaccineId.replaceAll('8', '9'), 'batch_id': batchId, 'name': 'গামবোরো', 'due_on': day(6), 'source': 'ডা. করিম'});
+  before(s, 'treatment.save', {
+    'id': medicineId, 'animal_id': cowId(1), 'medicine': 'টেস্টমাইসিন', 'reason': 'ওলান ফোলা', 'advised_by': 'ডা. করিম', 'antibiotic': true, 'starts_on': day(-3), 'last_dose_on': day(-1), //
+    'milk_days': 4, 'meat_days': 10, 'period_source': 'লেবেল',
+  }, day(-3));
+  before(s, 'sick.save', {'id': sickId, 'batch_id': batchId, 'signs': ['cough'], 'note': 'রাতে শব্দ হয়', 'count': 12}, day(-1));
+  before(s, 'visitor.save', {'id': oldId(5), 'what': 'vehicle', 'who': 'খাদ্যের ট্রাক', 'other_farm': true, 'cleaned': true}, day(-2));
+  before(s, 'loan.save', {
+    'id': loanId, 'party_id': party(4), 'amount_p': 20000000, 'account': 'bank', //
+    'dues': [for (final n in const [2, 32, 62]) {'on': day(n), 'p': 1900000}],
+  }, day(-28));
+  before(s, 'machine.save', {'id': oldId(6), 'what': 'machine', 'name': 'জেনারেটর', 'price_p': 8500000, 'months': 60, 'account': 'bank'}, day(-200));
+  before(s, 'nutrient.save', {'id': oldId(7), 'item_id': maizeId, 'source': 'পুষ্টিবিদ', 'values': {'protein': 850, 'energy': 3350}});
+  before(s, 'nutrient.save', {'id': oldId(8), 'item_id': soyId, 'source': 'পুষ্টিবিদ', 'values': {'protein': 4400, 'energy': 2230}});
+  before(s, 'order.save', {'id': orderId, 'party_id': party(0), 'until': day(1), 'lines': [{'item_id': maizeId, 'name': 'ভুট্টা', 'qty': 500000}]}, day(-1));
+  before(s, 'statement.save', {
+    'id': statementId, 'party_id': party(0), //
+    'lines': [{'on': day(-24), 'p': 5000000}, {'on': day(-12), 'p': -2000000}, {'on': day(-8), 'p': 6900000}],
+  });
+  for (final (i, am, pm) in const [(2, 1500, 0), (3, 2000, 1000)]) {
+    before(s, 'customer.save', {'id': oldId(i), 'party_id': party(i), 'am_ml': am, 'pm_ml': pm, 'price_p': 8000});
+  }
+  before(s, 'ration.save', {'id': oldId(9), 'name': 'দুধের গাভী', 'for': 'milking', 'source': 'ডা. করিম', 'lines': [{'item_id': maizeId, 'name': 'ভুট্টা', 'per_100kg_g': 500, 'per_litre_g': 200}]});
+  before(s, 'farm.save', {'settings': {'mix_limits': [{'name': 'লেয়ার', 'source': 'পুষ্টিবিদ', 'least': {'protein': 1700, 'energy': 2700}, 'most': {'protein': 1900}}]}});
+  return s;
+}
+
 Future<void> settle(WidgetTester tester) async {
   for (var i = 0; i < 12; i++) {
     await tester.pump(const Duration(milliseconds: 60));

@@ -216,6 +216,42 @@ class DailyWorkTest extends FarmTestCase
         $this->ask($owner, 'GET', "files/$id")->assertStatus(404);
     }
 
+    public function test_a_picture_of_a_bill_or_a_medicine_is_only_for_those_who_may_see_that(): void
+    {
+        $farm = $this->farm();
+        $owner = $this->signIn($farm);
+        $this->done($owner, 'party.save', ['id' => $dealer = (string) Str::uuid(), 'kind' => 'dealer', 'name' => 'করিম']);
+        $worker = $this->signIn($farm, 'worker', member: ['unit_ids' => [$this->shed($owner)]]);
+        $send = fn (array $key, string $id, string $about) => $this->flushSession()->withHeader('Authorization', 'Bearer '.$key['secret'])
+            ->post('/api/v1/files', ['id' => $id, 'file' => UploadedFile::fake()->image('bill.jpg'), 'work_date' => '2027-02-01', 'about_id' => $about], ['Accept' => 'application/json']);
+        $send($owner, $bill = (string) Str::uuid(), $dealer)->assertOk();
+        $this->assertSame($dealer, $this->state($owner)['files'][0]['about_id']);
+        $this->ask($owner, 'GET', "files/$bill")->assertOk();
+        // The worker neither sees it, nor hears of it, nor can put one there.
+        $this->assertSame([], $this->state($worker)['files']);
+        $this->ask($worker, 'GET', "files/$bill")->assertStatus(404);
+        $send($worker, (string) Str::uuid(), $dealer)->assertStatus(422);
+        // Of another farm there is nothing to put it on.
+        $send($this->signIn($this->farm()), (string) Str::uuid(), $dealer)->assertStatus(422);
+    }
+
+    public function test_the_history_says_which_entries_a_person_may_take_back(): void
+    {
+        $farm = $this->farm();
+        $owner = $this->signIn($farm);
+        $batch = $this->batch($owner);
+        $unit = collect($this->state($owner)['batches'])->firstWhere('id', $batch)['unit_id'];
+        $worker = $this->signIn($farm, 'worker', member: ['unit_ids' => [$unit]]);
+        $this->done($worker, 'batch.daily', ['batch_id' => $batch, 'dead' => 1]);
+        $rows = fn (array $key) => collect($this->ask($key, 'GET', 'history')->assertOk()->json('rows'))->keyBy('type');
+        $this->assertTrue($rows($worker)['batch.daily']['may_undo']);
+        $this->assertTrue($rows($owner)['batch.daily']['may_undo']);
+        $this->assertFalse($rows($owner)['batch.place']['may_undo']);
+        $this->travel(1)->days();
+        $this->assertFalse($rows($worker)['batch.daily']['may_undo']);
+        $this->assertTrue($rows($owner)['batch.daily']['may_undo']);
+    }
+
     public function test_f137_the_history_says_who_changed_what_and_hides_prices(): void
     {
         $farm = $this->farm();

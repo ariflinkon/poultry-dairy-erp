@@ -793,6 +793,7 @@ class AnimalView extends StatelessWidget {
       ])
         if (value != null) Line(icon: icon, title: words, value: value),
       if (life.isNotEmpty) ...[Over(tr('জীবনের রেখা', 'Its life')), LifeLine(life)],
+      ...healthLines(context, id, animal: true),
       Notes(field: 'animal_id', id: id, dairy: true),
       const SizedBox(height: 16),
     ];

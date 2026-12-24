@@ -60,7 +60,7 @@ class PageHead extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title, style: Words.title.copyWith(color: color)),
-                if (under != null) Text(under!, style: Words.small.copyWith(color: color)),
+                if (under != null && under != '') Text(under!, style: Words.small.copyWith(color: color)),
               ],
             ),
           ),
@@ -129,14 +129,15 @@ class Line extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(title, style: Words.strong.copyWith(color: look.ink)),
-                    if (under != null) Text(under!, style: Words.small.copyWith(color: look.soft)),
+                    if (under != null && under != '') Text(under!, style: Words.small.copyWith(color: look.soft)),
                   ],
                 ),
               ),
               if (value != null) ...[
                 const SizedBox(width: 10),
-                Flexible(
-                  flex: 0,
+                // A long value wraps before it squeezes the title to nothing.
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .42),
                   child: Text(
                     value!,
                     textAlign: TextAlign.right,
