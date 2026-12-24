@@ -22,6 +22,7 @@ import 'package:farm_app/src/hear.dart';
 import 'package:farm_app/src/here.dart';
 import 'package:farm_app/src/laying.dart';
 import 'package:farm_app/src/more_tab.dart';
+import 'package:farm_app/src/owner.dart';
 import 'package:farm_app/src/parts.dart';
 import 'package:farm_app/src/people.dart';
 import 'package:farm_app/src/plans.dart';
@@ -43,7 +44,7 @@ const _herd = {
 };
 
 const _books = {
-  'health', 'vaccines', 'vaccine', 'medicines', 'treat', 'sick', 'signal', 'store', 'stock', 'thing', 'buy', 'mix', 'ration', 'debts', 'party', 'statement', 'round', 'profit', 'ahead', 'balance', 'antibiotics', 'around', 'vet-links', 'loan', //
+  'health', 'vaccines', 'vaccine', 'medicines', 'treat', 'sick', 'signal', 'store', 'stock', 'thing', 'buy', 'mix', 'ration', 'debts', 'party', 'statement', 'round', 'profit', 'ahead', 'balance', 'owner', 'whatif', 'calendar', 'antibiotics', 'around', 'vet-links', 'loan', //
 };
 
 const _company = {'contract', 'grant', 'sell-company'}, _desk = {'desk', 'client', 'visit'};
@@ -150,6 +151,9 @@ void main() {
     'profit': () => const ProfitPage(),
     'ahead': () => const AheadPage(),
     'balance': () => const BalancePage(),
+    'owner': () => const OwnerPage(),
+    'whatif': () => const WhatIfPage(),
+    'calendar': () => const CalendarPage(),
     'antibiotics': () => const AntibioticsPage(),
     'around': () => const AroundPage(),
     'vet-links': () => const VetLinksPage(),

@@ -801,7 +801,7 @@ class PastPage extends StatelessWidget {
   }
 }
 
-/// Which hatchery and which feed did better here (F030).
+/// Which hatchery, feed, shed and season did better here (F030, F128).
 class ComparePage extends StatefulWidget {
   const ComparePage({super.key});
 
@@ -829,6 +829,8 @@ class _ComparePageState extends State<ComparePage> {
           choices: [
             (value: 'hatchery', words: tr('হ্যাচারি', 'Hatchery'), icon: 'farm/hatch'),
             (value: 'feed', words: tr('খাদ্য', 'Feed'), icon: 'farm/feed-sack'),
+            (value: 'shed', words: tr('শেড', 'Shed'), icon: 'farm/shed'),
+            (value: 'season', words: tr('মৌসুম', 'Season'), icon: 'ui/cloud-rain'),
           ],
           chosen: {_by},
           onTap: (b) => setState(() => _by = b),
@@ -850,9 +852,15 @@ class _ComparePageState extends State<ComparePage> {
           ),
         for (final row in rows)
           Line(
-            icon: _by == 'feed' ? 'farm/feed-sack' : 'farm/hatch',
+            icon: switch (_by) {
+              'feed' => 'farm/feed-sack',
+              'shed' => 'farm/shed',
+              'season' => Seasons.icon(row['key'] as String),
+              _ => 'farm/hatch',
+            },
             title: row['name'] as String,
             under: [
+              if (_by == 'season') Seasons.months(row['key'] as String),
               tr('${Say.number(row['batches'] as int)}টি ব্যাচ', '${row['batches']} batches'),
               if (row['fcr_x100'] != null) 'FCR ${Say.fixed(row['fcr_x100'] as int, 2)}',
               if (row['death_x10'] != null)

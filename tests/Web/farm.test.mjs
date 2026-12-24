@@ -48,7 +48,7 @@ test('every page opens at two widths, by day and night and with large letters, a
   for (const [width, look, size] of [[1366, 'day', 'normal'], [1920, 'night', 'normal'], [1366, 'night', 'large'], [768, 'day', 'normal']]) {
     await page.setViewportSize({ width, height: 900 });
     await page.evaluate(([l, s]) => localStorage.setItem('farm-choices', JSON.stringify({ lang: 'bn', look: l, size: s, narrow: false, feeds: {} })), [look, size]);
-    for (const path of ['/', '/book', '/farm', `/batch/${batch}`, '/animals', `/animal/${animals.find((a) => a.name === 'লালী').id}`, '/herd', '/milk', '/fattening', '/left', `/keep/${batch}`, '/deaths', '/eggs', '/results', `/card/${past}`, '/plans', '/money', '/health', '/health/medicines', '/health/illness', '/health/antibiotics', '/health/vet', '/safety', '/store', '/store/mix', '/store/order', '/debts', '/debts/loan', `/party/${parties[0].id}`, '/money/profit', '/money/ahead', '/money/balance', '/money/buyers', '/money/feeds', '/around', '/history', '/people', '/farms', '/settings', '/no-such-page']) {
+    for (const path of ['/', '/owner', '/calendar', '/money/whatif', '/book', '/farm', `/batch/${batch}`, '/animals', `/animal/${animals.find((a) => a.name === 'লালী').id}`, '/herd', '/milk', '/fattening', '/left', `/keep/${batch}`, '/deaths', '/eggs', '/results', `/card/${past}`, '/plans', '/money', '/health', '/health/medicines', '/health/illness', '/health/antibiotics', '/health/vet', '/safety', '/store', '/store/mix', '/store/order', '/debts', '/debts/loan', `/party/${parties[0].id}`, '/money/profit', '/money/ahead', '/money/balance', '/money/buyers', '/money/feeds', '/around', '/history', '/people', '/farms', '/settings', '/no-such-page']) {
       await go(path);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, true, `${path} at ${width}, ${look}, ${size}`);
     }
@@ -428,6 +428,36 @@ test('F110 and F114 profit opens to the lines under it', async () => {
   await page.getByRole('button', { name: 'ভেতরে দেখুন' }).or(page.getByRole('link', { name: 'ভেতরে দেখুন' })).first().click();
   await page.waitForSelector('.inside');
   assert.match(await page.locator('.inside').innerText(), /আয়[\s\S]*খরচ[\s\S]*খাদ্য/);
+});
+
+test('F126 the owner sees the largest loss first', async () => {
+  await go('/owner');
+  const digits = (t) => +t.replace(/[০-৯]/g, (d) => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[^\d]/g, '');
+  const sums = (await page.locator('.watching li:not(:has(strong small)) strong').allInnerTexts()).map(digits);
+  assert.ok(sums.length > 1);
+  assert.deepEqual(sums, [...sums].sort((a, b) => b - a));
+  await page.locator('.watching a').first().click();
+  await page.waitForFunction(() => location.pathname !== '/owner');
+});
+
+test('F127 a dearer bag of feed and a lower price move the profit that is left', async () => {
+  await go('/money/whatif');
+  await page.getByText('ব্যাচ ৭', { exact: true }).click();
+  assert.equal(await page.locator('table.whatif').count(), 0, 'no profit without a price');
+  await page.getByLabel(/^১ কেজির দর(?! কমলে)/).fill('২০০');
+  await page.waitForSelector('table.whatif');
+  const head = () => page.locator('.band h1').innerText();
+  await page.locator('table.whatif .cell').first().click();
+  const now = await head();
+  await page.locator('table.whatif .cell').last().click();
+  assert.notEqual(await head(), now);
+  assert.match(await page.locator('.band').innerText(), /কম/);
+});
+
+test('F132 the calendar has the feasts, the seasons and the same time a year ago', async () => {
+  await go('/calendar');
+  await page.getByText('এক বছর', { exact: true }).click();
+  assert.match(await page.locator('.page').innerText(), /ঈদুল ফিতর[\s\S]*গরম শুরু[\s\S]*গত বছর এই সময়/);
 });
 
 test('F092 a device gets its key once, and what it sends stands in the book of the air', async () => {

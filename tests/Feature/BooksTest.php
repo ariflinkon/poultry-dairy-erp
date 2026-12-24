@@ -117,6 +117,39 @@ class BooksTest extends FarmTestCase
         $this->even($key);
     }
 
+    public function test_f132_this_time_a_year_ago_and_nothing_when_nothing_was_written(): void
+    {
+        $key = $this->signIn($farm = $this->farm());
+        $this->assertSame(['from' => '2026-01-17', 'to' => '2026-02-15', 'was' => null], $this->books($key, 'ago'));
+        $this->done($key, 'expense.add', ['kind' => 'power', 'amount_p' => 70000], '2026-01-17');
+        $this->done($key, 'expense.add', ['kind' => 'power', 'amount_p' => 5000], '2026-02-15');
+        $this->done($key, 'expense.add', ['kind' => 'power', 'amount_p' => 900], '2026-02-16');
+        $this->done($key, 'expense.add', ['kind' => 'power', 'amount_p' => 900], '2026-01-16');
+        $this->assertSame(75000, $this->books($key, 'ago')['was']['cost_p']);
+        // A worker does not see money, so also not that of last year.
+        $this->done($key, 'batch.daily', ['batch_id' => $this->batch($key, 500, [], '2026-01-18'), 'dead' => 3], '2026-01-20');
+        $was = $this->books($this->signIn($farm, 'worker'), 'ago')['was'];
+        $this->assertSame([3, false], [$was['dead'], isset($was['cost_p']) || isset($was['income_p'])]);
+        // Nor does another farm see it.
+        $this->assertNull($this->books($this->signIn($this->farm()), 'ago')['was']);
+    }
+
+    public function test_f128_farms_stand_beside_each_other_with_what_their_batches_did_in_a_year(): void
+    {
+        $key = $this->signIn($this->farm());
+        $year = fn () => $this->ask($key, 'GET', 'farms')->assertOk()->json('farms.0.year');
+        $this->assertSame(['batches' => 0, 'fcr_x100' => null, 'death_x10' => null, 'profit_p' => 0], $year());
+        foreach ([10, 30] as $dead) {
+            $batch = $this->batch($key, 1000);
+            $this->done($key, 'batch.daily', ['batch_id' => $batch, 'dead' => $dead]);
+            $this->done($key, 'batch.sell', ['batch_id' => $batch, 'birds' => 1000 - $dead, 'weight_g' => 1000000, 'price_p' => 10000, 'paid_p' => 10000000]);
+            $this->done($key, 'batch.close', ['batch_id' => $batch]);
+        }
+        $got = $year();
+        // One per cent and three per cent died: two on average. Both sales are the whole of the profit.
+        $this->assertSame([2, 20, 20000000], [$got['batches'], $got['death_x10'], $got['profit_p']]);
+    }
+
     public function test_the_book_of_a_dealer_shows_each_line_and_birds_pay_a_debt(): void
     {
         $key = $this->signIn($this->farm());

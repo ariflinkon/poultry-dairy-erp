@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Calc\Calc;
+use App\Farm\Books;
 use App\Farm\CurrentFarm;
 use App\Farm\DayBook;
 use App\Farm\Dealers;
@@ -44,7 +45,22 @@ class FarmsController extends Controller
         $month = substr($today, 0, 8).'01';
 
         return ['birds' => (int) LedgerBalance::where('ledger', 'birds')->where('account', 'shed')->sum('qty'), 'batches' => $running->count(), 'day' => DayBook::day($today, $m->can('see.money'))]
-            + ($m->can('see.money') ? ['month' => DayBook::span($month, $today)] : []);
+            + ($m->can('see.money') ? ['month' => DayBook::span($month, $today)] : []) + ['year' => $this->year($today, $m->can('see.money'))];
+    }
+
+    /** The finished batches of the last twelve months, and what the farm earned in them (F128). */
+    private function year(string $today, bool $money): array
+    {
+        $from = Calc::addDays($today, -364);
+        $done = Batch::where('state', 'closed')->where('closed_on', '>=', $from)->get(['snapshot'])->pluck('snapshot');
+        $mean = function (string $key) use ($done) {
+            $known = $done->pluck($key)->filter(fn ($v) => $v !== null);
+
+            return $known->isEmpty() ? null : Calc::ratio([$known->sum()], $known->count());
+        };
+
+        return ['batches' => $done->count(), 'fcr_x100' => $mean('fcr_x100'), 'death_x10' => $mean('death_x10')]
+            + ($money ? ['profit_p' => Books::profit('farm', $from, $today)[0]['profit_p'] ?? 0] : []);
     }
 
     public function add(Request $request): JsonResponse

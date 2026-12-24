@@ -40,7 +40,7 @@ export const Core = {
     broods: () => ask<{ id: string; words: string; means: string; dots: [number, number][] }[]>('broods'),
     how: (batch: unknown) => ask<{ key: string; name: string; say: string; lines: { what: string; value: string }[]; rule: string }[]>('how', batch),
     card: (batch: unknown) => ask<Card>('card', batch),
-    compare: (what: 'hatchery' | 'feed', kind: string) => ask<{ rows: CompareRow[]; enough: boolean; least: number }>('compare', what, kind),
+    compare: (what: CompareBy, kind: string) => ask<{ rows: CompareRow[]; enough: boolean; least: number }>('compare', what, kind),
     plan: (kind: string, sellOn: string, birds: number, days: number | null) =>
         ask<{ days: number | null; batches: number; place_on: string | null; late: boolean; each_p: number | null; cost_p: number | null }>('plan', kind, sellOn, birds, days),
     feasts: () => ask<{ what: string; on: string; name: string }[]>('feasts'),
@@ -106,6 +106,11 @@ export const Core = {
     medicine: (h: unknown) => ask<Row & { free: Record<'meat' | 'milk' | 'egg', string | null> }>('medicine', h),
     looks: (what: string[]) => ask<string[]>('looks', what),
     ahead: (days: number) => ask<AheadOf>('ahead', days),
+    watch: () => ask<{ loss_p: number; lines: WatchLine[] }>('watch'),
+    whatIfs: () => ask<WhatIf[]>('whatIfs'),
+    whatIf: (d: WhatIf, feedUpP: number, priceDownP: number) => ask<{ base_p: number; profit_p: number; change_p: number; floor_p: number | null } | null>('whatIf', d, feedUpP, priceDownP),
+    calendar: (days: number) => ask<{ on: string; what: string; icon: string; title: string }[]>('calendar', days),
+    yearAgo: <T>() => ask<T[]>('yearAgo'),
     books: (statement: unknown, lines: unknown) => ask<{ same: number; ours: { on: string; p: number }[]; theirs: { on: string; p: number }[]; difference_p: number }>('books', statement, lines),
     /** Null when no ingredient has values and a price. A null among `fails` means that no ingredient has all the values. */
     mix: (limits: unknown) => ask<{ grams: Record<string, number>; kg_p: number; holds: Record<string, number>; fails: (string | null)[]; unknown: string[] } | null>('mix', limits),
@@ -155,7 +160,10 @@ export type Card = {
     lines: { key: string; name: string; value: number; before: number | null; better: boolean | null; say: string; say_before: string | null }[];
     earlier: number; costs: { kind: string; p: number; x10: number }[]; next: string[];
 };
-export type CompareRow = { name: string; batches: number; enough: boolean; fcr_x100: number | null; death_x10: number | null; profit_each_p: number | null };
+export type CompareBy = 'hatchery' | 'feed' | 'shed' | 'season';
+export type WatchLine = { key: string; to: 'batch' | 'animal' | 'herd' | 'milk' | 'store' | 'party'; id: string | null; icon: string; title: string; under: string; loss_p: number; stuck_p?: number };
+export type WhatIf = { id: string; what: 'meat' | 'eggs' | 'milk'; name: string; days: number; got_p: number | null; spent_p: number | null; qty: number | null; feed_g: number | null; feed_price_p: number | null; price_p: number | null };
+export type CompareRow = { key: string; name: string; batches: number; enough: boolean; fcr_x100: number | null; death_x10: number | null; profit_each_p: number | null };
 export type EggBook = {
     rate: { on: string; eggs: number; alive_x10: number; start_x10: number | null } | null;
     weeks: { week: number; x10: number | null; standard_x10: number | null }[];

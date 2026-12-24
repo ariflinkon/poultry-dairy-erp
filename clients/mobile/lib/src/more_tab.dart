@@ -5,17 +5,18 @@ import 'cattle_forms.dart' show Small;
 import 'face.dart';
 import 'form.dart';
 import 'hear.dart';
+import 'herd_rules.dart';
 import 'here.dart';
 import 'history.dart';
 import 'look.dart';
-import 'herd_rules.dart';
+import 'owner.dart';
 import 'papers.dart';
 import 'parts.dart';
 import 'people.dart';
 import 'sign_in.dart';
 import 'support.dart';
-import 'waiting.dart';
 import 'vet_links.dart';
+import 'waiting.dart';
 import 'work.dart';
 
 class MoreTab extends StatelessWidget {
@@ -38,6 +39,13 @@ class MoreTab extends StatelessWidget {
             title: tr('সিদ্ধান্ত দরকার', 'Waiting for a decision'),
             value: Say.number(waiting),
             onTap: () => open(context, const WaitingPage()),
+          ),
+        if (here.can('see.production') && !here.desk)
+          Line(
+            icon: 'ui/calendar-blank',
+            title: tr('খামারের ক্যালেন্ডার', 'Calendar of the farm'),
+            under: tr('ঈদ, মৌসুম, পরিকল্পনা ও গত বছর', 'Feasts, seasons, plans and last year'),
+            onTap: () => open(context, const CalendarPage()),
           ),
         Line(
           icon: 'ui/house-line',
@@ -275,6 +283,12 @@ class FarmsPage extends StatelessWidget {
                                     tr('এই মাসে বিক্রি', 'Sales this month'),
                                     Say.taka((f['month'] as Map)['income_p'] as int, short: true),
                                   ),
+                                if (f['year'] case {'fcr_x100': final int fcr})
+                                  (tr('১২ মাসের গড় FCR', 'FCR of 12 months'), Say.fixed(fcr, 2)),
+                                if (f['year'] case {'death_x10': final int died})
+                                  (tr('১২ মাসের গড় মৃত্যু', 'Deaths of 12 months'), '${Say.fixed(died, 1)}%'),
+                                if (f['year'] case {'profit_p': final int p})
+                                  (tr('১২ মাসের লাভ', 'Profit of 12 months'), Say.taka(p, short: true)),
                               ])
                                 Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,

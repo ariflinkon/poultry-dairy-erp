@@ -15,6 +15,7 @@ export 'src/holds.dart';
 export 'src/how.dart';
 export 'src/kinds.dart';
 export 'src/mix.dart';
+export 'src/owner.dart';
 export 'src/plan.dart';
 export 'src/said.dart';
 export 'src/shelf.dart';

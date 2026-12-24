@@ -410,6 +410,10 @@ FakeServer bookFarm() {
       {'maker': 'সবুজ ফিড', 'batches': 3, 'fcr_x100': 162, 'feed_kg_p': 6500, 'meat_kg_p': 10530},
     ],
   };
+  s.other['books/ago'] = (_, _) => {
+    'from': '2026-01-17', 'to': '2026-02-15',
+    'was': {'dead': 41, 'culled': 6, 'feed_g': 1950000, 'eggs': 0, 'milk_ml': 612000, 'cost_p': 13850000, 'income_p': 29900000},
+  };
   s.other['books/antibiotics'] = (_, _) => {
     'months': [
       {'month': '2026-11', 'times': 4, 'days': 14, 'without_vet': 1},

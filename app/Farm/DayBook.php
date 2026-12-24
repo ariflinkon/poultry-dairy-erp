@@ -178,11 +178,17 @@ final class DayBook
     /** One day of the whole farm, for the message of the evening. */
     public static function day(string $on, bool $money): array
     {
-        $sum = self::lines()->where('work_date', $on)->groupBy('ledger', 'account')->selectRaw('ledger, account, SUM(qty) AS total')->get()
+        return ['on' => $on] + self::between($on, $on, $money);
+    }
+
+    /** What happened on the whole farm from one day to another. */
+    public static function between(string $from, string $to, bool $money): array
+    {
+        $sum = self::lines()->whereBetween('work_date', [$from, $to])->groupBy('ledger', 'account')->selectRaw('ledger, account, SUM(qty) AS total')->get()
             ->mapWithKeys(fn ($l) => ["{$l->ledger}.{$l->account}" => (int) $l->total]);
         $of = fn (string ...$keys) => array_sum(array_map(fn ($k) => $sum[$k] ?? 0, $keys));
 
-        return ['on' => $on, 'dead' => $of('birds.dead'), 'culled' => $of('birds.culled'), 'feed_g' => $of('stock.used'), 'eggs' => -$of('eggs.laid'), 'milk_ml' => -$of('milk.cow'),
+        return ['dead' => $of('birds.dead'), 'culled' => $of('birds.culled'), 'feed_g' => $of('stock.used'), 'eggs' => -$of('eggs.laid'), 'milk_ml' => -$of('milk.cow'),
             // Costs that move between a batch and the shared costs cancel out here, so none counts twice.
         ] + ($money ? ['cost_p' => $of('money.batch', 'money.animal', 'money.shared'), 'income_p' => -$of('money.income')] : []);
     }

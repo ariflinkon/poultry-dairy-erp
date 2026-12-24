@@ -7,6 +7,7 @@ import 'farm_tab.dart';
 import 'here.dart';
 import 'history.dart';
 import 'look.dart';
+import 'owner.dart';
 import 'parts.dart';
 import 'reports.dart';
 import 'stock.dart';
@@ -126,6 +127,12 @@ class MoneyTab extends StatelessWidget {
             title: tr('সামনের টাকা ও কেনা', 'Money and buying ahead'),
             under: tr('কোন দিন টান পড়তে পারে', 'On which day it may run short'),
             onTap: () => open(context, const AheadPage()),
+          ),
+          Line(
+            icon: 'ui/scales',
+            title: tr('যদি এমন হয়', 'What if'),
+            under: tr('খাদ্যের দাম বা দর বদলালে কত থাকবে', 'What is left if feed or the price changes'),
+            onTap: () => open(context, const WhatIfPage()),
           ),
           if (here.has('money')) ...[
             Line(

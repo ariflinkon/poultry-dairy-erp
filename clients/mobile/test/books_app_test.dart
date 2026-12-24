@@ -9,8 +9,10 @@ import 'package:farm_app/src/debts.dart';
 import 'package:farm_app/src/entry_page.dart';
 import 'package:farm_app/src/here.dart';
 import 'package:farm_app/src/history.dart';
+import 'package:farm_app/src/owner.dart';
 import 'package:farm_app/src/parts.dart';
 import 'package:farm_app/src/reports.dart';
+import 'package:farm_app/src/sale.dart';
 import 'package:farm_app/src/stock.dart';
 import 'package:farm_app/src/support.dart';
 import 'package:farm_app/src/version.dart';
@@ -62,6 +64,57 @@ void main() {
         }
       }
     }
+  });
+
+  testWidgets('F126 the owner sees the largest loss first, and a line opens what it speaks about', (tester) async {
+    final here = await openApp(tester, phone, bookFarm(), size: tall);
+    await tester.tap(find.bySemanticsLabel('এক নজরে'));
+    await settle(tester);
+    final lines = (Watch.of(here.farm)['lines'] as List).cast<Json>();
+    expect(lines, isNotEmpty);
+    double at(Json l) => tester.getTopLeft(find.text(l['title'] as String)).dy;
+    for (var i = 1; i < lines.length; i++) {
+      expect(at(lines[i - 1]), lessThan(at(lines[i])));
+    }
+    for (final l in lines) {
+      await tapOn(tester, l['title'] as String);
+      expect(tester.takeException(), isNull, reason: '${l['key']}');
+      expect(find.text('এক নজরে'), findsNothing, reason: '${l['key']} opens a page');
+      Navigator.pop(tester.element(find.byType(Scaffold).last));
+      await settle(tester);
+    }
+  });
+
+  testWidgets('F127 no profit is told without a price, and a cell of the table moves the sum', (tester) async {
+    final here = await openApp(tester, phone, bookFarm(), size: tall);
+    await go(tester, const WhatIfPage());
+    expect(find.textContaining('লাভ থাকবে'), findsNothing);
+    expect(find.textContaining('লোকসান হবে'), findsNothing);
+    final d = WhatIf.subjects(here.farm).first;
+    await number(tester, '১ কেজির দর', '200');
+    String shown(int up, int down) {
+      final r = WhatIf.work({...d, 'price_p': 20000}, feedUpP: up, priceDownP: down, bagG: here.units.bagG)!;
+      return Say.taka(Calc.ratio([(r['profit_p'] as int).abs()], [100]) * 100, short: true);
+    }
+
+    expect(find.text(shown(10000, 0)), findsWidgets);
+    await tester.tap(find.bySemanticsLabel(RegExp('খাদ্যে ৳২০০, দরে ৳২০:')));
+    await settle(tester);
+    expect(find.descendant(of: find.byType(MainNumber), matching: find.text(shown(20000, 2000))), findsOneWidget);
+  });
+
+  testWidgets('F128 F132 batches by season, the calendar, and this time a year ago', (tester) async {
+    await openApp(tester, phone, bookFarm(), size: tall);
+    await go(tester, const ComparePage());
+    await tapOn(tester, 'মৌসুম');
+    expect(tester.takeException(), isNull);
+    await go(tester, const CalendarPage());
+    expect(find.text('ঈদুল ফিতর'), findsOneWidget);
+    expect(find.text('ঈদুল আজহা'), findsNothing);
+    await tapOn(tester, 'এক বছর');
+    expect(find.text('ঈদুল আজহা'), findsWidgets);
+    expect(find.text('৪৭'), findsOneWidget);
+    expect(find.text('৬১২ লিটার'), findsOneWidget);
   });
 
   testWidgets('every form opens on a small phone with large letters and cannot be saved empty', (tester) async {

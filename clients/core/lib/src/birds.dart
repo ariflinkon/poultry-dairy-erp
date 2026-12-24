@@ -1,5 +1,6 @@
 import 'calc.dart';
 import 'holds.dart';
+import 'owner.dart';
 import 'text.dart';
 import 'today.dart';
 
@@ -450,7 +451,7 @@ abstract final class ReportCard {
   }
 }
 
-/// Which hatchery or feed did better on this farm, from its own finished batches (F030).
+/// Which hatchery, feed, shed or season did better on this farm, from its own finished batches (F030, F128).
 abstract final class Compare {
   /// Fewer batches than this say nothing.
   static const least = 3;
@@ -458,11 +459,20 @@ abstract final class Compare {
   static Json by(Json view, String what, String kind) {
     final groups = <String, List<Json>>{};
     for (final p in _rows(view['past']).where((p) => p['kind'] == kind)) {
-      final key = what == 'hatchery' ? p['hatchery_id'] as String? : _feed(view, p);
+      final key = switch (what) {
+        'hatchery' => p['hatchery_id'] as String?,
+        'shed' => p['unit_id'] as String?,
+        'season' => Seasons.of(p['placed_on'] as String),
+        _ => _feed(view, p),
+      };
       if (key != null) (groups[key] ??= []).add(p['figures'] as Json);
     }
-    String? name(String id) =>
-        what == 'feed' ? id : _rows(view['parties']).where((x) => x['id'] == id).firstOrNull?['name'] as String?;
+    String? name(String id) => switch (what) {
+      'feed' => id,
+      'season' => Seasons.name(id),
+      _ =>
+        _rows(view[what == 'shed' ? 'units' : 'parties']).where((x) => x['id'] == id).firstOrNull?['name'] as String?,
+    };
     int? mean(List<Json> l, int? Function(Json) of) {
       final v = [for (final f in l) ?of(f)];
       return v.isEmpty ? null : Calc.ratio([v.fold(0, (a, b) => a + b)], [v.length]);
@@ -471,6 +481,7 @@ abstract final class Compare {
     final rows = <Json>[
       for (final e in groups.entries)
         {
+          'key': e.key,
           'name': name(e.key) ?? tr('নাম নেই', 'No name'),
           'batches': e.value.length,
           'enough': e.value.length >= least,

@@ -296,6 +296,16 @@ final _all = <String, Object? Function(List<dynamic> a)>{
   },
   'looks': (a) => TaskWords.looks((a[0] as List).cast<String>()),
   'ahead': (a) => Ahead.of(_view, a[0] as int),
+  'watch': (_) => Watch.of(_view),
+  'whatIfs': (_) => WhatIf.subjects(_view),
+  'whatIf': (a) => WhatIf.work(
+    a[0] as Json,
+    feedUpP: a[1] as int,
+    priceDownP: a[2] as int,
+    bagG: _units.bagG,
+  ),
+  'calendar': (a) => Seasons.ahead(_view, days: a[0] as int),
+  'yearAgo': (_) => Seasons.yearAgo(_view),
   'books': (a) {
     final r = DealerBook.compare(a[0] as Json, (a[1] as List).cast<Json>());
     List<Json> list(List<({String on, int p})> l) => [

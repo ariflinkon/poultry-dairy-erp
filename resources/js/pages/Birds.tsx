@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Core, Say, tr, type KeepInput } from '../core';
+import { Core, Say, tr, type CompareBy, type KeepInput } from '../core';
 import { unitOf, useFarm, type Batch, type Past } from '../farm';
 import { CloseForm, SellForm, SignsForm } from '../birdforms';
 import { Band, Button, cx, Empty, Line, NumberField, Panel, Pic, Pick, useOpen } from '../parts';
@@ -176,6 +176,8 @@ export function ResultsPage() {
                     <div className="columns">
                         <Better what="hatchery" kinds={kinds} kind={kind} />
                         <Better what="feed" kinds={kinds} kind={kind} />
+                        <Better what="shed" kinds={kinds} kind={kind} />
+                        <Better what="season" kinds={kinds} kind={kind} />
                     </div>
                 </>
             )}
@@ -183,19 +185,24 @@ export function ResultsPage() {
     );
 }
 
-function Better({ what, kinds, kind: chosen }: { what: 'hatchery' | 'feed'; kinds: string[]; kind: string | null }) {
+const better: Record<CompareBy, () => string> = {
+    hatchery: () => tr('কোন হ্যাচারির বাচ্চায় ফল ভালো', 'Which hatchery does better'), feed: () => tr('কোন খাদ্যে ফল ভালো', 'Which feed does better'),
+    shed: () => tr('কোন শেডে ফল ভালো', 'Which shed does better'), season: () => tr('কোন মৌসুমে ফল ভালো', 'Which season does better'),
+};
+
+function Better({ what, kinds, kind: chosen }: { what: CompareBy; kinds: string[]; kind: string | null }) {
     const [own, setOwn] = useState<string | null>(null);
     const kind = chosen ?? own ?? kinds[0];
     const r = Core.compare(what, kind);
     const money = r.rows.some((x) => x.profit_each_p !== null);
     return (
-        <Panel title={what === 'hatchery' ? tr('কোন হ্যাচারির বাচ্চায় ফল ভালো', 'Which hatchery does better') : tr('কোন খাদ্যে ফল ভালো', 'Which feed does better')} under={tr(`${Core.kind(kind).name}, আপনার নিজের ব্যাচের গড়`, `${Core.kind(kind).name}, average of your own batches`)}>
+        <Panel title={better[what]()} under={tr(`${Core.kind(kind).name}, আপনার নিজের ব্যাচের গড়`, `${Core.kind(kind).name}, average of your own batches`)}>
             {!chosen && kinds.length > 1 && <Pick chosen={[kind]} onPick={setOwn} choices={kinds.map((k) => ({ value: k, words: Core.kind(k).name }))} />}
             {r.rows.length > 0 && (
                 <table className="table">
                     <thead><tr><th>{tr('নাম', 'Name')}</th><th>{tr('ব্যাচ', 'Batches')}</th><th>FCR</th><th>{tr('মৃত্যু', 'Died')}</th>{money && <th>{tr('প্রতি মুরগিতে লাভ', 'Profit of a bird')}</th>}</tr></thead>
                     <tbody>
-                        {r.rows.map((x) => <tr key={x.name} className={cx(!x.enough && 'few')}><th scope="row">{x.name}</th><td>{Say.number(x.batches)}</td><td>{x.fcr_x100 === null ? '–' : Say.fixed(x.fcr_x100, 2)}</td><td>{x.death_x10 === null ? '–' : `${Say.fixed(x.death_x10, 1)}%`}</td>{money && <td><b>{x.profit_each_p === null ? '–' : Say.taka(x.profit_each_p, false)}</b></td>}</tr>)}
+                        {r.rows.map((x) => <tr key={x.key} className={cx(!x.enough && 'few')}><th scope="row">{x.name}</th><td>{Say.number(x.batches)}</td><td>{x.fcr_x100 === null ? '–' : Say.fixed(x.fcr_x100, 2)}</td><td>{x.death_x10 === null ? '–' : `${Say.fixed(x.death_x10, 1)}%`}</td>{money && <td><b>{x.profit_each_p === null ? '–' : Say.taka(x.profit_each_p, false)}</b></td>}</tr>)}
                     </tbody>
                 </table>
             )}

@@ -11,7 +11,7 @@ export function MoneyTabs() {
     const path = usePath();
     if (!can('see.money')) return null;
     const tabs = [
-        ['/money', tr('হাতের টাকা', 'In hand')], ['/money/profit', tr('লাভ-ক্ষতি', 'Profit')], ['/money/ahead', tr('সামনের টাকা', 'Money ahead')],
+        ['/money', tr('হাতের টাকা', 'In hand')], ['/money/profit', tr('লাভ-ক্ষতি', 'Profit')], ['/money/ahead', tr('সামনের টাকা', 'Money ahead')], ['/money/whatif', tr('যদি এমন হয়', 'What if')],
         ...(has('money') ? [['/money/balance', tr('কী আছে, কী দিতে হবে', 'What there is and what is owed')], ...(can('see.debts') ? [['/money/buyers', tr('ক্রেতার তুলনা', 'Buyers compared')]] : []), ...(birds ? [['/money/feeds', tr('খাদ্যের তুলনা', 'Feeds compared')]] : [])] : []),
     ];
     return <nav className={cx('tabs', birds && 'yolk')} aria-label={tr('টাকার পাতা', 'Pages about money')}>{tabs.map(([to, words]) => <Link key={to} to={to} aria-current={path === to ? 'page' : undefined}>{words}</Link>)}</nav>;

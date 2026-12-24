@@ -16,6 +16,7 @@ import 'here.dart';
 import 'laying.dart';
 import 'look.dart';
 import 'more_tab.dart';
+import 'owner.dart';
 import 'parts.dart';
 import 'stock.dart';
 import 'plans.dart';
@@ -69,6 +70,12 @@ class TodayTab extends StatelessWidget {
                           ],
                         ),
                       ),
+                      if (here.can('see.money') && here.can('see.production') && !here.desk)
+                        IconButton(
+                          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                          onPressed: () => open(context, const OwnerPage()),
+                          icon: Pic('ui/eye', size: 26, color: on, label: tr('এক নজরে', 'At a glance')),
+                        ),
                       if (here.can('see.production'))
                         IconButton(
                           constraints: const BoxConstraints(minWidth: 48, minHeight: 48),

@@ -41,7 +41,7 @@ Route::prefix('v1')->middleware(['throttle:farm', EnterFarm::class])->group(func
     Route::post('grants', [GrantsController::class, 'store']);
     Route::post('grants/end', [GrantsController::class, 'end']);
     Route::post('grants/take', [GrantsController::class, 'take'])->middleware('throttle:10,1,grants');
-    Route::get('books/{what}', BooksController::class)->whereIn('what', ['profit', 'balance', 'buyers', 'feeds', 'party', 'antibiotics', 'excel']);
+    Route::get('books/{what}', BooksController::class)->whereIn('what', ['profit', 'balance', 'buyers', 'feeds', 'party', 'antibiotics', 'excel', 'ago']);
     Route::middleware('throttle:20,1,papers')->group(function () {
         Route::get('papers/animal/{id}', [PapersController::class, 'animal'])->whereUuid('id');
         Route::get('papers/sale/{id}', [PapersController::class, 'sale'])->whereNumber('id');

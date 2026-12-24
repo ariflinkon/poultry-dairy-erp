@@ -17,6 +17,7 @@ import { ShelfPage, shelfIcons, shelfPath, useShelves, type Shelf } from './page
 import { ClientPage, ClientsPage, JoinPage } from './pages/Dealers';
 import { PartyPage } from './pages/Debts';
 import { AheadPage, BalancePage, BuyersPage, FeedsPage, ProfitPage } from './pages/Reports';
+import { CalendarPage, OwnerPage, WhatIfPage } from './pages/Owner';
 import { PeoplePage } from './pages/People';
 import { FarmsPage, SettingsPage } from './pages/Settings';
 import { TodayPage } from './pages/Today';
@@ -34,6 +35,7 @@ function usePlaces(): Place[][] {
     return [
         [
             { to: '/', words: tr('আজ', 'Today'), icon: 'ui/house-line' },
+            ...(sees && can('see.money') ? [{ to: '/owner', words: tr('এক নজরে', 'At a glance'), icon: 'ui/eye' }] : []),
             ...(desk ? [{ to: '/clients', words: tr('খামারিরা', 'Farmers'), icon: 'farm/shed', also: /^\/client\// }, ...these('clients')] : []),
             ...(sees ? [{ to: '/book', words: tr('খাতা', 'The book'), icon: 'ui/note-pencil' }, { to: '/farm', words: tr('খামার', 'The farm'), icon: 'farm/shed', also: /^\/(batch|unit|keep)\/|^\/deaths$/ }] : []),
             ...(sees && laying(s.batches).length ? [{ to: '/eggs', words: tr('ডিম', 'Eggs'), icon: 'farm/egg', also: /^\/eggs\// }] : []),
@@ -43,6 +45,7 @@ function usePlaces(): Place[][] {
             ...these('money'),
             ...(birds && s.past ? [{ to: '/results', words: tr('ফলাফল', 'Results'), icon: 'ui/chart-line-up', also: /^\/card\// }] : []),
             ...(birds && s.plans ? [{ to: '/plans', words: tr('পরিকল্পনা', 'Plans'), icon: 'ui/calendar-check' }] : []),
+            ...(sees ? [{ to: '/calendar', words: tr('ক্যালেন্ডার', 'Calendar'), icon: 'ui/calendar-blank' }] : []),
         ],
         [
             ...(can('accept') && (s.waiting ?? []).length ? [{ to: '/waiting', words: tr('সিদ্ধান্ত দরকার', 'To decide'), icon: 'ui/question', count: waiting }] : []),
@@ -68,6 +71,8 @@ function Page({ path }: { path: string }) {
         case 'eggs': return sees ? <EggsPage key={id} id={id} /> : <Gone />;
         case 'results': return s.past ? <ResultsPage /> : <Gone />;
         case 'card': return <CardPage key={id} id={id} />;
+        case 'owner': return sees && can('see.money') && !desk ? <OwnerPage /> : <Gone />;
+        case 'calendar': return sees && !desk ? <CalendarPage /> : <Gone />;
         case 'plans': return s.plans ? <PlansPage /> : <Gone />;
         case 'unit': return <UnitPage key={id} id={id} />;
         case 'animals': return sees ? <AnimalsPage /> : <Gone />;
@@ -78,7 +83,7 @@ function Page({ path }: { path: string }) {
         case 'left': return s.gone ? <LeftPage /> : <Gone />;
         case 'money':
             if (!id) return can('expense') || can('buy') || can('see.money') ? <MoneyPage /> : <Gone />;
-            return (can('see.money') && { profit: <ProfitPage />, ahead: <AheadPage />, balance: <BalancePage />, buyers: can('see.debts') && <BuyersPage />, feeds: <FeedsPage /> }[id]) || <Gone />;
+            return (can('see.money') && { profit: <ProfitPage />, ahead: <AheadPage />, whatif: <WhatIfPage />, balance: <BalancePage />, buyers: can('see.debts') && <BuyersPage />, feeds: <FeedsPage /> }[id]) || <Gone />;
         case 'health': case 'safety': case 'store': return <ShelfPage key={first} shelf={first} at={id} />;
         case 'clients': return desk ? <ClientsPage /> : <Gone />;
         case 'client': return desk ? <ClientPage key={id} id={id} /> : <Gone />;

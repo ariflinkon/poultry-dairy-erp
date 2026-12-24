@@ -70,7 +70,8 @@ calendar-blank calendar-check caret-right caret-left caret-down arrow-left arrow
 microphone-stage share-network whatsapp-logo phone printer qr-code cloud-check cloud-arrow-up cloud-slash device-mobile users-three user-circle gear-six
 sign-out lock-key lock-key-open eye stethoscope first-aid-kit pill skull trend-up trend-down chart-line-up coins hand-coins receipt truck storefront bank
 credit-card handshake sun moon-stars speaker-high magnifying-glass funnel-simple list-checks note-pencil scales map-trifold squares-four question info
-file-pdf file-xls download-simple translate lightning cloud-sun wind recycle sidebar-simple arrows-clockwise bluetooth contactless-payment""".split()
+file-pdf file-xls download-simple translate lightning cloud-sun wind recycle sidebar-simple arrows-clockwise bluetooth contactless-payment
+hourglass snowflake cloud-rain chart-bar graduation-cap upload-simple file-text clipboard-text shield-check chat-circle-dots user-check""".split()
 
 def phosphor(folder):
     out = pathlib.Path(__file__).resolve().parent.parent / "shared/icons/ui"

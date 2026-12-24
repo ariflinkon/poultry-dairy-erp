@@ -237,7 +237,7 @@ function NameField({ name, onSave }: { name: string; onSave: (name: string) => P
     );
 }
 
-type FarmRow = { person: number; name: string; role: string; here: boolean; birds?: number; batches?: number; day?: { dead: number; milk_ml: number; eggs: number; feed_g: number }; month?: { cost_p: number; income_p: number } };
+type FarmRow = { person: number; name: string; role: string; here: boolean; birds?: number; batches?: number; day?: { dead: number; milk_ml: number; eggs: number; feed_g: number }; month?: { cost_p: number; income_p: number }; year?: { batches: number; fcr_x100: number | null; death_x10: number | null; profit_p?: number } };
 
 /** Several farms of one person, beside each other (F005). */
 export function FarmsPage() {
@@ -265,6 +265,10 @@ export function FarmsPage() {
         [tr('আজ দুধ', 'Milk today'), (f) => (f.day?.milk_ml ? Units.litre(f.day.milk_ml) : null)],
         [tr('এই মাসে খরচ', 'Costs this month'), (f) => (f.month ? Say.taka(f.month.cost_p) : null)],
         [tr('এই মাসে বিক্রি', 'Sales this month'), (f) => (f.month ? Say.taka(f.month.income_p) : null)],
+        [tr('১২ মাসে শেষ হওয়া ব্যাচ', 'Batches finished in 12 months'), (f) => (f.year?.batches ? Say.number(f.year.batches) : null)],
+        [tr('সেগুলোর গড় FCR', 'Their average FCR'), (f) => (f.year?.fcr_x100 ? Say.fixed(f.year.fcr_x100, 2) : null)],
+        [tr('সেগুলোর গড় মৃত্যু', 'Their average deaths'), (f) => (f.year && f.year.death_x10 !== null ? `${Say.fixed(f.year.death_x10, 1)}%` : null)],
+        [tr('১২ মাসের লাভ-ক্ষতি', 'Profit of 12 months'), (f) => (f.year?.profit_p !== undefined ? Say.taka(f.year.profit_p) : null)],
     ];
     return (
         <div className="page">
