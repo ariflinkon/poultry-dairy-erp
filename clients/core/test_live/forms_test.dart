@@ -60,10 +60,13 @@ void main() {
     };
 
     final ids = <String, String>{};
+    var grown = '';
     for (final full in [false, true]) {
       final view = store.view!;
       for (final type in Forms.types) {
         if (type == 'month.lock' || type == 'month.open') continue;
+        // The forms of a dealer's own panel are tried there: tests/Web/dealers.test.mjs.
+        if (const ['visit.save', 'lift.save'].contains(type)) continue;
         final a = Forms.start(view, type, {});
         for (final q in Forms.of(view, type).asks) {
           if ((full || q.must) && q.asked(a)) a[q.key] = answer(q, type, full: full);
@@ -79,6 +82,16 @@ void main() {
         if (type == 'loan.pay') a['id'] = ids['loan.save'];
         if (type == 'partner.move') a['id'] = ids['partner.save'];
         if (type == 'plot.cut') a['id'] = ids['plot.save'];
+        // A contract is about a batch without one, can only give back what came, and is settled when the birds are gone.
+        if (type == 'contract.save') {
+          a['batch_id'] = grown = Store.newId();
+          store.write('batch.place', {'id': grown, 'unit_id': shed, 'name': 'চুক্তি', 'kind': 'broiler', 'bought': 10, 'price_p': 0});
+        }
+        if (type == 'contract.give' || type == 'contract.settle') a['id'] = ids['contract.save'];
+        if (type == 'contract.give') a['way'] = 'in';
+        if (type == 'contract.settle') {
+          store.write('batch.sell', {'batch_id': grown, 'birds': 10, 'weight_g': 19000, 'price_p': 0, 'party_id': party});
+        }
         if (type == 'treatment.use') a['treatment_id'] = ids['treatment.save'];
         if (type == 'vaccine.give') a['id'] = ids['vaccine.save'];
         if (type == 'vaccine.skip') {
