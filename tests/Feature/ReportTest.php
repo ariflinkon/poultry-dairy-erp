@@ -6,11 +6,12 @@ use App\Farm\Today;
 use App\Models\Farm;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\FarmTestCase;
 use ZipArchive;
 
-/** F130 and F131: reports of a span of days, as PDF and Excel, and the papers for an office. */
+/** F130, F131 and F140: reports of a span of days, the papers for an office, and all data of a farm. */
 class ReportTest extends FarmTestCase
 {
     use RefreshDatabase;
@@ -141,5 +142,73 @@ class ReportTest extends FarmTestCase
         $this->assertSame([['2027-01-05', '2026-12-01', '2026-12-31']], array_map(fn ($t) => [$t['due_on'], $t['from'], $t['to']], $tasks()));
         $this->done($this->key, 'farm.save', ['settings' => ['report' => null]]);
         $this->assertSame([], $tasks());
+    }
+
+    /** @return array<string, string> the XML of all sheets by name */
+    private function everything(array $key, string $lang = 'en'): array
+    {
+        $file = tempnam(sys_get_temp_dir(), 'xlsx');
+        file_put_contents($file, $this->ask($key, 'GET', "papers/all?lang=$lang")->assertOk()->getContent());
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open($file));
+        $sheets = [];
+        foreach (simplexml_load_string($zip->getFromName('xl/workbook.xml'))->sheets->sheet as $i => $sheet) {
+            $xml = $zip->getFromName('xl/worksheets/sheet'.(count($sheets) + 1).'.xml');
+            $this->assertNotFalse(simplexml_load_string($xml));
+            $sheets[(string) $sheet['name']] = $xml;
+        }
+        $zip->close();
+        unlink($file);
+
+        return $sheets;
+    }
+
+    public function test_f140_all_that_was_written_is_in_one_file(): void
+    {
+        $batch = $this->begin();
+        $this->done($this->key, 'party.save', ['id' => $buyer = (string) Str::uuid(), 'kind' => 'buyer', 'name' => '=Rahim & sons', 'phone' => '01700000009']);
+        $this->done($this->key, 'batch.sell', ['batch_id' => $batch, 'birds' => 100, 'weight_g' => 180000, 'price_p' => 17000, 'party_id' => $buyer, 'paid_p' => 0], '2027-01-31');
+        $this->done($this->key, 'treatment.save', ['id' => (string) Str::uuid(), 'batch_id' => $batch, 'medicine' => 'Medicine A', 'starts_on' => '2027-01-20', 'last_dose_on' => '2027-01-22']);
+        $this->done($this->key, 'paper.save', ['id' => (string) Str::uuid(), 'what' => 'registration', 'name' => 'Farm registration', 'number' => 'DLS-77', 'until' => '2028-06-30']);
+        $refused = $this->write($this->key, 'batch.daily', ['batch_id' => $batch, 'dead' => 99999])['status'];
+        $this->assertSame('refused', $refused);
+        $all = $this->everything($this->key);
+        // The buyer with the phone number and all 1,80 kg × ৳170 = ৳30,600 that they owe; a name is never a formula.
+        $this->assertStringContainsString('=Rahim &amp; sons', $all['Partners']);
+        $this->assertStringNotContainsString('<f>', implode('', $all));
+        $this->assertStringContainsString('01700000009', $all['Partners']);
+        $this->assertStringContainsString('<v>30600</v>', $all['Partners']);
+        $this->assertStringContainsString('<v>895</v>', $all['Batches']);
+        $this->assertStringContainsString('Medicine A', $all['Treatments']);
+        $this->assertStringContainsString('DLS-77', $all['Small books']);
+        // Each entry stands there, also the one that was not taken, and each line of the ledgers.
+        $this->assertSame(DB::table('operations')->where('farm_id', $this->key['farm'])->count() + 1, substr_count($all['All entries'], '<row '));
+        $this->assertStringContainsString('Not taken', $all['All entries']);
+        foreach (['birds' => 'Ledger of birds', 'stock' => 'Ledger of the store', 'money' => 'Ledger of money'] as $ledger => $name) {
+            $this->assertSame(DB::table('ledger_lines')->where(['farm_id' => $this->key['farm'], 'ledger' => $ledger])->count() + 1, substr_count($all[$name], '<row '), $name);
+            preg_match_all('/<c r="D\d+"><v>(-?[\d.]+)</', $all[$name], $v);
+            $this->assertEqualsWithDelta(0, array_sum($v[1]), 0.001, $name);
+        }
+        $this->assertSame(array_keys((require lang_path('bn/all.php'))['sheets']), array_keys((require lang_path('en/all.php'))['sheets']));
+        $this->assertCount(count($all), $this->everything($this->key, 'bn'));
+    }
+
+    public function test_f140_only_the_farm_itself_takes_its_data_and_also_after_the_end(): void
+    {
+        $this->begin();
+        $farm = Farm::findOrFail($this->key['farm']);
+        foreach (['manager', 'worker', 'accountant'] as $role) {
+            $this->ask($this->signIn($farm, $role), 'GET', 'papers/all')->assertStatus(403);
+        }
+        $other = implode('', $this->everything($this->signIn($this->farm())));
+        $this->assertStringNotContainsString($this->item, $other);
+        $end = now()->subYear()->timestamp;
+        $farm->account->update(['access' => ['status' => 'expired', 'ends_at' => $end - 7 * 86400, 'grace_until' => $end, 'entitlements' => self::BOTH]]);
+        $this->assertSame('package_ended', $this->write($this->key, 'farm.save', ['name' => 'x'])['code']);
+        $this->assertStringContainsString($this->item, $this->everything($this->key)['All entries']);
+        $text = $this->words('all');
+        foreach (['Deaths', 'Feed', 'Result'] as $part) {
+            $this->assertStringContainsString($part, $text);
+        }
     }
 }

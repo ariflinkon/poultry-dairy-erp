@@ -496,7 +496,7 @@ test('F135 the owner sees who left what undone', async () => {
   assert.match(await page.locator('.page').innerText(), /কার কাজ কতটা বাকি[\s\S]*রহিম/);
 });
 
-test('F130 F131 a report comes as PDF and as Excel for the chosen days, and stands in the list of its day', async () => {
+test('F130 F131 F140 a report comes as PDF and as Excel for the chosen days, and stands in the list of its day', async () => {
   await go('/reports');
   await page.getByText('শেষ ৭ দিন', { exact: true }).click();
   const link = (name) => page.getByRole('link', { name }).getAttribute('href').then((to) => page.request.get(new URL(to, base).href));
@@ -506,6 +506,11 @@ test('F130 F131 a report comes as PDF and as Excel for the chosen days, and stan
     assert.match(got.headers()['content-type'], new RegExp(type));
     assert.ok((await got.body()).length > 2000, name);
   }
+  // F140: everything of the farm, in one file.
+  const all = await link('সব তথ্য নামান');
+  assert.equal(all.status(), 200);
+  assert.match(all.headers()['content-disposition'], /farm-\d{4}-\d\d-\d\d\.xlsx/);
+  assert.ok((await all.body()).length > 10000);
   await page.getByText('প্রতি মাসে', { exact: true }).click();
   await page.waitForFunction(() => [...document.querySelectorAll('.pick button, .pick label')].some((x) => x.textContent === '১৫'));
   await go('/');

@@ -6,6 +6,7 @@ use App\Calc\Calc;
 use App\Farm\Books;
 use App\Farm\Cell;
 use App\Farm\CurrentFarm;
+use App\Farm\Everything;
 use App\Farm\FarmState;
 use App\Farm\Pdf;
 use App\Farm\Photo;
@@ -142,8 +143,25 @@ class PapersController extends Controller
                 ...array_map(fn ($row) => array_map(fn ($c, $v) => Cell::counted($c[1], $v), $t['cols'], $row), $t['rows'])];
         }
 
-        return response(Xlsx::make($sheets ?: [$title => [[__('report.nothing')]]]), 200, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Cache-Control' => 'no-store, private', 'X-Content-Type-Options' => 'nosniff',
-            'Content-Disposition' => "attachment; filename=\"{$d['what']}-{$d['from']}-{$d['to']}.xlsx\""]);
+        return $this->excel($sheets ?: [$title => [[__('report.nothing')]]], "{$d['what']}-{$d['from']}-{$d['to']}");
+    }
+
+    /** Everything the farm has written, in one Excel file (F140). It is there as long as the farm is, also when the package has ended. */
+    public function all(Request $request): Response|JsonResponse
+    {
+        if (! app(CurrentFarm::class)->membership()->can('farm.manage')) {
+            return $this->no('not_allowed', 403);
+        }
+        $this->language($request);
+
+        return $this->excel((new Everything)->sheets(), 'farm-'.Calc::dhakaDate(now()->timestamp));
+    }
+
+    /** @param array<string, iterable<list<string|int|float|null>>> $sheets */
+    private function excel(array $sheets, string $name): Response
+    {
+        return response(Xlsx::make($sheets), 200, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Cache-Control' => 'no-store, private', 'X-Content-Type-Options' => 'nosniff',
+            'Content-Disposition' => "attachment; filename=\"$name.xlsx\""]);
     }
 
     private function language(Request $request): void

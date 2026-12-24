@@ -2,7 +2,7 @@
 
 /* The reports of a span of days and the papers for an office. */
 return [
-    'kinds' => ['production' => 'Production', 'feed' => 'Feed', 'health' => 'Health', 'money' => 'Money', 'official' => 'Farm record for the office'],
+    'kinds' => ['production' => 'Production', 'feed' => 'Feed', 'health' => 'Health', 'money' => 'Money', 'official' => 'Farm record for the office', 'all' => 'All reports together'],
     'foot' => 'Made from the own book of :farm.', 'span' => ':from to :to', 'nothing' => 'Nothing is written for these days.', 'whole_farm' => 'The whole farm', 'herd' => 'The animals', 'total' => 'Total',
     'totals' => 'All together', 'days' => 'Day by day', 'flocks' => 'Batches', 'flocks_note' => 'Average weight, feed conversion and eggs are counted from the start of the batch until the day the report was made.',
     'eaten' => 'Feed eaten', 'bought' => 'Feed bought', 'stock' => 'Feed left', 'deaths' => 'Deaths', 'signs_note' => 'What was seen was written by the farm. It is not the finding of a vet.',

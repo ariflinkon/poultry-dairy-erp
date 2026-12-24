@@ -184,6 +184,7 @@ void main() {
       asked.add(request.url);
       return 'file';
     };
+    server.other['papers/all'] = (request, _) => 'all of it';
     final here = await openApp(tester, phone, server, size: tall);
     await go(tester, const TakeReport());
     // The papers for an office are drawn on the web.
@@ -194,6 +195,9 @@ void main() {
     final q = asked.single.queryParameters;
     expect((q['what'], q['from'], q['to'], q['as']), ('feed', Calc.addDays(here.today, -6), here.today, 'xlsx'));
     expect(phone.files.single, endsWith('.xlsx'));
+    // F140: everything of the farm, in one file.
+    await tapOn(tester, 'সব তথ্য এক Excel ফাইলে');
+    expect(phone.files.last, 'farm-${here.today}.xlsx');
     await tapOn(tester, 'প্রতি মাসে');
     expect(sent(server, 'farm.save').single, {
       'settings': {

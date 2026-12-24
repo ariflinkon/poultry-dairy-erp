@@ -88,6 +88,21 @@ class _TakeReportState extends State<TakeReport> {
               ),
             ),
         if (here.can('farm.manage')) ...[
+          Over(tr('খামারের সব তথ্য', 'Everything of the farm')),
+          Line(
+            icon: 'ui/download-simple',
+            title: tr('সব তথ্য এক Excel ফাইলে', 'Everything in one Excel file'),
+            under: tr(
+              'যা যা লেখা হয়েছে সব, মেয়াদ শেষ হলেও। নাম ও ফোন থাকে, নিজের কাছে রাখুন।',
+              'All that was written, also after the package ended. It holds names and phones, keep it to yourself.',
+            ),
+            onTap: () => sharePaper(
+              context,
+              'all',
+              'farm-${here.today}.xlsx',
+              mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            ),
+          ),
           PickRow<String>(
             title: tr('নির্দিষ্ট দিনে মনে করাবে?', 'Remind on a fixed day?'),
             choices: [

@@ -29,7 +29,7 @@ use Illuminate\Support\Facades\Lang;
 final class Report
 {
     /** Who may ask for which. Nobody is shown the sum of sheds that are not theirs. */
-    public const NEEDS = ['production' => 'accept', 'feed' => 'accept', 'health' => 'see.health', 'money' => 'see.money', 'official' => 'farm.manage'];
+    public const NEEDS = ['production' => 'accept', 'feed' => 'accept', 'health' => 'see.health', 'money' => 'see.money', 'official' => 'farm.manage', 'all' => 'farm.manage'];
 
     private bool $money;
 
@@ -55,6 +55,9 @@ final class Report
     /** @return list<Table> tables without any line are left out */
     public function of(string $what): array
     {
+        if ($what === 'all') {
+            return array_merge(...array_map(fn ($w) => $this->of($w), array_values(array_filter(['production', 'feed', 'health', 'money'], fn ($w) => self::may($this->me, $w)))));
+        }
         $tables = match ($what) {
             'production' => [$this->totals(), $this->flocks(), $this->days()],
             'feed' => [$this->eaten(), $this->bought(), $this->stock()],

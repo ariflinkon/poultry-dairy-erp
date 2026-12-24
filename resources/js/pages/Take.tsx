@@ -43,6 +43,12 @@ export function TakePage({ span }: { span?: string }) {
                         </div>
                     </Panel>
                     {can('farm.manage') && <Remind today={s.today} />}
+                    {can('farm.manage') && (
+                        <Panel title={tr('খামারের সব তথ্য', 'Everything of the farm')} under={tr('যা যা লেখা হয়েছে সব, একটি Excel ফাইলে। প্যাকেজের মেয়াদ শেষ হলেও নিতে পারবেন।', 'All that was ever written, in one Excel file. You can take it also after the package has ended.')}>
+                            <p className="soft">{tr('ফাইলে নাম, ফোন ও টাকার হিসাব থাকে, তাই নিজের কাছে রাখুন। ছবি এই ফাইলে থাকে না, অ্যাপে দেখা যায়।', 'The file holds names, phone numbers and money, so keep it to yourself. Photos are not in it; they are seen in the app.')}</p>
+                            <div className="buttons"><a className="button" href={url(`api/v1/papers/all?lang=${tr('bn', 'en')}`)} download><Pic name="ui/stack" size={20} />{tr('সব তথ্য নামান', 'Take everything')}</a></div>
+                        </Panel>
+                    )}
                 </div>
             </div>
         </div>

@@ -10,6 +10,7 @@ abstract final class Reports {
     'health': ['see.health'],
     'money': ['see.money'],
     'official': ['farm.manage'],
+    'all': ['farm.manage'],
   };
 
   /// Those that this person may have, as the server sees it too.
@@ -44,6 +45,11 @@ abstract final class Reports {
       icon: 'ui/wallet',
       title: tr('টাকা', 'Money'),
       about: tr('আয়, খরচ, ব্যাচের ফল, পাওনা ও দেনা', 'Income, costs, the result of batches and debts'),
+    ),
+    'all' => (
+      icon: 'ui/stack',
+      title: tr('সব রিপোর্ট একসঙ্গে', 'All reports together'),
+      about: tr('উৎপাদন, খাদ্য, স্বাস্থ্য ও টাকা এক ফাইলে', 'Production, feed, health and money in one file'),
     ),
     _ => (
       icon: 'ui/file-text',
