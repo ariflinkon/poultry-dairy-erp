@@ -1,0 +1,12 @@
+name: farm_web
+description: The calculations and words of the farm for the browser, made from the same code as the phone app.
+publish_to: none
+resolution: workspace
+environment:
+  sdk: ^3.14.0
+dependencies:
+  farm_core:
+    path: ../core
+  qr: ^4.0.1
+dev_dependencies:
+  lints: ^6.1.0

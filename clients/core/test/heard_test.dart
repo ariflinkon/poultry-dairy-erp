@@ -19,7 +19,15 @@ void main() {
 
   test('F012 the sentence of the brief', () {
     final h = Heard.of('তিন নম্বর শেডে পাঁচটা মরেছে, খাদ্য চার বস্তা', three);
-    expect([h.batch, h.amounts, h.feedUnit, h.unclear], ['b2', {'dead': 5000, 'feed': 4000}, 'bag', isEmpty]);
+    expect(
+      [h.batch, h.amounts, h.feedUnit, h.unclear],
+      [
+        'b2',
+        {'dead': 5000, 'feed': 4000},
+        'bag',
+        isEmpty,
+      ],
+    );
   });
 
   test('the same in other words and orders', () {
@@ -51,17 +59,34 @@ void main() {
       ('১,২৫০', 1250000),
       ('নিরানব্বই', 99000),
     ]) {
-      expect(of('পানি $words লিটার'), ['b0', {'water': n}, null, true], reason: words);
+      expect(of('পানি $words লিটার'), [
+        'b0',
+        {'water': n},
+        null,
+        true,
+      ], reason: words);
     }
   });
 
   test('half a bag is told in kilos, half a bird is not taken', () {
     final h = Heard.of('সাড়ে চার বস্তা খাদ্য', one);
     final (amounts, unit) = h.whole('bag', (u) => u == 'bag' ? 50000 : 1000);
-    expect([amounts, unit], [{'feed': 225}, 'kg']);
+    expect(
+      [amounts, unit],
+      [
+        {'feed': 225},
+        'kg',
+      ],
+    );
     expect(Heard.of('আড়াইটা মরেছে', one).amounts, isEmpty);
     final (kilos, kg) = Heard.of('খাদ্য ৮০ কেজি', one).whole('bag', (_) => 1000);
-    expect([kilos, kg], [{'feed': 80}, 'kg']);
+    expect(
+      [kilos, kg],
+      [
+        {'feed': 80},
+        'kg',
+      ],
+    );
   });
 
   test('what is not clear is not taken, and is told', () {
@@ -72,7 +97,14 @@ void main() {
     expect(Heard.of('আজ ভালো আছে', one).amounts, isEmpty);
     // A shed that is not there, and one that was not named.
     final other = Heard.of('নয় নম্বর শেডে পাঁচটা মরেছে', three);
-    expect([other.batch, other.amounts, other.unclear], [null, {'dead': 5000}, ['নয় নম্বর শেডে']]);
+    expect(
+      [other.batch, other.amounts, other.unclear],
+      [
+        null,
+        {'dead': 5000},
+        ['নয় নম্বর শেডে'],
+      ],
+    );
     expect(Heard.of('পাঁচটা মরেছে', three).batch, isNull);
   });
 
