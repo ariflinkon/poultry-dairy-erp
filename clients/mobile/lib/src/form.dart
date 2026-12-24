@@ -79,6 +79,14 @@ class _NumberSheet extends StatefulWidget {
 class _NumberSheetState extends State<_NumberSheet> {
   late String _text = widget.value == null ? '' : _plain(widget.value!);
 
+  /// What stood there before is replaced by the first digit, as nobody deletes it first.
+  late bool _old = _text.isNotEmpty;
+
+  void _write(String text) => setState(() {
+    _old = false;
+    _text = text;
+  });
+
   String _plain(int v) {
     if (widget.places == 0) return '$v';
     final unit = _power(widget.places),
@@ -96,9 +104,10 @@ class _NumberSheetState extends State<_NumberSheet> {
   }
 
   void _digit(int d) {
+    if (_old) return _write('$d');
     final point = _text.indexOf('.');
     if (point >= 0 ? _text.length - point > widget.places : _text.length >= 9) return;
-    setState(() => _text = _text == '0' ? '$d' : '$_text$d');
+    _write(_text == '0' ? '$d' : '$_text$d');
   }
 
   @override
@@ -143,13 +152,14 @@ class _NumberSheetState extends State<_NumberSheet> {
           Keypad(
             value: _value,
             // Only "+1" comes this way.
-            onChanged: (v) => setState(() => _text = '${v ?? ''}'),
+            onChanged: (v) => _write('${v ?? ''}'),
             onDigit: _digit,
-            onBack: () => setState(() => _text = _text.isEmpty ? '' : _text.substring(0, _text.length - 1)),
+            onBack: () => _write(_text.isEmpty ? '' : _text.substring(0, _text.length - 1)),
             onPoint: widget.places == 0
                 ? null
                 : () {
-                    if (!_text.contains('.')) setState(() => _text = '${_text.isEmpty ? '0' : _text}.');
+                    if (_old) return _write('0.');
+                    if (!_text.contains('.')) _write('${_text.isEmpty ? '0' : _text}.');
                   },
             onNext: () => Navigator.pop(context, (value: _value)),
             nextWords: tr('ঠিক আছে', 'Done'),

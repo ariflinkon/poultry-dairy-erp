@@ -341,6 +341,8 @@ void tell(BuildContext context, String words) => ScaffoldMessenger.of(context)
       content: Text(words, style: Words.body.copyWith(color: Look.of(context).sheet)),
       backgroundColor: Look.of(context).ink,
       behavior: SnackBarBehavior.floating,
+      // Above the main button of the page, which must stay in reach.
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 92),
       duration: const Duration(seconds: 3),
     ),
   );

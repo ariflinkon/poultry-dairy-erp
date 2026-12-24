@@ -17,6 +17,8 @@ class BatchView {
     required this.dead,
     required this.days,
     this.standard = const [],
+    this.earlier = const [],
+    this.earlierName,
     this.noLossP,
     this.feedToday,
     this.waterToday,
@@ -28,8 +30,11 @@ class BatchView {
   final int ageDays, left, dead;
   final List<FlockDay> days;
   final List<({int day, int grams})> standard;
+
+  /// The last batch of the same kind, as far as it was weighed.
+  final List<({int day, int grams})> earlier;
   final int? noLossP;
-  final String? feedToday, waterToday, heldThrough;
+  final String? feedToday, waterToday, heldThrough, earlierName;
   final bool held;
 }
 
@@ -96,7 +101,7 @@ class BatchPage extends StatelessWidget {
                           ),
                         ),
                       if (b.days.isNotEmpty)
-                        FlockLine(days: b.days, standard: b.standard, height: 214)
+                        FlockLine(days: b.days, standard: b.standard, earlier: b.earlier, height: 214)
                       else
                         Padding(
                           padding: const EdgeInsets.fromLTRB(20, 18, 20, 4),
@@ -108,26 +113,16 @@ class BatchPage extends StatelessWidget {
                             style: Words.body.copyWith(color: on),
                           ),
                         ),
-                      if (b.standard.isNotEmpty)
+                      if (b.days.isNotEmpty && (b.standard.isNotEmpty || b.earlier.isNotEmpty))
                         Padding(
                           padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
-                          child: Row(
+                          child: Wrap(
+                            spacing: 20,
+                            runSpacing: 4,
                             children: [
-                              Container(
-                                width: 26,
-                                height: 10,
-                                decoration: BoxDecoration(
-                                  color: look.fieldTint.withValues(alpha: .5),
-                                  borderRadius: BorderRadius.circular(5),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Flexible(
-                                child: Text(
-                                  tr('জাতের মান', 'Standard of the breed'),
-                                  style: Words.small.copyWith(color: on),
-                                ),
-                              ),
+                              if (b.standard.isNotEmpty) LineKey(tr('জাতের মান', 'Standard of the breed'), band: true),
+                              if (b.earlier.isNotEmpty)
+                                LineKey(b.earlierName ?? tr('আপনার আগের ব্যাচ', 'Your last batch'), band: false),
                             ],
                           ),
                         ),

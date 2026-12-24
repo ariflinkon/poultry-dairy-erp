@@ -22,10 +22,13 @@ class FakePhone implements Phone {
   List<Reminder> reminders = [];
   Map<String, String> onWidget = {};
   Uint8List? nextPhoto;
+  Stream<int> onScale = const Stream.empty();
   bool awake = false;
 
   @override
   Future<String?> secret(String name) async => secrets[name];
+  @override
+  Stream<int> scale() => onScale;
   @override
   Future<void> keepSecret(String name, String? value) async =>
       value == null ? secrets.remove(name) : secrets[name] = value;
@@ -149,7 +152,9 @@ Json emptyFarm({List<String> kinds = const ['broiler'], String role = 'owner', L
   'breeds': <Json>[],
   for (final k in const ['units', 'batches', 'animals', 'milk', 'items', 'tasks', 'marks', 'files', 'holds']) k: <Json>[],
   'standards': <String, dynamic>{},
-  if (can.contains('see.debts')) 'parties': <Json>[],
+  if (can.contains('see.debts') || can.contains('sell') || can.contains('buy')) 'parties': <Json>[],
+  if (role != 'worker')
+    for (final k in const ['past', 'plans', 'hatches']) k: <Json>[],
   if (can.contains('see.money')) 'purses': <String, dynamic>{},
   if (can.contains('accept')) 'waiting': <Json>[],
   if (can.contains('people'))
@@ -187,7 +192,7 @@ FakeServer busyFarm({List<String> kinds = const ['broiler', 'dairy'], String rol
     }
     if (!can.contains('people')) s.state.remove('people');
     if (!can.contains('accept')) s.state.remove('waiting');
-    if (role == 'worker') s.state.remove('day');
+    if (role == 'worker') s.state.removeWhere((k, _) => const {'day', 'past', 'plans', 'hatches'}.contains(k));
   }
   return s;
 }
@@ -234,6 +239,68 @@ FakeServer _busy(List<String> kinds) {
   return s;
 }
 
+const layers = '77777777-7777-7777-8777-777777777777', hatch = '88888888-8888-7888-8888-888888888888';
+String oldId(int i) => '99999999-9999-7999-8999-99999999999$i';
+String party(int i) => 'aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaa$i';
+
+/// The busy shed, three batches before it from two hatcheries, layers of 30 weeks, a hatch and a plan.
+FakeServer birdFarm() => FakeServer(jsonDecode(_made['birds'] ??= jsonEncode(_birds().state)) as Json);
+
+FakeServer _birds() {
+  const t = '2027-02-01';
+  final s = FakeServer(emptyFarm(kinds: const ['broiler', 'layer'])), south = shed.replaceAll('1', '6');
+  before(s, 'party.save', {'id': party(0), 'kind': 'hatchery', 'name': 'সবুজ হ্যাচারি'});
+  before(s, 'party.save', {'id': party(1), 'kind': 'hatchery', 'name': 'নদী হ্যাচারি'});
+  before(s, 'party.save', {'id': party(2), 'kind': 'buyer', 'name': 'জামাল পাইকার'});
+  before(s, 'unit.save', {'id': shed, 'name': 'উত্তরের শেড', 'type': 'shed', 'capacity': 1200});
+  before(s, 'item.save', {'id': feed, 'kind': 'feed', 'name': 'ব্রয়লার গ্রোয়ার', 'pack': 50000});
+  before(s, 'stock.buy', {'item_id': feed, 'qty': 30000000, 'cost_p': 195000000}, Calc.addDays(t, -400));
+  before(s, 'purse.move', {'from': 'owner', 'to': 'cash', 'amount_p': 300000000}, Calc.addDays(t, -400));
+  for (final (i, ago, grams, dead) in const [(0, 190, 1790, 5), (1, 140, 1900, 2), (2, 90, 1850, 3)]) {
+    final placed = Calc.addDays(t, -ago), id = oldId(i);
+    before(s, 'batch.place', {'id': id, 'unit_id': shed, 'name': 'ব্যাচ ${Say.number(i + 4)}', 'kind': 'broiler', 'bought': 1000, 'chick_g': 42, 'price_p': 5000 + i * 200, 'party_id': party(i % 2)}, placed);
+    for (var age = 1; age <= 32; age++) {
+      before(s, 'batch.daily', {
+        'batch_id': id, 'dead': age % 7 == 0 ? dead : 1, 'culled': 0, //
+        'feed': [
+          {'item_id': feed, 'g': 12000 + age * 5200},
+        ],
+      }, Calc.addDays(placed, age));
+      if (age % 7 == 0) before(s, 'batch.weigh', {'batch_id': id, 'avg_g': const {7: 170, 14: 440, 21: 880, 28: 1380}[age]! + i * 25}, Calc.addDays(placed, age));
+    }
+    final left = 1000 - 28 - dead * 4;
+    before(s, 'batch.sell', {'batch_id': id, 'birds': left, 'weight_g': left * grams, 'price_p': 16200 + i * 900, 'party_id': party(2)}, Calc.addDays(placed, 33));
+    before(s, 'batch.close', {'batch_id': id, if (i == 2) 'note': 'গরমের দুপুরে পানি আরও ঠান্ডা রাখব'}, Calc.addDays(placed, 34));
+  }
+  final busy = _busy(const ['broiler']);
+  for (final b in (busy.state['batches'] as List).cast<Json>()) {
+    (s.state['batches'] as List).add(b);
+  }
+  (s.state['units'] as List).cast<Json>().single['state'] = 'running';
+  for (final (back, signs) in const [(1, {'heat': 1}), (3, {'heat': 1, 'legs': 1}), (5, {'sudden': 1}), (8, {'heat': 2})]) {
+    before(s, 'batch.signs', {'batch_id': batchId, 'signs': signs}, Calc.addDays(t, -back));
+  }
+  before(s, 'unit.save', {'id': south, 'name': 'লেয়ার শেড', 'type': 'shed', 'capacity': 600});
+  before(s, 'batch.place', {'id': layers, 'unit_id': south, 'name': 'লেয়ার ১', 'kind': 'layer', 'bought': 500, 'price_p': 6000}, Calc.addDays(t, -210));
+  for (var back = 60; back >= 1; back--) {
+    before(s, 'batch.daily', {
+      'batch_id': layers, 'dead': back % 20 == 0 ? 1 : 0, 'culled': 0, //
+      'feed': [
+        {'item_id': feed, 'g': 55000},
+      ],
+    }, Calc.addDays(t, -back));
+    before(s, 'eggs.collect', {'batch_id': layers, 'good': 250 + (60 - back) * 3, 'cracked': back % 5}, Calc.addDays(t, -back));
+    if (back > 3) before(s, 'eggs.out', {'batch_id': layers, 'grade': 'good', 'pieces': 250 + (60 - back) * 3, 'way': 'sold', 'price_p': 1050000}, Calc.addDays(t, -back));
+  }
+  // The server counts the weeks.
+  (s.state['batches'] as List).cast<Json>().last['lay_weeks'] = [
+    for (final (i, x) in const [512, 640, 731, 790, 822, 841, 852, 860].indexed) {'week': 21 + i, 'eggs': x * 350, 'hen_days': 350000},
+  ];
+  before(s, 'hatch.save', {'id': hatch, 'species': 'duck', 'eggs': 120, 'days': 28, 'check_day': 7}, Calc.addDays(t, -8));
+  before(s, 'plan.save', {'id': hatch.replaceAll('8', 'b'), 'kind': 'broiler', 'birds': 1000, 'title': 'ঈদুল ফিতর', 'place_on': '2027-02-04', 'sell_on': '2027-03-10', 'unit_id': shed});
+  return s;
+}
+
 Future<void> settle(WidgetTester tester) async {
   for (var i = 0; i < 12; i++) {
     await tester.pump(const Duration(milliseconds: 60));
@@ -268,7 +335,7 @@ Future<Here> openAppSignedOut(WidgetTester tester, FakePhone phone, FakeServer s
     openApp(tester, phone, server, signIn: false);
 
 Future<void> type(WidgetTester tester, String digits) async {
-  for (final d in digits.split('')) {
+  for (final d in digits.replaceAll('.', '#').split('').map((c) => c == '#' ? 'point' : c)) {
     await tester.tap(find.byKey(ValueKey('key-$d')));
     await tester.pump();
   }

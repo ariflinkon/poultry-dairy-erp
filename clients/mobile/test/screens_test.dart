@@ -2,11 +2,16 @@
 // Make them again after a change you have looked at: flutter test --update-goldens test/screens_test.dart
 import 'dart:io';
 
+import 'package:farm_app/src/chicks.dart';
 import 'package:farm_app/src/farm_tab.dart';
 import 'package:farm_app/src/hear.dart';
+import 'package:farm_app/src/here.dart';
+import 'package:farm_app/src/laying.dart';
 import 'package:farm_app/src/more_tab.dart';
 import 'package:farm_app/src/parts.dart';
 import 'package:farm_app/src/people.dart';
+import 'package:farm_app/src/plans.dart';
+import 'package:farm_app/src/sale.dart';
 import 'package:farm_app/src/work.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,7 +19,17 @@ import 'package:material_ui/material_ui.dart';
 
 import 'fake.dart';
 
-const _night = {'today', 'farm', 'money', 'batch', 'animal'}, _barn = {'today', 'day', 'milk', 'place'};
+const _night = {'today', 'farm', 'money', 'batch', 'animal', 'keep', 'card', 'eggs', 'brood'}, _birds = {
+  'flock', 'sell', 'keep', 'card', 'past', 'compare', 'close', 'brood', 'signs', 'deaths', 'collect', 'eggs', 'eggs-out', 'light', 'plan', 'hatches', 'hatch', //
+}, _barn = {'today', 'day', 'weigh', 'milk', 'place'};
+
+/// The page takes the batch itself.
+class _Weigh extends StatelessWidget {
+  const _Weigh();
+
+  @override
+  Widget build(BuildContext context) => WeighPage(Here.of(context).find('batches', batchId)!);
+}
 
 void main() {
   setUpAll(() async {
@@ -46,6 +61,24 @@ void main() {
     'purse': () => const PursePage(),
     'units': () => const UnitsPage(),
     'arrange': () => const ArrangePage(),
+    'weigh': () => const _Weigh(),
+    'flock': () => const BatchScreen(batchId),
+    'sell': () => const SellPage(batchId),
+    'keep': () => const KeepPage(batchId),
+    'card': () => CardPage(oldId(2)),
+    'past': () => const PastPage(),
+    'compare': () => const ComparePage(),
+    'close': () => const ClosePage(batchId),
+    'brood': () => const BroodPage(batchId),
+    'signs': () => const SignsPage(batchId, '2027-01-29'),
+    'deaths': () => const DeathsPage(batch: batchId),
+    'collect': () => const CollectPage(layers),
+    'eggs': () => const LayingPage(layers),
+    'eggs-out': () => const EggOutPage(layers),
+    'light': () => const LightPage(layers),
+    'plan': () => const PlanPage(),
+    'hatches': () => const HatchesPage(),
+    'hatch': () => const HatchView(hatch),
   };
   for (final MapEntry(key: name, value: page) in pages.entries) {
     for (final MapEntry(key: tail, value: size) in sizes.entries) {
@@ -56,7 +89,7 @@ void main() {
         if (tail == '-tall' && _night.contains(name)) ('-en', {'theme': 'light', 'locale': 'en'}),
       ]) {
         testWidgets('$name$tail$mark', (tester) async {
-          await openApp(tester, FakePhone()..says = 'উত্তরের শেডে পাঁচটা মরেছে, খাদ্য চার বস্তা', busyFarm(), size: size, choices: choices);
+          await openApp(tester, FakePhone()..says = 'উত্তরের শেডে পাঁচটা মরেছে, খাদ্য চার বস্তা', _birds.contains(name) ? birdFarm() : busyFarm(), size: size, choices: choices);
           if (page != null) {
             open(tester.element(find.byType(Scaffold).first), page());
           } else if (name != 'today') {

@@ -196,6 +196,20 @@ abstract final class Birds {
     _ => tr('জানা নেই', 'Not known'),
   };
 
+  static String signIcon(String s) => switch (s) {
+    'sudden' => 'ui/lightning',
+    'heat' => 'ui/sun',
+    'crushed' => 'farm/heap',
+    'weak' => 'farm/chick',
+    'legs' => 'farm/bird-leg',
+    'belly' => 'farm/belly',
+    'droppings' => 'ui/drop',
+    'breathing' => 'ui/wind',
+    'injury' => 'ui/first-aid-kit',
+    'predator' => 'farm/fox',
+    _ => 'ui/question',
+  };
+
   /// Deaths by what was seen, over the last [back] days: which sign, how many, and in which shed.
   /// What nobody wrote a sign for counts as not known.
   static Json deaths(Json view, {int back = 30, String? batchId}) {
@@ -231,6 +245,72 @@ abstract final class Birds {
       'sheds': sheds,
     };
   }
+
+  static const broods = ['even', 'huddled', 'far', 'side'];
+
+  /// Where the chicks lie on a round of 100 by 100 with the heat in the middle, for the picture.
+  static List<List<int>> broodDots(String sign) => switch (sign) {
+    'huddled' => const [
+      [50, 50],
+      [42, 46],
+      [57, 44],
+      [46, 57],
+      [57, 56],
+      [36, 53],
+      [50, 39],
+      [64, 51],
+      [51, 65],
+      [41, 63],
+      [61, 64],
+      [38, 40],
+      [63, 39], [32, 60], //
+    ],
+    'far' => const [
+      [50, 8],
+      [68, 12],
+      [83, 23],
+      [92, 39],
+      [93, 57],
+      [85, 75],
+      [70, 88],
+      [51, 93],
+      [32, 89],
+      [16, 77],
+      [7, 59],
+      [8, 40],
+      [17, 23], [32, 12], //
+    ],
+    'side' => const [
+      [84, 34],
+      [90, 45],
+      [92, 57],
+      [86, 68],
+      [77, 77],
+      [80, 45],
+      [82, 56],
+      [76, 66],
+      [72, 36],
+      [71, 55],
+      [68, 80],
+      [66, 69],
+      [78, 26], [68, 46], //
+    ],
+    _ => const [
+      [50, 26],
+      [70, 20],
+      [30, 21],
+      [84, 40],
+      [16, 40],
+      [70, 46],
+      [31, 47],
+      [50, 70],
+      [68, 66],
+      [30, 68],
+      [84, 62],
+      [15, 62],
+      [62, 86], [38, 87], //
+    ],
+  };
 
   static String brood(String sign) => switch (sign) {
     'huddled' => tr('গাদাগাদি করে আছে', 'Huddled together'),

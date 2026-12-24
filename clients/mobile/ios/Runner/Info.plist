@@ -83,6 +83,8 @@
 	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>To take the weight of a bird from a Bluetooth scale.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>To photograph a sick bird, a cow or a bill, and to scan the code that links this phone.</string>
 	<key>NSMicrophoneUsageDescription</key>

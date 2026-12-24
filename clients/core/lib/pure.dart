@@ -12,5 +12,6 @@ export 'src/how.dart';
 export 'src/kinds.dart';
 export 'src/plan.dart';
 export 'src/said.dart';
+export 'src/scale.dart';
 export 'src/text.dart';
 export 'src/today.dart';

@@ -9,7 +9,7 @@ import 'look.dart';
 import 'parts.dart';
 
 /// A photo or a few spoken words, joined to a shed, an animal or a day (F015).
-void addNote(BuildContext context, Map<String, String> about) => showModalBottomSheet<void>(
+Future<void> addNote(BuildContext context, Map<String, String> about) => showModalBottomSheet<void>(
   context: context,
   isScrollControlled: true,
   backgroundColor: Look.of(context).sheet,

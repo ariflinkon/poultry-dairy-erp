@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:farm_core/farm_core.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +10,8 @@ import 'look.dart';
 import 'notes.dart';
 import 'pages/daily_page.dart';
 import 'parts.dart';
+import 'pay.dart';
+import 'scale.dart';
 import 'signs/keypad.dart';
 
 String _saved(Here here) => here.last == SyncResult.done && !here.sending
@@ -686,6 +690,61 @@ class WeighPage extends StatefulWidget {
 class _WeighPageState extends State<WeighPage> {
   final _weights = <int>[];
   int? _value;
+  StreamSubscription<int>? _scale;
+  bool _live = false;
+  ScaleTrouble? _trouble;
+
+  /// The number of the scale stands there like a typed one; the person decides when the bird sits still.
+  void _listen() {
+    unawaited(_scale?.cancel());
+    setState(() {
+      _live = false;
+      _trouble = null;
+      _scale = Here.read(context).phone.scale().listen(
+        (g) => setState(() {
+          _live = true;
+          _value = g;
+        }),
+        onError: (Object why) => setState(() {
+          _scale = null;
+          _live = false;
+          _trouble = why is ScaleTrouble ? why : ScaleTrouble.lost;
+        }),
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    unawaited(_scale?.cancel());
+    super.dispose();
+  }
+
+  Widget _scaleLine() => Line(
+    icon: 'ui/bluetooth',
+    title: _live
+        ? tr('দাঁড়িপাল্লা যুক্ত আছে', 'The scale is connected')
+        : _scale != null
+        ? tr('দাঁড়িপাল্লা খোঁজা হচ্ছে', 'Looking for the scale')
+        : tr('Bluetooth দাঁড়িপাল্লা', 'Bluetooth scale'),
+    under: switch (_trouble) {
+      ScaleTrouble.off => tr('ফোনের Bluetooth চালু করে আবার চাপ দিন', 'Turn on Bluetooth and tap again'),
+      ScaleTrouble.notAllowed => tr(
+        'অনুমতি নেই। ফোনের সেটিংসে এই অ্যাপকে Bluetooth দিন।',
+        'Not allowed. Give this app Bluetooth in the settings of the phone.',
+      ),
+      ScaleTrouble.notFound => tr(
+        'পাওয়া যায়নি। দাঁড়িপাল্লা চালু করে কাছে রাখুন, অথবা হাতে লিখুন।',
+        'Not found. Turn the scale on and keep it near, or type the weights.',
+      ),
+      ScaleTrouble.lost => tr('সংযোগ কেটে গেছে। আবার চাপ দিন।', 'The connection broke. Tap to try again.'),
+      null when _live => tr('মুরগি স্থির হলে "পরের মুরগি" চাপুন', 'When the bird sits still, press "Next bird"'),
+      null when _scale != null => tr('চালু রেখে কাছে আনুন', 'Keep it on and near'),
+      null => tr('থাকলে যুক্ত করুন, না থাকলে হাতে লিখুন', 'Connect one, or type the weights'),
+    },
+    onTap: _scale == null ? _listen : null,
+    last: true,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -728,9 +787,14 @@ class _WeighPageState extends State<WeighPage> {
                           style: Words.strong.copyWith(color: on),
                         ),
                       ),
-                      Text(
-                        Say.number(_value ?? 0),
-                        style: Words.main.copyWith(color: on.withValues(alpha: _value == null ? .38 : 1)),
+                      ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .4),
+                        child: FittedBox(
+                          child: Text(
+                            Say.number(_value ?? 0),
+                            style: Words.main.copyWith(color: on.withValues(alpha: _value == null ? .38 : 1)),
+                          ),
+                        ),
                       ),
                       Padding(
                         padding: const EdgeInsets.only(left: 8, bottom: 8),
@@ -746,8 +810,9 @@ class _WeighPageState extends State<WeighPage> {
             child: Material(
               color: look.sheet,
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                 children: [
+                  _scaleLine(),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -802,9 +867,15 @@ class _WeighPageState extends State<WeighPage> {
 
 /// Chicks in, or a batch that is already running with what happened before (F002, F019).
 class PlacePage extends StatefulWidget {
-  const PlacePage({super.key, this.unit});
+  const PlacePage({super.key, this.unit, this.plan, this.chicks});
 
   final String? unit;
+
+  /// The plan this batch came out of; it is done with the batch.
+  final Json? plan;
+
+  /// How many hatched in the own hatchery.
+  final int? chicks;
 
   @override
   State<PlacePage> createState() => _PlacePageState();
@@ -814,10 +885,13 @@ class _PlacePageState extends State<PlacePage> {
   final _name = TextEditingController();
   final _shed = TextEditingController();
   late String? _unit = widget.unit;
-  String? _kind, _breed;
+  late String? _kind = widget.plan?['kind'] as String?;
+  String? _breed;
   late String _day = Here.read(context).today;
-  bool _running = false;
-  final _n = <String, int?>{};
+  bool _running = false, _bill = false;
+  late final _n = <String, int?>{'bought': widget.chicks ?? widget.plan?['birds'] as int?};
+  final _pay = Pay();
+  int get _price => _get('bought') * _get('price_p');
 
   int _get(String k) => _n[k] ?? 0;
 
@@ -852,7 +926,7 @@ class _PlacePageState extends State<PlacePage> {
       if (_get('free') > 0) 'free': _get('free'),
       if (_get('way') > 0) 'dead_on_way': _get('way'),
       if (_get('chick_g') > 0) 'chick_g': _get('chick_g'),
-      if (_get('price_p') > 0) 'price_p': _get('price_p'),
+      if (_get('price_p') > 0) ...{'price_p': _get('price_p'), ..._pay.data(_price)} else 'party_id': ?_pay.party,
       if (_running)
         'so_far': {
           'dead': _get('dead'),
@@ -876,6 +950,11 @@ class _PlacePageState extends State<PlacePage> {
         yes: tr('বুঝেছি', 'I understand'),
         alarm: true,
       );
+      if (!mounted) return;
+    }
+    if (widget.plan != null) here.write('plan.end', {'id': widget.plan!['id'], 'state': 'done'});
+    if (_bill) {
+      await addNote(context, {'batch_id': id, 'work_date': _day});
       if (!mounted) return;
     }
     finish(context);
@@ -913,7 +992,10 @@ class _PlacePageState extends State<PlacePage> {
       icon: 'farm/chick',
       foot: Go(
         tr('সেভ করুন', 'Save'),
-        _get('bought') > 0 && left >= 0 && (_unit != null || _shed.text.trim().isNotEmpty)
+        _get('bought') > 0 &&
+                left >= 0 &&
+                (_price == 0 || _pay.ok(_price)) &&
+                (_unit != null || _shed.text.trim().isNotEmpty)
             ? () => _save(here, kind)
             : null,
       ),
@@ -962,6 +1044,17 @@ class _PlacePageState extends State<PlacePage> {
         number('free', 'ui/plus', tr('ফ্রি বাচ্চা', 'Free chicks'), whole),
         number('way', 'ui/truck', tr('পথে মরেছে', 'Died on the way'), whole),
         if (here.can('buy')) number('price_p', 'ui/coins', tr('একটির দাম', 'Price of one'), taka, places: 2),
+        if (_price > 0)
+          PayPart(_pay, amount: _price, kind: 'hatchery', onChanged: () => setState(() {}))
+        else
+          PartyRow(kind: 'hatchery', chosen: _pay.party, onChanged: (p) => setState(() => _pay.party = p)),
+        Line(
+          icon: _bill ? 'ui/check-circle' : 'ui/camera',
+          title: tr('চালানের ছবি রাখব', 'Keep a photo of the bill'),
+          under: _bill ? tr('সেভ করার পর ছবি তুলবেন', 'You take it after saving') : null,
+          value: _bill ? tr('হ্যাঁ', 'Yes') : tr('না', 'No'),
+          onTap: () => setState(() => _bill = !_bill),
+        ),
         number('chick_g', 'farm/weigh', tr('একটির গড় ওজন', 'Average weight of one'), tr('গ্রাম', 'g')),
         if (breeds.isNotEmpty)
           PickRow<String>(

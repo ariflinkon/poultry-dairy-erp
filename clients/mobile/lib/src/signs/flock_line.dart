@@ -9,10 +9,17 @@ import '../look.dart';
 /// The line of the flock: one line, my birds, with the standard of the breed behind it when an approved one exists.
 /// Pull a finger over it to see any day.
 class FlockLine extends StatefulWidget {
-  const FlockLine({super.key, required this.days, this.standard = const [], this.height = 250, this.lastDay});
+  const FlockLine({
+    super.key,
+    required this.days,
+    this.standard = const [],
+    this.earlier = const [],
+    this.height = 250,
+    this.lastDay,
+  });
 
   final List<FlockDay> days;
-  final List<({int day, int grams})> standard;
+  final List<({int day, int grams})> standard, earlier;
   final double height;
 
   /// Up to where the field reaches, so that there is room for the days to come.
@@ -66,7 +73,15 @@ class _FlockLineState extends State<FlockLine> {
               child: SizedBox(
                 height: widget.height,
                 child: CustomPaint(
-                  painter: _LinePainter(widget.days, widget.standard, d, _end, look, MediaQuery.textScalerOf(context)),
+                  painter: _LinePainter(
+                    widget.days,
+                    widget.standard,
+                    widget.earlier,
+                    d,
+                    _end,
+                    look,
+                    MediaQuery.textScalerOf(context),
+                  ),
                 ),
               ),
             ),
@@ -94,12 +109,12 @@ class _FlockLineState extends State<FlockLine> {
 }
 
 class _LinePainter extends CustomPainter {
-  _LinePainter(this.days, this.standard, this.at, this.end, this.look, this.scale);
+  _LinePainter(this.days, this.standard, this.earlier, this.at, this.end, this.look, this.scale);
 
   static const left = 20.0, right = 20.0, _top = 34.0, _bottom = 30.0;
 
   final List<FlockDay> days;
-  final List<({int day, int grams})> standard;
+  final List<({int day, int grams})> standard, earlier;
   final FlockDay at;
   final int end;
   final Look look;
@@ -107,7 +122,9 @@ class _LinePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final most = [...days.map((d) => d.grams), ...standard.map((s) => s.grams)].reduce(max) * 1.08;
+    final most =
+        [...days.map((d) => d.grams), ...standard.map((s) => s.grams), ...earlier.map((s) => s.grams)].reduce(max) *
+        1.08;
     final floor = size.height - _bottom;
     Offset spot(int day, num grams) =>
         Offset(left + day / end * (size.width - left - right), floor - grams / most * (floor - _top));
@@ -167,6 +184,24 @@ class _LinePainter extends CustomPainter {
           ..strokeWidth = 20
           ..strokeCap = StrokeCap.round,
       );
+    }
+    // The batch before this one: thin and broken, so that it is not taken for today's birds.
+    final past = [
+      for (final e in earlier)
+        if (e.day <= end) spot(e.day, e.grams),
+    ];
+    if (past.length > 1) {
+      for (final m in path(past).computeMetrics()) {
+        for (var at = 0.0; at < m.length; at += 11) {
+          canvas.drawPath(
+            m.extractPath(at, min(at + 6, m.length)),
+            Paint()
+              ..color = ink.withValues(alpha: .7)
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 2,
+          );
+        }
+      }
     }
     final mine = days.map((d) => spot(d.day, d.grams)).toList();
     final line = path(mine);
@@ -230,4 +265,43 @@ class _LinePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_LinePainter old) => old.at != at || old.days != days || old.look != look;
+}
+
+/// What a line of the picture is: the broad band, or the broken line.
+class LineKey extends StatelessWidget {
+  const LineKey(this.words, {super.key, required this.band});
+
+  final String words;
+  final bool band;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = Look.of(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (band)
+          Container(
+            width: 26,
+            height: 10,
+            decoration: BoxDecoration(
+              color: look.fieldTint.withValues(alpha: .5),
+              borderRadius: BorderRadius.circular(5),
+            ),
+          )
+        else
+          for (var i = 0; i < 3; i++)
+            Container(
+              width: 6,
+              height: 2,
+              margin: const EdgeInsets.only(right: 4),
+              color: look.onField.withValues(alpha: .7),
+            ),
+        const SizedBox(width: 8),
+        Flexible(
+          child: Text(words, style: Words.small.copyWith(color: look.onField)),
+        ),
+      ],
+    );
+  }
 }

@@ -4,10 +4,14 @@ import 'package:farm_core/farm_core.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'chicks.dart';
+import 'farm_tab.dart';
 import 'here.dart';
-import 'more_tab.dart';
+import 'laying.dart';
 import 'look.dart';
+import 'more_tab.dart';
 import 'parts.dart';
+import 'plans.dart';
 import 'waiting.dart';
 import 'work.dart';
 
@@ -192,7 +196,9 @@ class _TaskLine extends StatelessWidget {
   final bool last;
 
   /// These are done by writing, so that nobody can say "done" for a number that nobody wrote.
-  bool get _written => const {'daily', 'missing', 'weigh', 'milk'}.contains(task['kind']);
+  bool get _written => const {'daily', 'missing', 'weigh', 'milk', 'place', 'candle', 'hatch'}.contains(task['kind']);
+
+  String get _id => (task['task'] as String).split(':').last;
 
   void _go(BuildContext context) {
     final here = Here.read(context), batch = here.find('batches', task['about']);
@@ -207,10 +213,25 @@ class _TaskLine extends StatelessWidget {
         writeMilk(context, session: (task['task'] as String).split(':').last);
       case 'feed_low' when here.can('buy'):
         open(context, BuyFeedPage(item: task['about'] as String?));
+      case 'place' when here.can('batch.open'):
+        final plan = here.find('plans', _id);
+        open(context, PlacePage(unit: plan?['unit_id'] as String?, plan: plan));
+      case 'candle' || 'hatch' when here.can('daily'):
+        open(context, HatchCount(_id, out: task['kind'] == 'hatch'));
       default:
         _ask(context);
     }
   }
+
+  /// Where more about it stands.
+  Widget? _page(Here here) => switch (task['kind']) {
+    'widen' => BroodPage(task['about'] as String),
+    'light' => LayingPage(task['about'] as String),
+    'rest' => UnitView(task['about'] as String),
+    'book' || 'place' => const PlansPage(),
+    'candle' || 'hatch' => HatchView(_id),
+    _ => null,
+  };
 
   void _mark(BuildContext context, {required bool done}) {
     final here = Here.read(context), next = Calc.addDays(here.today, 1);
@@ -225,7 +246,7 @@ class _TaskLine extends StatelessWidget {
   }
 
   void _ask(BuildContext context) {
-    final words = TaskWords.of(Here.read(context).farm, task);
+    final here = Here.read(context), words = TaskWords.of(here.farm, task), page = _page(here);
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -239,11 +260,20 @@ class _TaskLine extends StatelessWidget {
             children: [
               Text(words.title, style: Words.title.copyWith(color: Look.of(sheet).ink)),
               const SizedBox(height: 16),
-              Go(tr('হয়েছে', 'Done'), () {
-                Navigator.pop(sheet);
-                _mark(context, done: true);
-              }, icon: 'ui/check'),
-              const SizedBox(height: 8),
+              if (!_written) ...[
+                Go(tr('হয়েছে', 'Done'), () {
+                  Navigator.pop(sheet);
+                  _mark(context, done: true);
+                }, icon: 'ui/check'),
+                const SizedBox(height: 8),
+              ],
+              if (page != null) ...[
+                Quiet(tr('খুলে দেখুন', 'Open it'), () {
+                  Navigator.pop(sheet);
+                  open(context, page);
+                }, icon: words.icon),
+                const SizedBox(height: 8),
+              ],
               Quiet(tr('কাল মনে করাও', 'Remind me tomorrow'), () {
                 Navigator.pop(sheet);
                 _mark(context, done: false);

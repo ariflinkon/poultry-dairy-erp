@@ -4,13 +4,17 @@ import 'package:farm_core/farm_core.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'chicks.dart';
 import 'form.dart';
 import 'here.dart';
+import 'laying.dart';
 import 'look.dart';
 import 'notes.dart';
 import 'pages/batch_page.dart';
 import 'pages/farm_page.dart';
 import 'parts.dart';
+import 'plans.dart';
+import 'sale.dart';
 import 'signs/farm_map.dart';
 import 'today_tab.dart';
 import 'work.dart';
@@ -130,6 +134,33 @@ class FarmTab extends StatelessWidget {
             ].where((x) => x.isNotEmpty).join(', '),
             value: birds((b['figures'] as Json)['left'] as int),
             onTap: () => open(context, BatchScreen(b['id'] as String)),
+          ),
+        if (here.birds && here.farm['plans'] is List)
+          Line(
+            icon: 'ui/calendar-check',
+            title: tr('ব্যাচ পরিকল্পনা', 'Batch plans'),
+            under: here.list('plans').isEmpty
+                ? tr('ঈদ বা রমজান ধরে কবে বাচ্চা তুলবেন', 'When to put chicks in for Eid or Ramadan')
+                : tr(
+                    'পরেরটি ${Say.date(here.list('plans').first['place_on'] as String)}',
+                    'The next on ${Say.date(here.list('plans').first['place_on'] as String)}',
+                  ),
+            onTap: () => open(context, const PlansPage()),
+          ),
+        if (here.list('past').isNotEmpty)
+          Line(
+            icon: 'ui/chart-line-up',
+            title: tr('আগের ব্যাচ', 'Earlier batches'),
+            under: tr('রিপোর্ট কার্ড ও তুলনা', 'Report cards and comparing'),
+            value: Say.number(here.list('past').length),
+            onTap: () => open(context, const PastPage()),
+          ),
+        if (here.birds && here.farm['hatches'] is List)
+          Line(
+            icon: 'farm/hatch',
+            title: tr('হ্যাচারি', 'Hatchery'),
+            under: tr('ডিম বসানো থেকে বাচ্চা ফোটা', 'From setting eggs to the chicks'),
+            onTap: () => open(context, const HatchesPage()),
           ),
         if (animals.isNotEmpty)
           Line(
@@ -334,7 +365,11 @@ class UnitView extends StatelessWidget {
     final state = unit['state'] as String, since = unit['state_since'] as String?;
     final next = switch (state) {
       'empty' || 'ready' => (go: 'cleaning', words: tr('পরিষ্কার শুরু হয়েছে', 'Cleaning has begun')),
-      'cleaning' => (go: 'resting', words: tr('পরিষ্কার শেষ, খালি রাখা শুরু', 'Clean, and now it rests empty')),
+      'cleaning' => (go: 'disinfecting', words: tr('ধোয়া শেষ, জীবাণুনাশ শুরু', 'Washed, and now it is disinfected')),
+      'disinfecting' => (
+        go: 'resting',
+        words: tr('জীবাণুনাশ শেষ, খালি রাখা শুরু', 'Disinfected, and now it rests empty'),
+      ),
       'resting' => (go: 'ready', words: tr('বিরতি শেষ, শেড তৈরি', 'Rested, the shed is ready')),
       _ => null,
     };
@@ -345,6 +380,8 @@ class UnitView extends StatelessWidget {
           : [
               StateWords.shed(state),
               if (since != null && state != 'empty') tr('${Say.date(since)} থেকে', 'since ${Say.date(since)}'),
+              if (unit['rest_until'] case final String until)
+                tr('${Say.date(until)} পর্যন্ত', 'until ${Say.date(until)}'),
             ].join(', '),
       icon: barn ? 'farm/barn' : 'farm/shed',
       dairy: barn,
@@ -365,7 +402,27 @@ class UnitView extends StatelessWidget {
           Line(
             icon: 'ui/check-circle',
             title: next.words,
-            onTap: () => here.write('unit.state', {'id': id, 'state': next.go}),
+            onTap: () async {
+              int? days;
+              if (next.go == 'resting') {
+                final v = await askNumber(
+                  context,
+                  title: tr('কত দিন খালি রাখবেন?', 'How many days does it rest?'),
+                  under: tr(
+                    'শেষ হলে আজকের কাজে জানাবে। ডাক্তার যত দিন বলেন তত দিন লিখুন।',
+                    'It tells you when they are over. Write as many days as your vet says.',
+                  ),
+                  unit: tr('দিন', 'days'),
+                );
+                if (v == null) return;
+                days = v.value;
+              }
+              here.write('unit.state', {
+                'id': id,
+                'state': next.go,
+                if (days != null && days > 0 && days <= 120) 'rest_days': days,
+              });
+            },
           ),
         for (final a in animals) AnimalLine(a),
         if (barn && animals.isEmpty)
@@ -411,6 +468,10 @@ class BatchScreen extends StatelessWidget {
         Calc.withdrawal(lastDose: h['last_dose_on'] as String, days: h['meat_days'] as int?).heldThrough,
     ];
     final last = holds.isEmpty || until.contains(null) ? null : (until.cast<String>()..sort()).last;
+    final left = f['left'] as int, age = f['age_days'] as int, kind = batch['kind'] as String;
+    final earlier = Birds.before(here.farm, batch);
+    final laying = const {'layer', 'duck', 'quail'}.contains(kind) || Eggs.lays(batch);
+    final close = here.can('batch.close') || here.can('ask.batch.close');
     return BatchPage(
       batch: BatchView(
         name: batch['name'] as String,
@@ -426,6 +487,11 @@ class BatchScreen extends StatelessWidget {
             if (d['weight_g'] != null && (d['day'] as int) <= (f['age_days'] as int) + 3)
               (day: d['day'] as int, grams: d['weight_g'] as int),
         ],
+        earlier: [
+          for (final w in ((earlier?['figures'] as Map?)?['weights'] as List? ?? const []).cast<List>())
+            (day: w[0] as int, grams: w[1] as int),
+        ],
+        earlierName: earlier?['name'] as String?,
         feedToday: (today?['feed_g'] as int? ?? 0) == 0 ? null : here.units.feed(today!['feed_g'] as int),
         waterToday: today?['water_ml'] == null ? null : Units.litre(today!['water_ml'] as int),
         held: holds.isNotEmpty,
@@ -435,7 +501,15 @@ class BatchScreen extends StatelessWidget {
       onWrite: here.can('daily') ? () => writeDay(context, batch) : null,
       onWeigh: here.can('weigh') ? () => open(context, WeighPage(batch)) : null,
       onCosts: f['costs_p'] is Map ? () => open(context, CostsPage(id)) : null,
+      onSell: left > 0 && here.can('sell') ? () => open(context, SellPage(id)) : null,
       above: [
+        if (left == 0 && close)
+          Line(
+            icon: 'ui/check-circle',
+            title: tr('ব্যাচ বন্ধ করুন', 'Close the batch'),
+            under: tr('শেড খালি। রিপোর্ট কার্ড দেখে শেষ করুন।', 'The shed is empty. Look at the card and finish.'),
+            onTap: () => open(context, ClosePage(id)),
+          ),
         if (batch['crowded'] == true)
           Line(
             icon: 'ui/warning',
@@ -444,6 +518,16 @@ class BatchScreen extends StatelessWidget {
             onTap: here.can('farm.manage')
                 ? () => open(context, UnitPage(unit: here.find('units', batch['unit_id'])))
                 : null,
+          ),
+        if (here.can('daily') && (today?['dead'] as int? ?? 0) > 0 && today?['signs'] == null)
+          Line(
+            icon: 'farm/heap',
+            title: tr(
+              'আজ মরেছে ${birds(today!['dead'] as int)}, কী দেখেছেন?',
+              '${birds(today['dead'] as int)} died today. What did you see?',
+            ),
+            under: tr('লক্ষণ বেছে রাখলে ধরনটি ধরা পড়ে', 'Signs show the pattern later'),
+            onTap: () => open(context, SignsPage(id, here.today)),
           ),
         if (missing.isNotEmpty)
           Line(
@@ -454,6 +538,36 @@ class BatchScreen extends StatelessWidget {
           ),
       ],
       rest: [
+        if (left > 0 && !laying && f['no_loss_price_p'] != null)
+          Line(
+            icon: 'ui/scales',
+            title: tr('আজ বেচব, না রাখব', 'Sell today, or keep them'),
+            under: tr('আগামী ৭ দিনের লাভ-ক্ষতি', 'What the next 7 days bring'),
+            onTap: () => open(context, KeepPage(id)),
+          ),
+        if (laying)
+          Line(
+            icon: 'farm/egg',
+            title: tr('ডিম', 'Eggs'),
+            under: tr('তোলা, মজুদ, হার, আলো', 'Collecting, store, rate, light'),
+            value: (today?['eggs'] as int? ?? 0) == 0 ? null : here.units.egg(today!['eggs'] as int),
+            onTap: () => open(context, LayingPage(id)),
+          ),
+        if (age <= BroodPage.days && here.can('daily'))
+          Line(
+            icon: 'farm/brooder',
+            title: tr('ব্রুডিং', 'Brooding'),
+            under: tr('বাচ্চারা কেমন আছে, তাপমাত্রা', 'How the chicks lie, and the warmth'),
+            onTap: () => open(context, BroodPage(id)),
+          ),
+        if ((f['dead'] as int? ?? 0) > 0)
+          Line(
+            icon: 'farm/heap',
+            title: tr('কেন মরছে', 'Why they die'),
+            under: tr('দিন ও লক্ষণ ধরে', 'By day and by sign'),
+            onTap: () => open(context, DeathsPage(batch: id)),
+          ),
+        FigureLines(batch),
         DayTable(batch),
         Notes(field: 'batch_id', id: id),
         const SizedBox(height: 12),

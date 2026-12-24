@@ -20,6 +20,7 @@ import 'package:timezone/timezone.dart' as tz;
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import 'background.dart';
+import 'scale.dart';
 
 /// The person closed the browser without signing in.
 class Stopped implements Exception {}
@@ -50,6 +51,9 @@ abstract class Phone {
     required void Function() ended,
   });
   Future<void> hush();
+
+  /// The weights of a Bluetooth scale nearby, in grams, as long as somebody listens. Ends with a [ScaleTrouble].
+  Stream<int> scale();
 
   /// Reads the words aloud with the voice of the phone.
   Future<void> speak(String text, {required bool bangla});
@@ -193,6 +197,9 @@ class RealPhone implements Phone {
 
   @override
   Future<void> hush() => _ears.stop();
+
+  @override
+  Stream<int> scale() => bluetoothScale();
 
   final _voice = FlutterTts();
 
