@@ -1,0 +1,34 @@
+{
+  "node_modules/@fontsource-variable/anek-bangla/files/anek-bangla-bengali-wght-normal.woff2": {
+    "file": "assets/anek-bangla-bengali-wght-normal-fF1wxCIt.woff2",
+    "src": "node_modules/@fontsource-variable/anek-bangla/files/anek-bangla-bengali-wght-normal.woff2"
+  },
+  "node_modules/@fontsource-variable/anek-bangla/files/anek-bangla-latin-ext-wght-normal.woff2": {
+    "file": "assets/anek-bangla-latin-ext-wght-normal-dgFCsCY0.woff2",
+    "src": "node_modules/@fontsource-variable/anek-bangla/files/anek-bangla-latin-ext-wght-normal.woff2"
+  },
+  "node_modules/@fontsource-variable/anek-bangla/files/anek-bangla-latin-wght-normal.woff2": {
+    "file": "assets/anek-bangla-latin-wght-normal-SsiSBGyZ.woff2",
+    "src": "node_modules/@fontsource-variable/anek-bangla/files/anek-bangla-latin-wght-normal.woff2"
+  },
+  "resources/css/app.css": {
+    "file": "assets/app-CKXtw3xF.css",
+    "name": "app",
+    "names": [
+      "app.css"
+    ],
+    "src": "resources/css/app.css",
+    "isEntry": true,
+    "assets": [
+      "assets/anek-bangla-bengali-wght-normal-fF1wxCIt.woff2",
+      "assets/anek-bangla-latin-ext-wght-normal-dgFCsCY0.woff2",
+      "assets/anek-bangla-latin-wght-normal-SsiSBGyZ.woff2"
+    ]
+  },
+  "resources/js/app.tsx": {
+    "file": "assets/app-BpNdFxho.js",
+    "name": "app",
+    "src": "resources/js/app.tsx",
+    "isEntry": true
+  }
+}

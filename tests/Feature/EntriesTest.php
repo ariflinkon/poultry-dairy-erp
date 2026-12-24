@@ -50,6 +50,21 @@ class EntriesTest extends FarmTestCase
         $this->assertCount(1, array_filter($this->state($me)['waiting'], fn ($w) => $w['id'] === $late['id']));
     }
 
+    /** Between two weighings the birds eat and grow, but nobody knows yet how much. The ratio stays that of the last weighing. */
+    public function test_feed_after_the_last_weighing_does_not_worsen_the_ratio(): void
+    {
+        $me = $this->signIn($this->farm());
+        $feed = $this->feed($me, 5_000_000, 39_000_000);
+        $batch = $this->batch($me, 1000, ['price_p' => 5000]);
+        $this->done($me, 'batch.daily', ['batch_id' => $batch, 'dead' => 45, 'feed' => [['item_id' => $feed, 'g' => 2_750_000]]], '2027-01-29');
+        $this->done($me, 'batch.weigh', ['batch_id' => $batch, 'avg_g' => 1900], '2027-01-29');
+        $then = $this->figures($me, $batch);
+        $this->done($me, 'batch.daily', ['batch_id' => $batch, 'dead' => 5, 'feed' => [['item_id' => $feed, 'g' => 150_000]]]);
+        $now = $this->figures($me, $batch);
+        $this->assertSame([152, $then['epef']], [$then['fcr_x100'], $now['epef']]);
+        $this->assertSame([152, 2_900_000, 950, '2027-01-29'], [$now['fcr_x100'], $now['feed_g'], $now['left'], $now['basis_on']]);
+    }
+
     public function test_t12_three_lifts_end_like_one(): void
     {
         $ends = [];

@@ -2,8 +2,12 @@
 
 use App\Http\Controllers\HubController;
 use App\Http\Controllers\SignInController;
+use App\Http\Controllers\WebAppController;
 use App\Http\Middleware\CheckOriginUnlessBearer;
 use App\Http\Middleware\FromHub;
+use App\Http\Middleware\PageHeaders;
+use App\Models\AccessToken;
+use Illuminate\Http\Request;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
@@ -19,3 +23,16 @@ Route::prefix('site')->middleware(FromHub::class)->withoutMiddleware([StartSessi
     Route::post('access-changed', [HubController::class, 'accessChanged']);
     Route::post('sign-out', [HubController::class, 'signOut']);
 });
+
+// On a developer's computer there is no geckox.net to sign in at: `php artisan dev:farm --client=web` prints a key for here.
+if (app()->environment('local')) {
+    Route::get('dev/enter', function (Request $request) {
+        abort_unless((bool) AccessToken::find((string) $request->query('key')), 404);
+        $request->session()->put('farm_token', $request->query('key'));
+
+        return redirect('/');
+    });
+}
+
+// Every other address is a page of the web app, which looks at the address itself.
+Route::get('/{page?}', WebAppController::class)->where('page', '^(?!api/|site/|build/|up$).*$')->middleware(PageHeaders::class);

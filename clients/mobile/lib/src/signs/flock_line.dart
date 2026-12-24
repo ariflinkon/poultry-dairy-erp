@@ -6,9 +6,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../look.dart';
 
-/// One day of a batch. [weighed] is false when the weight is drawn between two weighings.
-typedef FlockDay = ({int day, int grams, bool weighed, int? fcrX100, int? noLossP});
-
 /// The line of the flock: one line, my birds, with the standard of the breed behind it when an approved one exists.
 /// Pull a finger over it to see any day.
 class FlockLine extends StatefulWidget {

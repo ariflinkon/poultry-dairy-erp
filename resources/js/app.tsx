@@ -1,0 +1,157 @@
+import { StrictMode, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { Core, Say, tr } from './core';
+import { csrf, FarmProvider, Trouble, url, useFarm } from './farm';
+import { useWriting } from './forms';
+import { Button, cx, Empty, Loading, Opening, Pic, useOpen } from './parts';
+import { BookPage } from './pages/Book';
+import { AnimalPage, AnimalsPage, BatchPage, FarmPage, Gone, UnitPage } from './pages/FarmPages';
+import { HistoryPage, WaitingPage } from './pages/History';
+import { MoneyPage } from './pages/Money';
+import { PeoplePage } from './pages/People';
+import { FarmsPage, SettingsPage } from './pages/Settings';
+import { TodayPage } from './pages/Today';
+import { Link, usePath } from './route';
+
+type Place = { to: string; words: string; icon: string; count?: number; also?: RegExp };
+
+function usePlaces(): Place[][] {
+    const { s, can, cattle } = useFarm();
+    const waiting = (s.waiting ?? []).filter((w) => w.status === 'review').length;
+    const sees = can('see.production');
+    return [
+        [
+            { to: '/', words: tr('আজ', 'Today'), icon: 'ui/house-line' },
+            ...(sees ? [{ to: '/book', words: tr('খাতা', 'The book'), icon: 'ui/note-pencil' }, { to: '/farm', words: tr('খামার', 'The farm'), icon: 'farm/shed', also: /^\/(batch|unit)\// }] : []),
+            ...(sees && cattle ? [{ to: '/animals', words: tr('পশু', 'Animals'), icon: 'farm/cow', also: /^\/animal\// }] : []),
+            ...(can('expense') || can('buy') || can('see.money') ? [{ to: '/money', words: tr('টাকা', 'Money'), icon: 'ui/wallet' }] : []),
+        ],
+        [
+            ...(can('accept') && (s.waiting ?? []).length ? [{ to: '/waiting', words: tr('সিদ্ধান্ত দরকার', 'To decide'), icon: 'ui/question', count: waiting }] : []),
+            { to: '/history', words: tr('ইতিহাস', 'History'), icon: 'ui/clock-counter-clockwise' },
+            ...(can('people') ? [{ to: '/people', words: tr('কর্মী ও ফোন', 'People'), icon: 'ui/users-three' }] : []),
+            { to: '/farms', words: tr('সব খামার', 'All farms'), icon: 'ui/squares-four' },
+            { to: '/settings', words: tr('সেটিংস', 'Settings'), icon: 'ui/gear-six' },
+        ],
+    ];
+}
+
+function Page({ path }: { path: string }) {
+    const { can } = useFarm();
+    const [, first, id] = path.split('/');
+    const sees = can('see.production');
+    switch (first) {
+        case '': return <TodayPage />;
+        case 'book': return sees ? <BookPage /> : <Gone />;
+        case 'farm': return sees ? <FarmPage /> : <Gone />;
+        case 'batch': return <BatchPage key={id} id={id} />;
+        case 'unit': return <UnitPage key={id} id={id} />;
+        case 'animals': return sees ? <AnimalsPage /> : <Gone />;
+        case 'animal': return <AnimalPage key={id} id={id} />;
+        case 'money': return can('expense') || can('buy') || can('see.money') ? <MoneyPage /> : <Gone />;
+        case 'waiting': return can('accept') ? <WaitingPage /> : <Gone />;
+        case 'history': return <HistoryPage />;
+        case 'people': return can('people') ? <PeoplePage /> : <Gone />;
+        case 'farms': return <FarmsPage />;
+        case 'settings': return <SettingsPage />;
+        default: return <Gone />;
+    }
+}
+
+function WriteMenu({ narrow }: { narrow: boolean }) {
+    const open = useOpen();
+    const list = useWriting();
+    const menu = useRef<HTMLDivElement>(null);
+    if (!list.length) return null;
+    return (
+        <>
+            <button type="button" className="button main write" popoverTarget="write-menu" aria-label={tr('লিখুন', 'Write')}><Pic name="ui/plus" size={22} />{!narrow && tr('লিখুন', 'Write')}</button>
+            <div id="write-menu" className="menu" popover="auto" ref={menu}>
+                {list.map((x) => (
+                    <button type="button" key={x.key} onClick={() => { menu.current?.hidePopover(); open(x.form); }}><Pic name={x.icon} size={28} />{x.words}</button>
+                ))}
+            </div>
+        </>
+    );
+}
+
+function Shell() {
+    const { s, choices, choose, trouble, reload } = useFarm();
+    const path = usePath();
+    const [drawer, setDrawer] = useState<ReactNode>(null);
+    const narrow = choices.narrow;
+    const places = usePlaces();
+    const now = places.flat().find((p) => (p.to === '/' ? path === '/' : path === p.to || p.also?.test(path)));
+    const main = useRef<HTMLElement>(null);
+    useEffect(() => {
+        document.title = `${now?.words ?? tr('খামার', 'Farm')} · ${s.farm.name}`;
+    }, [now?.words, s.farm.name]);
+    const first = useRef(true);
+    useEffect(() => {
+        // After going to another page the keyboard and a screen reader begin at its top.
+        if (!first.current) main.current?.focus({ preventScroll: true });
+        first.current = false;
+        setDrawer(null);
+    }, [path]);
+    return (
+        <Opening value={setDrawer}>
+            <div className={cx('shell', narrow && 'narrow')}>
+                <nav className="side" aria-label={tr('প্রধান', 'Main')}>
+                    <Link to="/farm" className="roof" title={s.farm.name}><img src={url('icon.svg')} alt="" width="40" height="40" /><b>{s.farm.name}</b></Link>
+                    <WriteMenu narrow={narrow} />
+                    {places.map((group, i) => (
+                        <ul key={i}>
+                            {group.map((p) => (
+                                <li key={p.to}>
+                                    <Link to={p.to} aria-current={now === p ? 'page' : undefined} title={narrow ? p.words : undefined}><Pic name={p.icon} size={26} /><span>{p.words}</span>{!!p.count && <em>{Say.number(p.count)}</em>}</Link>
+                                </li>
+                            ))}
+                        </ul>
+                    ))}
+                    <form method="post" action={url('logout')} className="me">
+                        <input type="hidden" name="_token" value={csrf} />
+                        <span className="me-words"><b>{s.me.name}</b><small>{Core.role(s.me.role)}</small></span>
+                        <button type="submit" className="button bare only" aria-label={tr('বের হন', 'Sign out')} title={tr('বের হন', 'Sign out')}><Pic name="ui/sign-out" size={22} /></button>
+                    </form>
+                    <button type="button" className="side-handle" onClick={() => choose({ narrow: !narrow })} aria-expanded={!narrow} aria-label={narrow ? tr('পাশের তালিকা বড় করুন', 'Widen the side list') : tr('পাশের তালিকা ছোট করুন', 'Narrow the side list')}>
+                        <Pic name={narrow ? 'ui/caret-right' : 'ui/caret-left'} size={16} />
+                    </button>
+                </nav>
+                <main ref={main} tabIndex={-1}>
+                    {trouble && (
+                        <div className="trouble" role="alert">
+                            <Pic name={trouble.code === 'sign_in' ? 'ui/lock-key' : 'ui/cloud-slash'} size={24} />
+                            <p>{trouble.code === 'network' ? tr('নেট নেই। যা দেখছেন তা শেষবার আনা তথ্য; নেট এলে নিজে নতুন হবে।', 'No network. What you see is from the last time; it renews itself.') : trouble.message}</p>
+                            {trouble.code === 'sign_in' ? <a className="button quiet" href={url('login')} target="_blank" rel="noreferrer">{tr('আবার প্রবেশ করুন', 'Sign in again')}</a> : <Button onClick={() => void reload()}>{tr('আবার চেষ্টা', 'Try again')}</Button>}
+                        </div>
+                    )}
+                    <Page path={path} />
+                </main>
+            </div>
+            {drawer}
+        </Opening>
+    );
+}
+
+function Closed({ trouble, again }: { trouble: Trouble; again: () => void }) {
+    useEffect(() => {
+        if (trouble.code === 'sign_in') location.href = url('login');
+    }, [trouble]);
+    const net = trouble.code === 'network';
+    return (
+        <div className="alone">
+            <Empty icon={net ? 'ui/cloud-slash' : 'ui/lock-key'} title={net ? tr('খামার আনা গেল না', 'The farm could not be brought') : tr('এখন খোলা যাচ্ছে না', 'This does not open now')} words={trouble.message}>
+                <Button kind="main" icon="ui/arrows-clockwise" onClick={again}>{tr('আবার চেষ্টা করুন', 'Try again')}</Button>
+                {!net && <form method="post" action={url('logout')}><input type="hidden" name="_token" value={csrf} /><button className="button quiet" type="submit">{tr('বের হন', 'Sign out')}</button></form>}
+            </Empty>
+        </div>
+    );
+}
+
+createRoot(document.getElementById('farm')!).render(
+    <StrictMode>
+        <FarmProvider loading={<div className="shell"><div className="side" /><main><div className="page"><div className="band" /><div className="panel"><Loading /></div></div></main></div>} closed={(t, again) => <Closed trouble={t} again={again} />}>
+            <Shell />
+        </FarmProvider>
+    </StrictMode>,
+);

@@ -1,6 +1,6 @@
 # Farm (poultry and dairy management)
 
-Laravel 13 + MariaDB server, React web (from phase 2), Flutter phone app in `clients/`. Tool code `geckox-farm`, served at geckox.net/farm.
+Laravel 13 + MariaDB server, React web, Flutter phone app in `clients/`. Tool code `geckox-farm`, served at geckox.net/farm.
 
 Read first: `docs/SPEC.md` (the owner's full brief), `docs/PROGRESS.md` (state of every feature and what is next), `docs/DECISIONS.md`. What waits for somebody else is in `docs/OPEN-ITEMS.md`.
 
@@ -22,6 +22,8 @@ Read first: `docs/SPEC.md` (the owner's full brief), `docs/PROGRESS.md` (state o
 - `app/Calc` arithmetic, `app/Farm` isolation, ledger, store, holds, figures, `app/Ops` one method per type of entry, `app/Hub` geckox.net
 - `lang/{bn,en}/refused.php` why an entry was not taken and what to do; both languages always
 - `clients/core` calculations, encrypted store and sync of the phone, no screens
+- `resources/js` web app (React, own CSS with colour tokens in `resources/css/app.css`); `pages/` one file per area, `parts.tsx` building blocks, `farm.tsx` state and writing, `core/` the phone's core as JavaScript (never edited by hand)
+- `public/build` is built and committed, because the server has no Node
 - `shared/calc-vectors.json` examples for PHP and Dart
 
 ## Commands
@@ -29,4 +31,6 @@ Read first: `docs/SPEC.md` (the owner's full brief), `docs/PROGRESS.md` (state o
 - `sh tools/check.sh` runs everything. Needs MariaDB with databases `farm` and `farm_test`, user `farm`, password `farm-local`.
 - `vendor/bin/phpunit --filter Name`, `cd clients/core && dart test test`
 - `php artisan dev:farm` makes an empty farm and prints a key for the API (not in production)
+- `npm run dev`, `npm run types`, `npm test`, `npm run build` (commit the result); after a change in `clients/core`: `sh tools/web_core.sh`
+- Web with invented data: `key=$(php artisan dev:farm --client=web)`, `node tools/demo_farm.mjs http://127.0.0.1:8000 $key`, open `/dev/enter?key=$key`
 - `php artisan farm:check-ledgers` compares stored totals with the lines (also every night)

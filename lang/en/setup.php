@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'app_name' => 'Farm',
+    'needs_js' => 'This page needs JavaScript in the browser.',
     'kinds' => 'What do you keep?',
     'kinds_hint' => 'Only the pages for these will appear. You can change it later.',
     'name' => 'Name of the farm',

@@ -17,6 +17,9 @@ const field = `<defs><linearGradient id="f" x1="0" y1="0" x2="1" y2="1"><stop st
 const square = `${field}<rect width="108" height="108" fill="url(#f)"/>${drawing}`;
 const round = `${field}<rect x="21" y="21" width="66" height="66" rx="15" fill="url(#f)"/><g transform="translate(54 54) scale(.88) translate(-54 -54)">${drawing}</g>`;
 
+// The same barn in the browser's tab and on the side of the web.
+writeFileSync(new URL('../public/icon.svg', import.meta.url), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="21 21 66 66">${round}</svg>\n`);
+
 const vector = (body, tint = '') => `<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"

@@ -147,6 +147,7 @@ Object? _plain(Json s) => {
           'feed_g',
           'avg_g',
           'avg_on',
+          'basis_on',
           'age_days',
           'missing_days',
           'fcr_x100',

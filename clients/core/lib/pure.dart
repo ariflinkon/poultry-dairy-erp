@@ -3,6 +3,7 @@ library;
 
 export 'src/by_name.dart';
 export 'src/calc.dart';
+export 'src/flock.dart';
 export 'src/heard.dart';
 export 'src/holds.dart';
 export 'src/kinds.dart';

@@ -33,6 +33,11 @@ final _all = <String, Object? Function(List<dynamic> a)>{
     animalId: a[3] as String?,
   ),
 
+  'flock': (a) => [
+    for (final d in flockDays(a[0] as Json))
+      {'day': d.day, 'grams': d.grams, 'weighed': d.weighed, 'fcr_x100': d.fcrX100},
+  ],
+
   'tasks': (_) => [
     for (final t in Today.tasks(_view)) {...t, ..._words(TaskWords.of(_view, t))},
   ],

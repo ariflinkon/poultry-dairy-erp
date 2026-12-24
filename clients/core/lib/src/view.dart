@@ -108,6 +108,7 @@ abstract final class FarmView {
             'feed_g': gone('feed_g'),
             'avg_g': d['chick_g'],
             'avg_on': d['chick_g'] == null ? null : on,
+            'basis_on': d['chick_g'] == null && gone('sold_g') == 0 ? null : on,
             if (money) ...{'costs_p': <String, dynamic>{}, 'cost_p': 0, 'income_p': gone('income_p')},
           }, //
         };
@@ -147,6 +148,7 @@ abstract final class FarmView {
             : Calc.ratio([weights.fold(0, (a, b) => a + b)], [weights.length]);
         _day(batch, on)['weight_g'] = avg;
         if ((f!['avg_on'] as String? ?? '').compareTo(on) <= 0) f.addAll({'avg_g': avg, 'avg_on': on});
+        _basis(f, on);
       case 'eggs.collect' when batch != null:
         final n = [
           for (final g in const ['good', 'cracked', 'small', 'dirty']) d[g] as int? ?? 0,
@@ -158,6 +160,7 @@ abstract final class FarmView {
         _more(f, 'left', -(d['birds'] as int));
         _more(f, 'sold', d['birds'] as int);
         _more(f, 'sold_g', d['weight_g'] as int);
+        _basis(f!, on);
         if (money) _more(f, 'income_p', amount);
         if (money) _more(day, 'income_p', amount);
         _purse(s, d, amount);
@@ -251,18 +254,35 @@ abstract final class FarmView {
     },
   );
 
+  static void _basis(Json f, String on) {
+    if ((f['basis_on'] as String? ?? '').compareTo(on) < 0) f['basis_on'] = on;
+  }
+
   /// The figures that follow from the others, with the same functions as the server.
   static void _refresh(Json b, String today) {
     final f = b['figures'] as Json;
     final left = f['left'] as int, avg = f['avg_g'] as int? ?? 0;
     final live = left * avg, weight = (f['sold_g'] as int? ?? 0) + live, feed = f['feed_g'] as int? ?? 0;
     final age = Calc.ageDays(placedOn: b['placed_on'] as String, on: today), placed = f['placed'] as int;
+    // The weight is known only from the last weighing or sale, so feed and days after it do not count yet.
+    final basis = left > 0 ? f['basis_on'] as String? : null;
+    f['basis_on'] = basis;
+    int after(String key) => basis == null
+        ? 0
+        : (b['days'] as List)
+              .cast<Json>()
+              .where((d) => (d['on'] as String).compareTo(basis) > 0)
+              .fold(0, (a, d) => a + (d[key] as int? ?? 0));
+    final feedThen = feed - after('feed_g');
+    final weightThen = (f['sold_g'] as int? ?? 0) + (left + after('dead') + after('culled')) * avg;
+    final ageThen = basis == null ? age : Calc.ageDays(placedOn: b['placed_on'] as String, on: basis);
+    final known = f['avg_g'] != null && ageThen > 0;
     f.addAll({
       'age_days': age,
       'live_g': live,
       'death_x10': Calc.ratio([f['dead'] as int, 1000], [placed < 1 ? 1 : placed]),
-      'fcr_x100': Calc.fcrX100(feedG: feed, weightG: weight),
-      'epef': Calc.epef(placed: placed, weightG: weight, ageDays: age, feedG: feed),
+      'fcr_x100': known ? Calc.fcrX100(feedG: feedThen, weightG: weightThen) : null,
+      'epef': known ? Calc.epef(placed: placed, weightG: weightThen, ageDays: ageThen, feedG: feedThen) : null,
       'missing_days': Today.missing(b, today).length,
     });
     if (f['cost_p'] case final int cost) {
