@@ -16,6 +16,6 @@ class Operation extends Model
 
     protected function casts(): array
     {
-        return ['data' => EntryData::class, 'result' => 'array', 'received_at' => 'datetime', 'device_at' => 'datetime'];
+        return ['data' => EntryData::class, 'result' => 'array', 'undo' => 'array', 'received_at' => 'datetime', 'device_at' => 'datetime'];
     }
 }

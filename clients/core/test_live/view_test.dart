@@ -181,6 +181,79 @@ void main() {
           'period_source': 'প্যাকেট', //
         });
 
+      // The life of cattle (phase 4).
+      final mother = Store.newId(), young = Store.newId(), ox = Store.newId(), straw = Store.newId();
+      final first = Store.newId(), second = Store.newId(), calving = Store.newId();
+      store
+        ..write('animal.save', {
+          'id': mother, 'species': 'cow', 'sex': 'f', 'tag': 'ট-$round', 'breed': 'দেশি', 'state': 'open',
+          'calved_on': day(500), 'lactation': 1, 'father': 'BLRI 7', //
+        })
+        ..write('item.save', {'id': straw, 'kind': 'semen', 'name': 'স্ট্র $round'})
+        ..write('stock.buy', {'item_id': straw, 'qty': 4, 'cost_p': 120000}, workDate: day(330))
+        ..write('cow.serve', {
+          'id': first, 'animal_id': mother, 'way': 'straw', 'sire': 'HF-$round', 'item_id': straw, 'cost_p': 30000, //
+        }, workDate: day(320))
+        ..write('cow.heat', {
+          'animal_id': mother, 'time': '05:40', 'signs': ['stands'], //
+        }, workDate: day(299))
+        ..write('cow.serve', {
+          'id': second, 'animal_id': mother, 'way': 'straw', 'sire': 'HF-$round', 'breed': 'দেশি', 'cost_p': 50000,
+          'paid_p': 20000, 'technician_id': buyer, //
+        }, workDate: day(298));
+      if (round != 2) {
+        store
+          ..write('cow.check', {'service_id': second, 'result': 'pregnant', 'by': 'ডাক্তার'}, workDate: day(250))
+          ..write('cow.calve', {
+            'id': calving, 'animal_id': mother, 'ease': 'hard', 'placenta': round == 1 ? 'waiting' : 'out',
+            'young': [
+              {'id': young, 'sex': round == 3 ? 'm' : 'f', 'alive': true, 'weight_g': 23000 + round},
+              {'id': Store.newId(), 'sex': 'm', 'alive': false},
+            ], //
+          }, workDate: day(round == 0 ? 60 : 2))
+          ..write('calf.care', {'animal_id': young, 'colostrum_min': 55, 'navel': true}, workDate: day(1))
+          ..write('milk.record', {
+            'session': 'pm',
+            'cows': [
+              {'animal_id': mother, 'ml': 7100},
+            ], //
+          }, workDate: day(1))
+          ..write('milk.use', {'way': 'home', 'ml': 900}, workDate: day(1))
+          ..write('milk.sell', {'ml': 5000, 'price_p': 6550, 'paid_p': 10000, 'party_id': buyer}, workDate: day(1))
+          ..write('cow.udder', {
+            'animal_id': mother,
+            'quarters': {'lf': 0, 'rf': null, 'lr': 3, 'rr': 1}, //
+          });
+        if (round == 0) store.write('calf.wean', {'animal_id': young});
+        if (round == 3) store.write('cow.dry', {'animal_id': mother});
+      } else {
+        store.write('cow.lost', {'service_id': second, 'note': 'পিছলে পড়েছে'}, workDate: day(100));
+      }
+      store
+        ..write('animal.save', {
+          'id': ox, 'species': 'cow', 'sex': 'm', 'name': 'ষাঁড় $round', 'state': 'bull', 'price_p': 6000000,
+          'paid_p': 5000000, 'party_id': buyer, //
+        }, workDate: day(70))
+        ..write('animal.target', {
+          'animals': [ox], 'lot': 'ঈদ', 'target_g': 300000, 'target_on': day(-90), //
+        })
+        ..write('animal.weigh', {'animal_id': ox, 'girth_cm': 150 + round, 'length_cm': 130}, workDate: day(40))
+        ..write('animal.weigh', {'animal_id': ox, 'weight_g': 290000}, workDate: day(3))
+        ..write('animal.score', {'animal_id': ox, 'score_x100': 325})
+        ..write('herd.feed', {
+          'animals': [mother, ox, cow],
+          'feed': [
+            {'item_id': item, 'g': 7001},
+          ], //
+        })
+        ..write('animal.group', {
+          'animals': [cow], 'group': 'low', //
+        })
+        ..write('expense.add', {'kind': 'vet', 'amount_p': 55500, 'animal_id': cow})
+        ..write('milk.test', {'source': 'own', 'fat_x100': 380 + round, 'density_x10': 290});
+      if (round == 1) store.write('animal.sell', {'animal_id': ox, 'price_p': 9000000, 'weight_g': 291000});
+      if (round == 2) store.write('animal.gone', {'animal_id': ox, 'way': 'stolen', 'reason': 'রাতে'});
+
       final before = _plain(store.view!);
       expect(
         await sync.run(),
@@ -231,6 +304,30 @@ Object? _plain(Json s) => {
                 : e.value,
       },
   },
+  'animals': {
+    for (final a in (s['animals'] as List).cast<Json>())
+      a['id']: {
+        for (final k in const [
+          'state', 'state_since', 'species', 'sex', 'unit_id', 'name', 'tag', 'chip', 'breed', 'born_on', 'mother_id',
+          'father', 'calved_on', 'prev_calved_on', 'lactation', 'group', 'lot', 'target_g', 'target_on', //
+        ])
+          k: a[k],
+        'care': '${a['care']}'.replaceAll('[]', '{}'),
+        // Which hour or note was left empty makes no difference.
+        'events': [for (final e in (a['events'] as List).cast<Map>()) {...e}..removeWhere((_, v) => v == null)],
+        'feed_p': (a['month'] as Map)['feed_p'],
+        'other_p': (a['month'] as Map)['other_p'],
+      },
+  },
+  'services': {for (final v in s['services'] as List) v['id']: v},
+  'calvings': {for (final v in s['calvings'] as List) v['id']: v},
+  'gone': {
+    for (final a in (s['gone'] as List).cast<Json>())
+      a['id']: {...a}..removeWhere((k, _) => k == 'cost_p'),
+  },
+  'milk_days': s['milk_days'],
+  'tank': s['tank_ml'],
+  'milk_tests': s['milk_tests'],
   'order': {for (final a in s['animals'] as List) a['id']: a['milk_order']},
   'batches': {
     for (final b in s['batches'] as List)

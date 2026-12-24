@@ -11,4 +11,9 @@ class Animal extends Model
     use BelongsToFarm, HasUuids;
 
     protected $guarded = ['farm_id'];
+
+    protected function casts(): array
+    {
+        return ['care' => 'array'];
+    }
 }

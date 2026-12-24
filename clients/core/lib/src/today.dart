@@ -1,4 +1,5 @@
 import 'calc.dart';
+import 'herd.dart';
 
 typedef Json = Map<String, dynamic>;
 
@@ -9,6 +10,9 @@ abstract final class Today {
 
   /// Days a step of a plan stays in the list when nobody says that it is done, and days before the chicks to book them.
   static const _stepDays = 3, _bookDays = 7;
+
+  /// Days before the calving to make things ready, and days in which a newborn is looked after.
+  static const _readyDays = 14, _careDays = 3;
 
   static List<Json> _list(Object? v) => (v as List? ?? const []).cast<Json>();
 
@@ -104,6 +108,8 @@ abstract final class Today {
       }
     }
 
+    _herd(s, set, add);
+
     for (final i in _list(s['items'])) {
       final left = Calc.daysLeft(stock: i['in_store'] as int, perDay: i['use_per_day'] as int? ?? 0);
       if (i['kind'] == 'feed' && left != null && left <= _lowDays) {
@@ -137,7 +143,7 @@ abstract final class Today {
           due,
           time: t['time'] as String?,
           about: (t['unit_id'] ?? t['batch_id'] ?? t['animal_id']) as String?,
-          more: {'title': t['title']},
+          more: {'title': t['title'], 'group': ?t['group']},
         );
       }
     }
@@ -145,6 +151,112 @@ abstract final class Today {
     // Older days first, then by the clock; what has no hour comes after what has one.
     String order(Json t) => '${t['due_on']} ${t['time'] ?? '99'} ${t['task']}';
     return list..sort((a, b) => order(a).compareTo(order(b)));
+  }
+
+  /// What the animals need: heat, a look after the service, drying off, calving, calves, and a cow whose milk drops.
+  static void _herd(
+    Json s,
+    Map set,
+    void Function(String task, String due, {String? time, String? about, int? n, Json more}) add,
+  ) {
+    final today = s['today'] as String;
+    bool past(String on) => on.compareTo(today) <= 0;
+    final running = <String, Json>{}, last = <String, String>{};
+    for (final v in _list(s['services'])) {
+      final cow = v['animal_id'] as String, on = v['served_on'] as String;
+      if ((last[cow] ?? '').compareTo(on) < 0) last[cow] = on;
+      if (v['ended_on'] == null && const {'waiting', 'pregnant', 'unknown'}.contains(v['state'])) running[cow] = v;
+    }
+    for (final a in _list(s['animals'])) {
+      final rules = Herd.rules(set, a['species'] as String? ?? 'cow'), id = a['id'] as String;
+      if (a['state'] == 'calf') {
+        final care = a['care'] is Map ? a['care'] as Map : const {}, born = a['born_on'] as String?;
+        final what = [if (care['colostrum_min'] == null) 'colostrum', if (care['navel_on'] == null) 'navel'];
+        if (born == null) continue;
+        final age = Calc.ageDays(placedOn: born, on: today), wean = set['wean_days'] as int?;
+        if (age <= _careDays && what.isNotEmpty) add('calf:$id', born, about: id, more: {'what': what});
+        if (wean != null && age >= wean) add('wean:$id', Calc.addDays(born, wean), about: id, n: age);
+        continue;
+      }
+      if (a['sex'] != 'f') continue;
+      final v = running[id], calved = a['calved_on'] as String?;
+      if (v == null) {
+        var seen = last[id] ?? '';
+        for (final e in _list(a['events'])) {
+          if (e['kind'] == 'heat' && (e['on'] as String).compareTo(seen) > 0) seen = e['on'] as String;
+        }
+        final rested = calved == null || Calc.ageDays(placedOn: calved, on: today) >= rules.wait;
+        if (seen != '' && seen.compareTo(calved ?? '') >= 0 && rested && rules.cycle != null) {
+          final next = Calc.nextHeat(last: seen, cycleDays: rules.cycle!, from: Calc.addDays(today, -1));
+          if (next.compareTo(Calc.addDays(today, 1)) <= 0) {
+            add('heat:$id', next.compareTo(today) < 0 ? next : today, about: id, more: {'on': next});
+          }
+        }
+      } else {
+        final served = v['served_on'] as String;
+        if (v['state'] != 'pregnant') {
+          final back = rules.cycle == null ? null : Calc.addDays(served, rules.cycle!);
+          final check = rules.check == null ? null : Calc.addDays(served, rules.check!);
+          if (check != null && past(check)) {
+            if (v['state'] == 'waiting') {
+              add(
+                'pregnancy:${v['id']}',
+                check,
+                about: id,
+                n: Calc.ageDays(placedOn: served, on: today),
+              );
+            }
+          } else if (back != null && past(back) && Calc.ageDays(placedOn: back, on: today) <= _stepDays) {
+            add('return:${v['id']}', back, about: id);
+          }
+        } else if (rules.gestation != null) {
+          final calving = Calc.addDays(served, rules.gestation!), left = Calc.ageDays(placedOn: today, on: calving);
+          if (a['state'] == 'milking' && rules.dry != null) {
+            final dry = Calc.addDays(calving, -rules.dry!);
+            if (past(dry)) add('dry:$id', dry, about: id, n: left);
+          }
+          final ready = Calc.addDays(calving, -_readyDays);
+          if (past(ready)) add('calve:${v['id']}', ready, about: id, n: left, more: {'on': calving});
+        }
+      }
+      if (a['state'] == 'milking') {
+        final percent = milkDrop(_list(s['milk']), id, today, set['signal_percent'] as int? ?? 15);
+        if (percent != null) add('milk_drop:$id', today, about: id, n: percent);
+      }
+    }
+    for (final c in _list(s['calvings'])) {
+      if (c['placenta'] == 'waiting') {
+        add(
+          'placenta:${c['id']}',
+          c['calved_on'] as String,
+          time: c['time'] as String?,
+          about: c['animal_id'] as String,
+        );
+      }
+    }
+  }
+
+  /// By how many percent the milk of yesterday is below the cow's own seven days before it, or null.
+  /// A day on which a milking was not written says nothing and is left out.
+  static int? milkDrop(List<Json> milk, String cow, String today, int limit) {
+    final days = <String, int>{}, times = <String, int>{};
+    for (final m in milk) {
+      final on = m['on'] as String, ml = m['cows'] is Map ? (m['cows'] as Map)[cow] as int? : null;
+      if (ml == null || on.compareTo(today) >= 0) continue;
+      days[on] = (days[on] ?? 0) + ml;
+      times[on] = (times[on] ?? 0) + 1;
+    }
+    final yesterday = Calc.addDays(today, -1), most = times.values.fold(0, (a, b) => a > b ? a : b);
+    if (days[yesterday] == null || times[yesterday]! < most) return null;
+    final trend = Calc.trend(
+      today: days[yesterday]!,
+      last7: [
+        for (var i = 7; i > 0; i--)
+          if (Calc.addDays(yesterday, -i) case final on) (times[on] ?? 0) == most ? days[on] : null,
+      ],
+      limitPercent: limit,
+    );
+    return trend.signal == 'low' ? Calc.ratio([-trend.changeX10!], [10]) : null;
   }
 
   /// Days before today without a daily entry. They stay empty until somebody writes them; no number is guessed.

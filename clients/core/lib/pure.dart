@@ -7,6 +7,7 @@ export 'src/calc.dart';
 export 'src/eggs.dart';
 export 'src/flock.dart';
 export 'src/heard.dart';
+export 'src/herd.dart';
 export 'src/holds.dart';
 export 'src/how.dart';
 export 'src/kinds.dart';

@@ -5,7 +5,10 @@ namespace App\Ops;
 use App\Farm\Holds;
 use App\Farm\Ledger;
 use App\Models\Animal;
+use App\Models\Calving;
+use App\Models\MilkTest;
 use App\Models\Operation;
+use App\Models\Party;
 use App\Models\Unit;
 
 /** Cows and their milk. */
@@ -13,9 +16,11 @@ class DairyOps
 {
     #[Op('animal.save', 'batch.open', [
         'id' => 'required|uuid', 'species' => 'required|in:cow,buffalo,goat,sheep', 'sex' => 'required|in:f,m', 'unit_id' => 'nullable|uuid',
-        'name' => 'required_without:tag|nullable|string|max:60', 'tag' => 'nullable|string|max:40', 'breed' => 'nullable|string|max:60',
+        'name' => 'required_without:tag|nullable|string|max:60', 'tag' => 'nullable|string|max:40', 'chip' => 'nullable|string|max:40', 'breed' => 'nullable|string|max:60',
         'born_on' => 'nullable|date_format:Y-m-d', 'mother_id' => 'nullable|uuid', 'father' => 'nullable|string|max:80',
         'state' => 'required|in:calf,heifer,open,milking,dry,bull', 'milk_order' => 'nullable|integer|between:0,60000',
+        // How often she calved before she was written down here, and when the last time was.
+        'calved_on' => 'nullable|date_format:Y-m-d', 'lactation' => 'nullable|integer|between:0,20',
         'price_p' => 'nullable|integer|min:0', 'paid_p' => 'nullable|integer|min:0', 'account' => 'in:'.Pays::ACCOUNTS, 'party_id' => 'nullable|uuid',
     ])]
     public function animal(Operation $op, array $d, bool $accepted = false): array
@@ -32,6 +37,9 @@ class DairyOps
         if ($old) {
             // The state of an animal changes through what happens to it, not in the form.
             unset($row['state']);
+            if (Calving::where('animal_id', $old->id)->exists()) {
+                unset($row['calved_on'], $row['lactation']);
+            }
             $old->update($row);
         } else {
             Animal::create($row + ['state_since' => $op->work_date]);
@@ -95,6 +103,24 @@ class DairyOps
         Ledger::move($op, 'milk', ['tank'], [$d['way']], $d['ml']);
 
         return ['left_ml' => Ledger::balance('milk', 'tank')];
+    }
+
+    /** What the milk is like: by the farm's own test, or as it stands on the receipt of the collection centre. */
+    #[Op('milk.test', 'daily', [
+        'source' => 'required|in:own,centre', 'party_id' => 'nullable|uuid', 'ml' => 'nullable|integer|between:1,100000000', 'fat_x100' => 'nullable|integer|between:50,1500',
+        'snf_x100' => 'nullable|integer|between:100,2000', 'density_x10' => 'nullable|integer|between:50,500', 'temp_c10' => 'nullable|integer|between:-50,600',
+    ])]
+    public function test(Operation $op, array $d, bool $accepted = false): array
+    {
+        if (array_filter(array_diff_key($d, ['source' => 1, 'party_id' => 1]), fn ($v) => $v !== null) === []) {
+            throw new Refused('bad_data', ['what' => 'fat']);
+        }
+        if (isset($d['party_id'])) {
+            Party::findOr($d['party_id'], fn () => throw new Refused('not_found'));
+        }
+        MilkTest::create($d + ['operation_id' => $op->id, 'work_date' => $op->work_date]);
+
+        return [];
     }
 
     /** The same cow, the same milking, another phone. */

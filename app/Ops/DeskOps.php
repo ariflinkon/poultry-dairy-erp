@@ -4,7 +4,9 @@ namespace App\Ops;
 
 use App\Farm\CurrentFarm;
 use App\Farm\Ledger;
+use App\Models\AnimalEvent;
 use App\Models\Batch;
+use App\Models\MilkTest;
 use App\Models\Operation;
 use App\Models\Reading;
 use Illuminate\Support\Facades\Validator;
@@ -13,8 +15,10 @@ use Illuminate\Support\Str;
 /** What people decide about entries that wait, and corrections of entries that were wrong. */
 class DeskOps
 {
-    /** Types whose whole effect is in the ledgers and readings, so that turning those around undoes them. */
-    private const CORRECTABLE = ['batch.daily', 'batch.weigh', 'batch.sell', 'eggs.collect', 'eggs.out', 'milk.record', 'milk.use', 'milk.sell', 'stock.buy', 'expense.add', 'debt.pay', 'purse.move'];
+    /** Types whose whole effect is in the ledgers, the readings and the rows that Before remembers, so that turning those around undoes them. */
+    private const CORRECTABLE = ['batch.daily', 'batch.weigh', 'batch.sell', 'eggs.collect', 'eggs.out', 'milk.record', 'milk.use', 'milk.sell', 'stock.buy', 'expense.add', 'debt.pay', 'purse.move',
+        'herd.feed', 'milk.test', 'animal.weigh', 'animal.score', 'animal.group', 'animal.target', 'animal.sell', 'animal.gone', 'calf.care', 'calf.wean',
+        'cow.heat', 'cow.serve', 'cow.check', 'cow.lost', 'cow.calve', 'cow.placenta', 'cow.dry', 'cow.udder'];
 
     #[Op('review.decide', 'accept', ['operation_id' => 'required|integer', 'choice' => 'required|in:same,separate,accept,reject'])]
     public function decide(Operation $op, array $d, bool $accepted = false): array
@@ -93,7 +97,10 @@ class DeskOps
         $old->update(['status' => 'reversed']);
 
         Ledger::reverse($old, $op);
-        Reading::where('operation_id', $old->id)->update(['void' => true]);
+        Before::restore($old);
+        foreach ([Reading::class, AnimalEvent::class, MilkTest::class] as $seen) {
+            $seen::where('operation_id', $old->id)->update(['void' => true]);
+        }
         $new = null;
         if (isset($d['data'])) {
             $check = Validator::make($d['data'], $rule->rules);

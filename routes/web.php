@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\HubController;
+use App\Http\Controllers\SharesController;
 use App\Http\Controllers\SignInController;
 use App\Http\Controllers\WebAppController;
 use App\Http\Middleware\CheckOriginUnlessBearer;
@@ -22,6 +23,12 @@ Route::prefix('site')->middleware(FromHub::class)->withoutMiddleware([StartSessi
     Route::post('setup/save', [HubController::class, 'saveSetup']);
     Route::post('access-changed', [HubController::class, 'accessChanged']);
     Route::post('sign-out', [HubController::class, 'signOut']);
+});
+
+// Cards for people without an account. The address itself is the key.
+Route::middleware(['throttle:60,1', PageHeaders::class])->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, CheckOriginUnlessBearer::class])->group(function () {
+    Route::get('s/{secret}', [SharesController::class, 'page'])->where('secret', '[A-Za-z0-9]{40}');
+    Route::get('s/{secret}/{at}', [SharesController::class, 'photo'])->where(['secret' => '[A-Za-z0-9]{40}', 'at' => '[0-3]']);
 });
 
 // On a developer's computer there is no geckox.net to sign in at: `php artisan dev:farm --client=web` prints a key for here.

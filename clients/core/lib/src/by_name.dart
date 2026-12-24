@@ -28,6 +28,12 @@ Object? calcByName(String fn, Map<String, dynamic> i) {
     case 'breedingDates':
       final r = _apply(Calc.breedingDates, i) as ({String returnCheck, String dryOff, String calving});
       return {'returnCheck': r.returnCheck, 'dryOff': r.dryOff, 'calving': r.calving};
+    case 'openDays':
+      final r = _apply(Calc.openDays, i) as ({int open, int lost});
+      return {'open': r.open, 'lost': r.lost};
+    case 'serveAt':
+      final r = _apply(Calc.serveAt, i) as ({String on, int minute});
+      return {'on': r.on, 'minute': r.minute};
     case 'creditCost':
       final r = _apply(Calc.creditCost, i) as ({int extraP, int? percentX10, int? yearPercent});
       return {'extraP': r.extraP, 'percentX10': r.percentX10, 'yearPercent': r.yearPercent};
@@ -71,4 +77,7 @@ final _plain = <String, Function>{
   'partX10': Calc.partX10,
   'daysUntil': Calc.daysUntil,
   'moonDay': Calc.moonDay,
+  'nextHeat': Calc.nextHeat,
+  'tapeWeight': Calc.tapeWeight,
+  'dailyGain': Calc.dailyGain,
 };

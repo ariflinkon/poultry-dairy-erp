@@ -131,6 +131,37 @@ abstract final class Calc {
     calving: addDays(served, gestationDays),
   );
 
+  /// Days since the last calving, and how many of them went by without a pregnancy beyond the goal.
+  static ({int open, int lost}) openDays({
+    required String calved,
+    String? served,
+    required String today,
+    required int goal,
+  }) {
+    final open = ageDays(placedOn: calved, on: served ?? today);
+    return (open: open, lost: open > goal ? open - goal : 0);
+  }
+
+  /// The next heat on this day or later, counted on from the last one.
+  static String nextHeat({required String last, required int cycleDays, required String from}) {
+    final gone = ageDays(placedOn: last, on: from), turns = gone <= 0 ? 1 : (gone + cycleDays - 1) ~/ cycleDays;
+    return addDays(last, turns * cycleDays);
+  }
+
+  /// About twelve hours after the heat was first seen: seen in the morning, serve in the evening. Minutes count from midnight.
+  static ({String on, int minute}) serveAt({required String seen, required int minute}) =>
+      (on: addDays(seen, (minute + 720) ~/ 1440), minute: (minute + 720) % 1440);
+
+  // Weight of an animal
+
+  /// Girth × girth × length ÷ 300 in inches gives pounds; the same in centimetres and grams. A guess, not a weighing.
+  static int tapeWeight({required int girthCm, required int lengthCm}) =>
+      ratio([girthCm, girthCm, lengthCm, 45359237], [491611920]);
+
+  /// Grams a day between two weighings.
+  static int? dailyGain({required int fromG, required int toG, required int days}) =>
+      days > 0 ? ratio([toG - fromG], [days]) : null;
+
   /// A day of the moon calendar by the usual table. The sighting of the moon can move it by a day or two.
   static String moonDay({required int year, required int month, required int day}) => addDays(
     '1970-01-01',

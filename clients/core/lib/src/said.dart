@@ -1,5 +1,6 @@
 import 'birds.dart';
 import 'eggs.dart';
+import 'herd.dart';
 import 'kinds.dart';
 import 'plan.dart';
 import 'text.dart';
@@ -169,6 +170,101 @@ abstract final class EntryWords {
         title: tr('পশুর তথ্য', 'Animal'),
         under: '${d['name'] ?? d['tag'] ?? ''}',
       ),
+      'cow.heat' => (icon: 'farm/cow', title: tr('গরম দেখা', 'Heat seen'), under: where),
+      'cow.serve' => (
+        icon: 'farm/semen-straw',
+        title: tr('বীজ দেওয়া', 'Service'),
+        under: join([where, d['sire'] as String?, money('cost_p')]),
+      ),
+      'cow.check' => (
+        icon: 'ui/stethoscope',
+        title: tr('গর্ভ পরীক্ষা', 'Pregnancy test'),
+        under: join([
+          where,
+          HerdWords.event({'kind': 'check', 'result': d['result']}).under,
+        ]),
+      ),
+      'cow.lost' => (icon: 'ui/warning', title: tr('গর্ভপাত', 'Lost the calf'), under: d['note'] as String?),
+      'cow.calve' => (
+        icon: 'farm/calf',
+        title: tr('প্রসব', 'Calving'),
+        under: join([
+          where,
+          tr(
+            '${Say.number((d['young'] as List? ?? const []).length)}টি বাচ্চা',
+            '${(d['young'] as List? ?? const []).length} born',
+          ),
+        ]),
+      ),
+      'cow.placenta' => (icon: 'farm/calf', title: tr('ফুল পড়েছে', 'Afterbirth is out'), under: null),
+      'cow.dry' => (icon: 'farm/milk-can', title: tr('দুধ শুকানো', 'Dried off'), under: where),
+      'cow.udder' => (icon: 'farm/drinker', title: tr('ওলান পরীক্ষা', 'Udder test'), under: where),
+      'calf.care' => (icon: 'farm/calf', title: tr('বাছুরের যত্ন', 'Care of the calf'), under: where),
+      'calf.wean' => (icon: 'farm/calf', title: tr('দুধ ছাড়ানো', 'Weaned'), under: where),
+      'animal.weigh' => (
+        icon: 'farm/weigh',
+        title: tr('পশুর ওজন', 'Animal weighed'),
+        under: join([
+          where,
+          if (d['weight_g'] is int) Units.kg(n('weight_g')),
+          if (d['girth_cm'] is int) tr('বুকের বেড় ${Say.number(n('girth_cm'))} সেমি', 'girth ${n('girth_cm')} cm'),
+        ]),
+      ),
+      'animal.score' => (
+        icon: 'farm/cow',
+        title: tr('শরীরের অবস্থা', 'Body condition'),
+        under: join([where, HerdWords.scoreSays(n('score_x100'))]),
+      ),
+      'animal.group' => (
+        icon: 'farm/cow',
+        title: tr('দল বদল', 'Group changed'),
+        under: join([
+          tr(
+            '${Say.number((d['animals'] as List? ?? const []).length)}টি পশু',
+            '${(d['animals'] as List? ?? const []).length} animals',
+          ),
+          if (d['group'] is String) HerdWords.group(d['group'] as String),
+        ]),
+      ),
+      'animal.target' => (
+        icon: 'farm/bull',
+        title: tr('মোটাতাজার লক্ষ্য', 'Fattening target'),
+        under: join([d['lot'] as String?, if (d['target_g'] is int) Units.kg(n('target_g'))]),
+      ),
+      'animal.sell' => (
+        icon: 'ui/hand-coins',
+        title: tr('পশু বিক্রি', 'Animal sold'),
+        under: join([where, money('price_p')]),
+      ),
+      'animal.gone' => (
+        icon: 'ui/warning',
+        title: d['way'] == 'stolen' ? tr('পশু চুরি', 'Animal stolen') : tr('পশু মারা গেছে', 'Animal died'),
+        under: join([where, d['reason'] as String?]),
+      ),
+      'herd.feed' => (
+        icon: 'farm/feed-sack',
+        title: tr('গোয়ালের খাদ্য', 'Feed of the herd'),
+        under: join([
+          if (d['group'] is String) HerdWords.group(d['group'] as String),
+          tr(
+            '${Say.number((d['animals'] as List? ?? const []).length)}টি পশু',
+            '${(d['animals'] as List? ?? const []).length} animals',
+          ),
+          for (final f in (d['feed'] as List? ?? const []).cast<Map>()) Units.kg(f['g'] as int),
+        ]),
+      ),
+      'milk.test' => (
+        icon: 'farm/vial',
+        title: tr('দুধের মান', 'Milk quality'),
+        under: join([
+          d['source'] == 'centre'
+              ? tr('সংগ্রহ কেন্দ্রের রসিদ', 'Receipt of the centre')
+              : tr('নিজের পরীক্ষা', 'Own test'),
+          if (d['fat_x100'] is int) tr('ফ্যাট ${Say.fixed(n('fat_x100'), 2)}%', 'fat ${Say.fixed(n('fat_x100'), 2)}%'),
+        ]),
+      ),
+      'share.add' => (icon: 'ui/share-network', title: tr('লিংক বানানো', 'Link made'), under: where),
+      'share.end' => (icon: 'ui/share-network', title: tr('লিংক বন্ধ', 'Link ended'), under: null),
       'treatment.save' => (
         icon: 'farm/syringe',
         title: tr('চিকিৎসা', 'Treatment'),
@@ -267,6 +363,8 @@ abstract final class StateWords {
     'bull' => tr('ষাঁড়', 'Bull'),
     'sold' => tr('বিক্রি', 'Sold'),
     'dead' => tr('মৃত', 'Dead'),
+    'stolen' => tr('চুরি', 'Stolen'),
+    'open' => tr('খালি', 'Open'),
     _ => tr('গাভিন নয়', 'Not pregnant'),
   };
 

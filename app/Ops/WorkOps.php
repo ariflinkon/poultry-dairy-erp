@@ -16,7 +16,7 @@ use App\Models\Unit;
 class WorkOps
 {
     #[Op('task.save', 'daily', [
-        'id' => 'required|uuid', 'title' => 'required|string|max:160', 'unit_id' => 'nullable|uuid', 'batch_id' => 'nullable|uuid', 'animal_id' => 'nullable|uuid',
+        'id' => 'required|uuid', 'title' => 'required|string|max:160', 'unit_id' => 'nullable|uuid', 'batch_id' => 'nullable|uuid', 'animal_id' => 'nullable|uuid', 'group' => 'nullable|in:'.CattleOps::GROUPS,
         'for_id' => 'nullable|integer', 'due_on' => 'required|date_format:Y-m-d', 'time' => 'nullable|date_format:H:i', 'repeat_days' => 'nullable|integer|between:1,366',
     ])]
     public function save(Operation $op, array $d, bool $accepted = false): array
@@ -43,7 +43,7 @@ class WorkOps
     }
 
     #[Op('task.mark', 'daily', [
-        'task' => ['required', 'string', 'max:80', 'regex:/^(own|weigh|feed_low|hold_ends|widen|light|rest|book):[0-9a-f-]{36}$/'], 'due_on' => 'required|date_format:Y-m-d',
+        'task' => ['required', 'string', 'max:80', 'regex:/^(own|weigh|feed_low|hold_ends|widen|light|rest|book|heat|return|calve|milk_drop):[0-9a-f-]{36}$/'], 'due_on' => 'required|date_format:Y-m-d',
         'state' => 'required|in:done,later', 'until' => 'required_if:state,later|nullable|date_format:Y-m-d|after:due_on',
     ])]
     public function mark(Operation $op, array $d, bool $accepted = false): array

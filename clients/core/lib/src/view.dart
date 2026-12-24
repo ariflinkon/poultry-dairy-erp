@@ -1,4 +1,6 @@
 import 'calc.dart';
+import 'herd.dart';
+import 'holds.dart';
 import 'store.dart';
 import 'today.dart';
 
@@ -297,6 +299,7 @@ abstract final class FarmView {
       case 'expense.add':
         final p = d['amount_p'] as int;
         if (batch != null) _cost(batch, d['kind'] as String, p, on);
+        if (money) _month(_find(s, 'animals', d['animal_id']), 'other_p', p, on, today);
         if (d['shares'] case final List shares) {
           final parts = Calc.split(amountP: p, weights: [for (final x in shares) (x as Map)['weight'] as int]);
           for (final (i, x) in shares.indexed) {
@@ -324,12 +327,21 @@ abstract final class FarmView {
           if (money) _more(day, 'cost_p', d['price_p'] as int);
           _purse(s, d, -(d['price_p'] as int));
         }
+        final known = _list(s, 'calvings').any((c) => c['animal_id'] == d['id']);
         _put(
           s,
           'animals',
-          {...d}..removeWhere((k, _) => k.endsWith('_p') || k == 'account' || (k == 'state' && old != null)),
-          {'state_since': on},
+          {...d}..removeWhere(
+            (k, _) =>
+                k.endsWith('_p') ||
+                k == 'account' ||
+                k == 'party_id' ||
+                (k == 'state' && old != null) ||
+                (known && (k == 'calved_on' || k == 'lactation')),
+          ),
+          _animal(on, money),
         );
+        if (old == null) _owe(s, d, d['price_p'] as int? ?? 0, us: false);
       case 'milk.order':
         final order = (d['order'] as List).cast<String>();
         for (final a in _list(s, 'animals')) {
@@ -342,13 +354,63 @@ abstract final class FarmView {
         if (at == null) list.add(at = {'on': on, 'session': d['session'], 'cows': <String, dynamic>{}, 'total_ml': 0});
         // An empty list of PHP arrives as [] in old states.
         if (at['cows'] is! Map) at['cows'] = <String, dynamic>{};
-        var sum = d['total_ml'] as int? ?? 0;
+        var sum = d['total_ml'] as int? ?? 0, held = 0;
         _more(at, 'total_ml', sum);
         for (final c in (d['cows'] as List? ?? const []).cast<Map>()) {
           (at['cows'] as Map)[c['animal_id'] as String] = c['ml'];
           sum += c['ml'] as int;
+          _month(_find(s, 'animals', c['animal_id']), 'ml', c['ml'] as int, on, today);
+          if (Holds.on(_list(s, 'holds'), product: 'milk', date: on, animalId: c['animal_id'] as String).isNotEmpty) {
+            held += c['ml'] as int;
+          }
         }
         _more(day, 'milk_ml', sum);
+        _milkDay(s, on, {'milked': sum, 'held': held});
+        if (s['tank_ml'] is int) _more(s, 'tank_ml', sum - held);
+      case 'milk.use' || 'milk.sell':
+        final ml = d['ml'] as int;
+        _milkDay(s, on, {type == 'milk.sell' ? 'sold' : d['way'] as String: ml});
+        if (s['tank_ml'] is int) _more(s, 'tank_ml', -ml);
+        if (type == 'milk.sell') {
+          final amount = Calc.amount(qty: ml, priceP: d['price_p'] as int);
+          if (money) _more(day, 'income_p', amount);
+          _purse(s, d, amount);
+          _owe(s, d, amount, us: true);
+        }
+      case 'milk.test':
+        if (s['milk_tests'] != null) {
+          _list(s, 'milk_tests').insert(0, {
+            for (final k in const ['party_id', 'ml', 'fat_x100', 'snf_x100', 'density_x10', 'temp_c10']) k: d[k],
+            'work_date': on, 'source': d['source'], //
+          });
+        }
+      case 'herd.feed':
+        final ids = (d['animals'] as List).cast<String>(), one = List.filled(ids.length, 1);
+        var sum = 0;
+        for (final x in (d['feed'] as List).cast<Map>()) {
+          final g = x['g'] as int, item = _find(s, 'items', x['item_id']);
+          _more(item, 'in_store', -g);
+          _more(day, 'feed_g', g);
+          sum += Calc.amount(qty: g, priceP: item?['price_p'] as int? ?? 0);
+        }
+        if (!money) break;
+        _more(day, 'cost_p', sum);
+        for (final (i, p) in Calc.split(amountP: sum, weights: one)!.indexed) {
+          _month(_find(s, 'animals', ids[i]), 'feed_p', p, on, today);
+        }
+      case 'animal.group' || 'animal.target':
+        for (final id in d['animals'] as List) {
+          _find(s, 'animals', id)?.addAll(
+            type == 'animal.group'
+                ? {'group': d['group']}
+                : {
+                    'lot': d['lot'], 'target_g': d['target_g'], 'target_on': d['target_on'],
+                    'group': d['lot'] == null ? null : 'fattening', //
+                  },
+          );
+        }
+      case _ when type.startsWith('cow.') || type.startsWith('calf.') || type.startsWith('animal.'):
+        _cattle(s, type, d, on, day, money);
       case 'treatment.save':
         _put(
           s,
@@ -366,6 +428,156 @@ abstract final class FarmView {
           ..add({'until': null, ...d});
       case 'file.remove':
         _list(s, 'files').removeWhere((x) => x['id'] == d['id']);
+    }
+  }
+
+  static Json _animal(String since, bool money) => {
+    'state_since': since, 'care': <String, dynamic>{}, 'events': <dynamic>[], 'laps': <dynamic>[], 'lactation': 0,
+    'calved_on': null, 'prev_calved_on': null, 'group': null, 'lot': null, 'target_g': null, 'target_on': null,
+    'mother_id': null, 'father': null, 'name': null, 'tag': null, 'chip': null, 'breed': null, 'born_on': null,
+    'milk_order': null, 'unit_id': null,
+    'month': <String, dynamic>{
+      'ml': 0,
+      'days': 0,
+      if (money) ...{'feed_p': 0, 'other_p': 0},
+    }, //
+    if (money) 'gain_p': null,
+  };
+
+  /// The figures of an animal count the last thirty days.
+  static void _month(Json? animal, String key, int p, String on, String today) {
+    if (Calc.ageDays(placedOn: on, on: today) < 30) _more(animal?['month'] as Map?, key, p);
+  }
+
+  static void _milkDay(Json s, String on, Map<String, int> more) {
+    // Not for this person, or too long ago to be shown.
+    if (s['milk_days'] == null || Calc.ageDays(placedOn: on, on: s['today'] as String) >= 30) return;
+    final list = _list(s, 'milk_days');
+    var at = list.where((d) => d['on'] == on).firstOrNull;
+    if (at == null) {
+      at = {'on': on, 'milked': 0, 'sold': 0, 'calf': 0, 'home': 0, 'wasted': 0, 'held': 0};
+      final after = list.indexWhere((d) => (d['on'] as String).compareTo(on) > 0);
+      after < 0 ? list.add(at) : list.insert(after, at);
+    }
+    for (final e in more.entries) {
+      _more(at, e.key, e.value);
+    }
+  }
+
+  /// What happens to one animal, with the same changes of state as on the server (app/Ops/CattleOps.php).
+  static void _cattle(Json s, String type, Json d, String on, Map? day, bool money) {
+    final service = _find(s, 'services', d['service_id']), calving = _find(s, 'calvings', d['calving_id']);
+    final a = _find(s, 'animals', d['animal_id'] ?? service?['animal_id'] ?? calving?['animal_id']);
+    if (a == null) return;
+    final id = a['id'] as String, now = Herd.running(s, id);
+    void event(Json to, String kind, [Json more = const {}]) {
+      final list = _list(to, 'events');
+      final after = list.indexWhere((e) => (e['on'] as String).compareTo(on) > 0);
+      final row = {'on': on, 'kind': kind, ...more};
+      after < 0 ? list.add(row) : list.insert(after, row);
+    }
+
+    switch (type) {
+      case 'cow.heat':
+        if (now != null && now['state'] != 'pregnant' && on.compareTo(now['served_on'] as String) > 0) {
+          now.addAll({'state': 'returned', 'ended_on': on});
+        }
+        event(a, 'heat', {'time': d['time'], 'signs': d['signs'] ?? const <dynamic>[]});
+      case 'cow.serve':
+        now?.addAll({'state': 'returned', 'ended_on': on});
+        final list = _list(s, 'services'), after = list.indexWhere((v) => (v['served_on'] as String).compareTo(on) > 0);
+        final row = {
+          for (final k in const ['id', 'animal_id', 'time', 'way', 'sire', 'sire_id', 'breed', 'technician_id'])
+            k: d[k],
+          'served_on': on, 'state': 'waiting', 'checked_on': null, 'ended_on': null, //
+        };
+        after < 0 ? list.add(row) : list.insert(after, row);
+        if (d['item_id'] != null) _more(_find(s, 'items', d['item_id']), 'in_store', -1);
+        final straw = Calc.amount(qty: 1, priceP: _find(s, 'items', d['item_id'])?['price_p'] as int? ?? 0);
+        final cost = d['cost_p'] as int? ?? 0;
+        if (money) _more(day, 'cost_p', cost + straw);
+        if (money) _month(a, 'other_p', cost + straw, on, s['today'] as String);
+        _purse(s, d, -cost);
+        _owe(s, {...d, 'party_id': d['technician_id']}, cost, us: false);
+      case 'cow.check':
+        final state = const {'pregnant': 'pregnant', 'empty': 'returned'}[d['result']] ?? 'unknown';
+        service?.addAll({'state': state, 'checked_on': on, 'ended_on': state == 'returned' ? on : null});
+        event(a, 'check', {'result': d['result'], 'by': d['by']});
+      case 'cow.lost':
+        service?.addAll({'state': 'lost', 'ended_on': on});
+        if (a['state'] == 'dry') a.addAll({'state': 'open', 'state_since': on});
+        event(a, 'lost', {'note': d['note']});
+      case 'cow.calve':
+        now?.addAll({'state': 'calved', 'ended_on': on});
+        final young = (d['young'] as List).cast<Json>(), alive = young.where((c) => c['alive'] == true).toList();
+        _list(s, 'calvings').add({
+          'id': d['id'], 'animal_id': id, 'service_id': now?['id'], 'calved_on': on, 'time': d['time'],
+          'ease': d['ease'], 'placenta': d['placenta'], 'placenta_on': d['placenta'] == 'out' ? on : null,
+          'born': young.length, 'alive': alive.length, //
+        });
+        a.addAll({
+          'state': 'milking', 'state_since': on, 'prev_calved_on': a['calved_on'], 'calved_on': on,
+          'lactation': (a['lactation'] as int? ?? 0) + 1, 'group': null, //
+        });
+        event(a, 'calve', {'ease': d['ease'], 'born': young.length, 'alive': alive.length});
+        for (final c in alive) {
+          final calf = <String, dynamic>{
+            ..._animal(on, money),
+            'id': c['id'], 'sex': c['sex'], 'name': c['name'], 'tag': c['tag'], 'species': a['species'],
+            'unit_id': a['unit_id'], 'born_on': on, 'mother_id': id, 'father': now?['sire'], 'state': 'calf',
+            'breed': now?['breed'] == a['breed'] ? a['breed'] : null, //
+          };
+          if (c['weight_g'] != null) event(calf, 'weight', {'g': c['weight_g'], 'guess': false});
+          _list(s, 'animals').add(calf);
+        }
+      case 'cow.placenta':
+        calving?.addAll({'placenta': 'out', 'placenta_on': on});
+      case 'cow.dry':
+        a.addAll({'state': 'dry', 'state_since': on, 'group': null});
+        event(a, 'dry');
+      case 'calf.care':
+        a['care'] = {
+          ...?(a['care'] is Map ? a['care'] as Map : null),
+          'colostrum_min': ?d['colostrum_min'],
+          if (d['navel'] == true) 'navel_on': on,
+        };
+      case 'calf.wean':
+        a.addAll({
+          'state': a['sex'] == 'f' ? 'heifer' : 'bull', 'state_since': on, 'group': null,
+          'care': {...?(a['care'] is Map ? a['care'] as Map : null), 'weaned_on': on}, //
+        });
+        event(a, 'wean');
+      case 'animal.weigh':
+        final girth = d['girth_cm'] as int?;
+        event(a, 'weight', {
+          'g': girth == null ? d['weight_g'] : Calc.tapeWeight(girthCm: girth, lengthCm: d['length_cm'] as int),
+          'guess': girth != null,
+          if (girth != null) ...{'girth_cm': girth, 'length_cm': d['length_cm']},
+        });
+      case 'animal.score':
+        event(a, 'score', {'x100': d['score_x100']});
+      case 'cow.udder':
+        event(a, 'udder', {...d['quarters'] as Map});
+      case 'animal.sell' || 'animal.gone':
+        final p = d['price_p'] as int? ?? 0;
+        now?.addAll({'state': 'unknown', 'ended_on': on});
+        _list(s, 'animals').remove(a);
+        _list(s, 'tasks').removeWhere((t) => t['animal_id'] == id);
+        if (s['gone'] != null) {
+          _list(s, 'gone').insert(0, {
+            for (final k in const [
+              'id', 'name', 'tag', 'species', 'sex', 'breed', 'born_on', 'mother_id', 'father', 'lot', //
+            ])
+              k: a[k],
+            'state': type == 'animal.sell' ? 'sold' : d['way'], 'state_since': on, //
+            if (money) ...{'cost_p': 0, 'income_p': p},
+          });
+        }
+        if (type == 'animal.sell') {
+          if (money) _more(day, 'income_p', p);
+          _purse(s, d, p);
+          _owe(s, d, p, us: true);
+        }
     }
   }
 

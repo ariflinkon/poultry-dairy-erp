@@ -121,6 +121,73 @@
         {"task": "own:t2", "kind": "own", "due_on": "2027-01-30", "time": null, "about": null, "n": null, "title": "পানির ট্যাংক ধোয়া"},
         {"task": "own:t1", "kind": "own", "due_on": "2027-01-31", "time": "09:00", "about": "u1", "n": null, "title": "চুন দেওয়া"}
       ]
+    },
+    {
+      "id": "F051 F053 F055 the turn of the cows: heat tomorrow, came back?, test, dry off, calving",
+      "state": {"today": "2027-02-01", "me": {"id": 1, "can": ["daily"]}, "farm": {"settings": {}},
+        "animals": [
+          {"id": "c1", "species": "cow", "sex": "f", "state": "open", "calved_on": "2026-11-20", "events": [{"on": "2027-01-12", "kind": "heat"}]},
+          {"id": "c2", "species": "cow", "sex": "f", "state": "heifer", "calved_on": null, "events": []},
+          {"id": "c3", "species": "cow", "sex": "f", "state": "dry", "calved_on": null, "events": []},
+          {"id": "c4", "species": "cow", "sex": "f", "state": "dry", "calved_on": "2026-01-10", "events": []},
+          {"id": "c5", "species": "cow", "sex": "f", "state": "open", "calved_on": "2027-01-05", "events": [{"on": "2027-01-11", "kind": "heat"}]},
+          {"id": "c6", "species": "goat", "sex": "f", "state": "open", "calved_on": null, "events": [{"on": "2027-01-11", "kind": "heat"}]}],
+        "services": [
+          {"id": "s2", "animal_id": "c2", "served_on": "2027-01-10", "state": "waiting", "ended_on": null},
+          {"id": "s3", "animal_id": "c3", "served_on": "2026-12-20", "state": "waiting", "ended_on": null},
+          {"id": "s4", "animal_id": "c4", "served_on": "2026-05-01", "state": "pregnant", "ended_on": null},
+          {"id": "s6", "animal_id": "c6", "served_on": "2026-12-20", "state": "waiting", "ended_on": null}]},
+      "out": [
+        {"task": "pregnancy:s3", "kind": "pregnancy", "due_on": "2027-01-24", "time": null, "about": "c3", "n": 43},
+        {"task": "calve:s4", "kind": "calve", "due_on": "2027-01-25", "time": null, "about": "c4", "n": 7, "on": "2027-02-08"},
+        {"task": "return:s2", "kind": "return", "due_on": "2027-01-31", "time": null, "about": "c2", "n": null},
+        {"task": "heat:c1", "kind": "heat", "due_on": "2027-02-01", "time": null, "about": "c1", "n": null, "on": "2027-02-02"}
+      ]
+    },
+    {
+      "id": "F055 a cow in milk is dried off sixty days before, and what an expert wrote for goats counts for goats",
+      "state": {"today": "2027-08-25", "me": {"id": 1, "can": ["daily"]}, "farm": {"settings": {"time_am": "05:30", "species": {"goat": {"gestation_days": 150, "cycle_days": 20}}}},
+        "milk": [{"on": "2027-08-25", "session": "am", "cows": []}, {"on": "2027-08-25", "session": "pm", "cows": []}],
+        "animals": [
+          {"id": "c1", "species": "cow", "sex": "f", "state": "milking", "calved_on": "2026-10-01", "events": []},
+          {"id": "g1", "species": "goat", "sex": "f", "state": "open", "calved_on": null, "events": []}],
+        "services": [
+          {"id": "s1", "animal_id": "c1", "served_on": "2027-01-10", "state": "pregnant", "ended_on": null},
+          {"id": "s2", "animal_id": "g1", "served_on": "2027-04-05", "state": "pregnant", "ended_on": null}]},
+      "out": [
+        {"task": "calve:s2", "kind": "calve", "due_on": "2027-08-19", "time": null, "about": "g1", "n": 8, "on": "2027-09-02"},
+        {"task": "dry:c1", "kind": "dry", "due_on": "2027-08-21", "time": null, "about": "c1", "n": 56}
+      ]
+    },
+    {
+      "id": "F054 F058 afterbirth, a newborn, and a calf old enough by the farmer's own rule",
+      "state": {"today": "2027-02-01", "me": {"id": 1, "can": ["daily"]}, "farm": {"settings": {"wean_days": 60}},
+        "animals": [
+          {"id": "k1", "species": "cow", "sex": "f", "state": "calf", "born_on": "2027-01-31", "care": {"navel_on": "2027-01-31"}},
+          {"id": "k2", "species": "cow", "sex": "m", "state": "calf", "born_on": "2026-12-01", "care": {}},
+          {"id": "k3", "species": "cow", "sex": "m", "state": "bull", "born_on": "2026-01-01", "care": {}}],
+        "calvings": [{"id": "v1", "animal_id": "c1", "calved_on": "2027-01-31", "time": "22:10", "placenta": "waiting"}, {"id": "v2", "animal_id": "c2", "calved_on": "2027-01-31", "time": null, "placenta": "out"}]},
+      "out": [
+        {"task": "wean:k2", "kind": "wean", "due_on": "2027-01-30", "time": null, "about": "k2", "n": 62},
+        {"task": "placenta:v1", "kind": "placenta", "due_on": "2027-01-31", "time": "22:10", "about": "c1", "n": null},
+        {"task": "calf:k1", "kind": "calf", "due_on": "2027-01-31", "time": null, "about": "k1", "n": null, "what": ["colostrum"]}
+      ]
+    },
+    {
+      "id": "F041 her milk fell by a fifth; a day with one milking missing is no fall",
+      "state": {"today": "2027-02-01", "me": {"id": 1, "can": ["daily"]}, "farm": {"settings": null},
+        "animals": [
+          {"id": "c1", "species": "cow", "sex": "f", "state": "milking", "calved_on": "2026-12-01", "events": []},
+          {"id": "c2", "species": "cow", "sex": "f", "state": "milking", "calved_on": "2026-12-01", "events": []}],
+        "milk": [
+          {"on": "2027-01-27", "session": "am", "cows": {"c1": 5000, "c2": 5000}}, {"on": "2027-01-27", "session": "pm", "cows": {"c1": 5000, "c2": 5000}},
+          {"on": "2027-01-28", "session": "am", "cows": {"c1": 5000, "c2": 5000}}, {"on": "2027-01-28", "session": "pm", "cows": {"c1": 5000, "c2": 5000}},
+          {"on": "2027-01-30", "session": "am", "cows": {"c1": 5000, "c2": 5000}}, {"on": "2027-01-30", "session": "pm", "cows": {"c1": 5000, "c2": 5000}},
+          {"on": "2027-01-31", "session": "am", "cows": {"c1": 4000, "c2": 5000}}, {"on": "2027-01-31", "session": "pm", "cows": {"c1": 4000}},
+          {"on": "2027-02-01", "session": "am", "cows": {"c1": 1000}}, {"on": "2027-02-01", "session": "pm", "cows": {"c1": 1000}}]},
+      "out": [
+        {"task": "milk_drop:c1", "kind": "milk_drop", "due_on": "2027-02-01", "time": null, "about": "c1", "n": 20}
+      ]
     }
   ]
 }

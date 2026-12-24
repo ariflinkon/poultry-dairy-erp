@@ -19,6 +19,11 @@ final class Today
 
     private const BOOK_DAYS = 7;
 
+    /** Days before the calving to make things ready, and days in which a newborn is looked after. */
+    private const READY_DAYS = 14;
+
+    private const CARE_DAYS = 3;
+
     /** @return list<array{task: string, kind: string, due_on: string, time: ?string, about: ?string, n: ?int, title?: string, what?: list<string>}> */
     public static function tasks(array $s): array
     {
@@ -99,6 +104,8 @@ final class Today
             }
         }
 
+        self::herd($s, $add);
+
         foreach ($s['items'] ?? [] as $i) {
             $left = Calc::daysLeft($i['in_store'], $i['use_per_day'] ?? 0);
             if ($i['kind'] === 'feed' && $left !== null && $left <= self::LOW_DAYS) {
@@ -123,7 +130,7 @@ final class Today
                 $due = Calc::addDays($due, intdiv(Calc::ageDays($due, $today), $t['repeat_days']) * $t['repeat_days']);
             }
             if ($due <= $today) {
-                $add("own:{$t['id']}", $due, $t['time'] ?? null, $t['unit_id'] ?? $t['batch_id'] ?? $t['animal_id'] ?? null, null, ['title' => $t['title']]);
+                $add("own:{$t['id']}", $due, $t['time'] ?? null, $t['unit_id'] ?? $t['batch_id'] ?? $t['animal_id'] ?? null, null, ['title' => $t['title']] + (isset($t['group']) ? ['group' => $t['group']] : []));
             }
         }
 
@@ -131,6 +138,106 @@ final class Today
         usort($list, fn ($a, $b) => [$a['due_on'], $a['time'] ?? '99', $a['task']] <=> [$b['due_on'], $b['time'] ?? '99', $b['task']]);
 
         return $list;
+    }
+
+    /** What the animals need: heat, a look after the service, drying off, calving, calves, and a cow whose milk drops. */
+    private static function herd(array $s, callable $add): void
+    {
+        $today = $s['today'];
+        $set = $s['farm']['settings'] ?? [];
+        $running = $last = [];
+        foreach ($s['services'] ?? [] as $v) {
+            $last[$v['animal_id']] = max($last[$v['animal_id']] ?? '', $v['served_on']);
+            if ($v['ended_on'] === null && in_array($v['state'], ['waiting', 'pregnant', 'unknown'], true)) {
+                $running[$v['animal_id']] = $v;
+            }
+        }
+        foreach ($s['animals'] ?? [] as $a) {
+            $rules = Herd::rules($set, $a['species'] ?? 'cow');
+            $id = $a['id'];
+            if ($a['state'] === 'calf') {
+                $care = $a['care'] ?? [];
+                $age = ($a['born_on'] ?? null) === null ? null : Calc::ageDays($a['born_on'], $today);
+                $what = array_values(array_filter(['colostrum', 'navel'], fn ($w) => ! isset($care[$w === 'navel' ? 'navel_on' : 'colostrum_min'])));
+                if ($age !== null && $age <= self::CARE_DAYS && $what !== []) {
+                    $add("calf:$id", $a['born_on'], null, $id, null, ['what' => $what]);
+                }
+                if ($age !== null && isset($set['wean_days']) && $age >= $set['wean_days']) {
+                    $add("wean:$id", Calc::addDays($a['born_on'], $set['wean_days']), null, $id, $age);
+                }
+
+                continue;
+            }
+            if (($a['sex'] ?? null) !== 'f') {
+                continue;
+            }
+            $v = $running[$id] ?? null;
+            $calving = $v !== null && $rules['gestation'] !== null ? Calc::addDays($v['served_on'], $rules['gestation']) : null;
+            if ($v === null) {
+                $heats = array_column(array_filter($a['events'] ?? [], fn ($e) => $e['kind'] === 'heat'), 'on');
+                $seen = max([$last[$id] ?? '', ...$heats]);
+                $rested = ($a['calved_on'] ?? null) === null || Calc::ageDays($a['calved_on'], $today) >= $rules['wait'];
+                if ($seen !== '' && $seen >= ($a['calved_on'] ?? '') && $rested && $rules['cycle'] !== null) {
+                    $next = Calc::nextHeat($seen, $rules['cycle'], Calc::addDays($today, -1));
+                    if ($next <= Calc::addDays($today, 1)) {
+                        $add("heat:$id", $next < $today ? $next : $today, null, $id, null, ['on' => $next]);
+                    }
+                }
+            } elseif ($v['state'] !== 'pregnant') {
+                $back = $rules['cycle'] === null ? null : Calc::addDays($v['served_on'], $rules['cycle']);
+                $check = $rules['check'] === null ? null : Calc::addDays($v['served_on'], $rules['check']);
+                if ($check !== null && $check <= $today) {
+                    if ($v['state'] === 'waiting') {
+                        $add("pregnancy:{$v['id']}", $check, null, $id, Calc::ageDays($v['served_on'], $today));
+                    }
+                } elseif ($back !== null && $back <= $today && Calc::ageDays($back, $today) <= self::STEP_DAYS) {
+                    $add("return:{$v['id']}", $back, null, $id);
+                }
+            }
+            if ($calving !== null && $v['state'] === 'pregnant') {
+                if ($a['state'] === 'milking' && $rules['dry'] !== null && ($dry = Calc::addDays($calving, -$rules['dry'])) <= $today) {
+                    $add("dry:$id", $dry, null, $id, Calc::ageDays($today, $calving));
+                }
+                if (($ready = Calc::addDays($calving, -self::READY_DAYS)) <= $today) {
+                    $add("calve:{$v['id']}", $ready, null, $id, Calc::ageDays($today, $calving), ['on' => $calving]);
+                }
+            }
+            if ($a['state'] === 'milking' && ($percent = self::milkDrop($s['milk'] ?? [], $id, $today, $set['signal_percent'] ?? 15)) !== null) {
+                $add("milk_drop:$id", $today, null, $id, $percent);
+            }
+        }
+        foreach ($s['calvings'] ?? [] as $c) {
+            if ($c['placenta'] === 'waiting') {
+                $add("placenta:{$c['id']}", $c['calved_on'], $c['time'] ?? null, $c['animal_id']);
+            }
+        }
+    }
+
+    /**
+     * By how many percent the milk of yesterday is below the cow's own seven days before it, or null.
+     * A day on which a milking was not written says nothing and is left out.
+     */
+    public static function milkDrop(array $milk, string $cow, string $today, int $limit): ?int
+    {
+        $days = $times = [];
+        foreach ($milk as $m) {
+            if (isset($m['cows'][$cow]) && $m['on'] < $today) {
+                $days[$m['on']] = ($days[$m['on']] ?? 0) + $m['cows'][$cow];
+                $times[$m['on']] = ($times[$m['on']] ?? 0) + 1;
+            }
+        }
+        $yesterday = Calc::addDays($today, -1);
+        if (! isset($days[$yesterday]) || $times[$yesterday] < max($times)) {
+            return null;
+        }
+        $before = [];
+        for ($i = 7; $i > 0; $i--) {
+            $on = Calc::addDays($yesterday, -$i);
+            $before[] = ($times[$on] ?? 0) === max($times) ? $days[$on] : null;
+        }
+        $trend = Calc::trend($days[$yesterday], $before, $limit);
+
+        return $trend['signal'] === 'low' ? Calc::ratio([-$trend['changeX10']], 10) : null;
     }
 
     /** Days before today without a daily entry. They stay empty until somebody writes them; no number is guessed. */

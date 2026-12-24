@@ -1,4 +1,6 @@
 import 'eggs.dart';
+import 'herd.dart';
+import 'said.dart';
 import 'text.dart';
 import 'today.dart';
 
@@ -13,13 +15,25 @@ abstract final class TaskWords {
     if (id == null) return null;
     final batch = _named(s, 'batches', id);
     if (batch != null) return '${_named(s, 'units', batch['unit_id'])?['name'] ?? batch['name']}';
-    final animal = _named(s, 'animals', id);
+    final animal = Herd.find(s, id);
     if (animal != null) return animalName(animal);
     return (_named(s, 'units', id) ?? _named(s, 'items', id))?['name'] as String?;
   }
 
-  static String animalName(Json a) =>
-      a['name'] as String? ?? tr('ট্যাগ ${Say.digits('${a['tag']}')}', 'Tag ${a['tag']}');
+  static String animalName(Json a) => switch ((a['name'], a['tag'])) {
+    (final String name, _) => name,
+    (_, final String tag) => tr('ট্যাগ ${Say.digits(tag)}', 'Tag $tag'),
+    _ =>
+      a['born_on'] == null
+          ? StateWords.animal('${a['state']}')
+          : tr('${Say.date('${a['born_on']}')}-এর বাছুর', 'Calf of ${Say.date('${a['born_on']}')}'),
+  };
+
+  static String _calving(int n) => switch (n) {
+    > 0 => tr('প্রসবের আর ${Say.days(n)}', '${Say.days(n)} to calving'),
+    0 => tr('আজ প্রসবের সম্ভাব্য দিন', 'she is due today'),
+    _ => tr('সম্ভাব্য দিন ${Say.days(-n)} আগে গেছে, ডাক্তারকে জানান', '${Say.days(-n)} over, tell the vet'),
+  };
 
   static ({String icon, String title, String? under}) of(Json s, Json task, {String? today}) {
     final n = task['n'] as int?, where = about(s, task);
@@ -81,6 +95,57 @@ abstract final class TaskWords {
             ? tr('সকালের দুধ লিখুন', 'Write the morning milk')
             : tr('বিকালের দুধ লিখুন', 'Write the evening milk'),
         under: tr('${Say.number(n!)}টি গাভী দুধে', n == 1 ? '1 cow in milk' : '${Say.number(n)} cows in milk'),
+      ),
+      'heat' => (
+        icon: 'farm/cow',
+        title: joined(tr('গরম হয় কি না দেখুন', 'watch for heat'), where),
+        under: tr('সম্ভাব্য দিন ${Say.date('${task['on']}')}', 'expected on ${Say.date('${task['on']}')}'),
+      ),
+      'return' => (
+        icon: 'farm/semen-straw',
+        title: joined(tr('বীজের পর ফিরে গরম হলো কি?', 'did she come back into heat?'), where),
+        under: tr('সকাল-বিকাল দেখুন', 'look in the morning and evening'),
+      ),
+      'pregnancy' => (
+        icon: 'ui/stethoscope',
+        title: joined(tr('গর্ভ পরীক্ষার সময়', 'time for the pregnancy test'), where),
+        under: tr('বীজের পর ${Say.days(n!)}', '${Say.days(n)} after the service'),
+      ),
+      'dry' => (
+        icon: 'farm/milk-can',
+        title: joined(tr('দুধ শুকানোর সময়', 'time to dry her off'), where),
+        under: _calving(n!),
+      ),
+      'calve' => (
+        icon: 'farm/calf',
+        title: joined(tr('প্রসবের প্রস্তুতি নিন', 'make ready for calving'), where),
+        under: _calving(n!),
+      ),
+      'placenta' => (
+        icon: 'ui/warning',
+        title: joined(tr('ফুল পড়েছে কি?', 'is the afterbirth out?'), where),
+        under: tr('২৪ ঘণ্টায় না পড়লে ডাক্তার ডাকুন', 'call the vet if it is not out after 24 hours'),
+      ),
+      'calf' => (
+        icon: 'farm/calf',
+        title: joined(
+          [
+            if ((task['what'] as List).contains('colostrum')) tr('শালদুধ', 'first milk'),
+            if ((task['what'] as List).contains('navel')) tr('নাভির যত্ন', 'care of the navel'),
+          ].join(tr(' ও ', ' and ')),
+          where,
+        ),
+        under: tr('নতুন বাছুর, দেওয়া হলে লিখুন', 'newborn, write it when it is done'),
+      ),
+      'wean' => (
+        icon: 'farm/calf',
+        title: joined(tr('দুধ ছাড়ানোর বয়স হয়েছে', 'old enough to wean'), where),
+        under: tr('বয়স ${Say.days(n!)}', '${Say.days(n)} old'),
+      ),
+      'milk_drop' => (
+        icon: 'ui/trend-down',
+        title: joined(tr('দুধ ${Say.number(n!)}% কমেছে', 'milk is down by ${Say.number(n)}%'), where),
+        under: tr('গাভীটিকে দেখুন: খাওয়া, পানি, ওলান, জ্বর', 'look at her: feed, water, udder, fever'),
       ),
       'feed_low' => (
         icon: 'farm/feed-sack',

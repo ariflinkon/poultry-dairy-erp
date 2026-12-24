@@ -159,6 +159,44 @@ final class Calc
         ];
     }
 
+    /** Days since the last calving, and how many of them went by without a pregnancy beyond the goal. */
+    public static function openDays(string $calved, ?string $served, string $today, int $goal): array
+    {
+        $open = self::ageDays($calved, $served ?? $today);
+
+        return ['open' => $open, 'lost' => max(0, $open - $goal)];
+    }
+
+    /** The next heat on this day or later, counted on from the last one. */
+    public static function nextHeat(string $last, int $cycleDays, string $from): string
+    {
+        $gone = max(0, self::ageDays($last, $from));
+
+        return self::addDays($last, max(1, intdiv($gone + $cycleDays - 1, $cycleDays)) * $cycleDays);
+    }
+
+    /** About twelve hours after the heat was first seen: seen in the morning, serve in the evening. Minutes count from midnight. */
+    public static function serveAt(string $seen, int $minute): array
+    {
+        $at = $minute + 720;
+
+        return ['on' => self::addDays($seen, intdiv($at, 1440)), 'minute' => $at % 1440];
+    }
+
+    // Weight of an animal
+
+    /** Girth × girth × length ÷ 300 in inches gives pounds; the same in centimetres and grams. A guess, not a weighing. */
+    public static function tapeWeight(int $girthCm, int $lengthCm): int
+    {
+        return self::ratio([$girthCm, $girthCm, $lengthCm, 45_359_237], 491_611_920);
+    }
+
+    /** Grams a day between two weighings. */
+    public static function dailyGain(int $fromG, int $toG, int $days): ?int
+    {
+        return $days > 0 ? self::ratio([$toG - $fromG], $days) : null;
+    }
+
     /** A day of the moon calendar by the usual table. The sighting of the moon can move it by a day or two. */
     public static function moonDay(int $year, int $month, int $day): string
     {

@@ -27,7 +27,7 @@ class FilesController extends Controller
     {
         $d = $request->validate([
             'id' => 'required|uuid', 'file' => 'required|file|max:'.self::MOST_KB, 'work_date' => 'required|date_format:Y-m-d', 'note' => 'nullable|string|max:300',
-            'unit_id' => 'nullable|uuid', 'batch_id' => 'nullable|uuid', 'animal_id' => 'nullable|uuid',
+            'unit_id' => 'nullable|uuid', 'batch_id' => 'nullable|uuid', 'animal_id' => 'nullable|uuid', 'part' => 'nullable|in:face,left,right',
         ]);
         $me = app(CurrentFarm::class)->membership();
         $token = $request->attributes->get('token');
@@ -54,7 +54,7 @@ class FilesController extends Controller
         }
         $body = $request->file('file')->getContent();
         Storage::disk('local')->put(self::path($me->farm_id, $d['id']), Crypt::encryptString($body));
-        File::create(['id' => $d['id'], 'user_id' => $me->user_id, 'kind' => self::KINDS[$mime], 'unit_id' => $unit, 'batch_id' => $batch?->id, 'animal_id' => $animal?->id,
+        File::create(['id' => $d['id'], 'user_id' => $me->user_id, 'kind' => self::KINDS[$mime], 'part' => $d['part'] ?? null, 'unit_id' => $unit, 'batch_id' => $batch?->id, 'animal_id' => $animal?->id,
             'work_date' => $d['work_date'], 'mime' => $mime, 'bytes' => strlen($body), 'note' => $d['note'] ?? null]);
         Desk::note('file.add', array_filter(['id' => $d['id'], 'kind' => self::KINDS[$mime], 'unit_id' => $unit, 'batch_id' => $batch?->id, 'animal_id' => $animal?->id]), $token->client, $token->device);
 

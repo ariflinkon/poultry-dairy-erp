@@ -45,8 +45,10 @@ final class FarmState
             return $state;
         }
         $batches = $here(Batch::query())->where('state', '!=', 'closed')->orderBy('placed_on')->get();
-        $animals = $here(Animal::query())->whereNotIn('state', ['sold', 'dead'])->orderBy('milk_order')->orderBy('name')->get();
+        $animals = $here(Animal::query())->whereNotIn('state', HerdBook::GONE)->orderBy('milk_order')->orderBy('name')->get();
 
+        // What the vet wrote with their own key is told apart from what the farm wrote.
+        $byVet = Operation::where('type', 'treatment.save')->where('status', 'done')->whereIn('user_id', Membership::where('role', 'vet')->select('user_id'))->get()->pluck('data.id')->all();
         $units = ($own === null ? Unit::query() : Unit::whereIn('id', $own))->orderBy('name')->get()->keyBy('id');
         $days = DayBook::flocks($batches->pluck('id')->all(), $today, $money);
         $state += [
@@ -54,19 +56,19 @@ final class FarmState
             'batches' => $batches->map(fn ($b) => $b->only('id', 'unit_id', 'name', 'kind', 'breed', 'state', 'isolated', 'placed_on', 'counted_from', 'standard_id', 'hatchery_id')
                 + ['plan' => (object) array_diff_key($b->plan ?? [], $money ? [] : ['rear_p' => 1, 'end_p' => 1]), 'lay_weeks' => self::layWeeks($b, $today), 'days' => $days[$b->id] ?? [], 'crowded' => Standards::crowded($units->get($b->unit_id), Ledger::balance('birds', 'shed', ['batch_id' => $b->id])), 'figures' => ['missing_days' => count(Today::missing($b->only('placed_on', 'counted_from') + ['days' => $days[$b->id] ?? []], $today))]
                     + array_diff_key(FlockFigures::of($b, $today), $money ? [] : array_flip(self::MONEY))]),
-            'animals' => $animals->map->only('id', 'unit_id', 'species', 'sex', 'name', 'tag', 'breed', 'born_on', 'mother_id', 'state', 'state_since', 'milk_order'),
             'standards' => (object) Standards::rows($batches->pluck('standard_id')->filter()->unique()),
             'milk' => $animals->isEmpty() ? [] : DayBook::milk($today, $own === null ? null : $animals->pluck('id')->all()),
             'items' => self::items($money, $today),
-            'tasks' => $here(Task::where('ended', false)->when($own !== null, fn ($q) => $q->where(fn ($q) => $q->whereNull('for_id')->orWhere('for_id', $member->id))))->orderBy('due_on')->get()
-                ->map->only('id', 'title', 'unit_id', 'batch_id', 'animal_id', 'for_id', 'due_on', 'time', 'repeat_days'),
+            'tasks' => $here(Task::where('ended', false)->where(fn ($q) => $q->whereNull('animal_id')->orWhereIn('animal_id', $animals->pluck('id')))->when($own !== null, fn ($q) => $q->where(fn ($q) => $q->whereNull('for_id')->orWhere('for_id', $member->id))))->orderBy('due_on')->get()
+                ->map->only('id', 'title', 'unit_id', 'batch_id', 'animal_id', 'group', 'for_id', 'due_on', 'time', 'repeat_days'),
             'marks' => TaskMark::where('updated_at', '>', now()->subDays(60))->get()->map->only('task', 'due_on', 'state', 'until'),
-            'files' => $here(File::where('removed', false)->where('work_date', '>=', Calc::addDays($today, -30)))->orderByDesc('created_at')->limit(300)->get()
-                ->map->only('id', 'kind', 'unit_id', 'batch_id', 'animal_id', 'work_date', 'mime', 'bytes', 'note'),
+            'files' => $here(File::where('removed', false)->where(fn ($q) => $q->where('work_date', '>=', Calc::addDays($today, -30))->orWhereIn('animal_id', $animals->pluck('id'))))->orderByDesc('created_at')->limit(500)->get()
+                ->map->only('id', 'kind', 'part', 'unit_id', 'batch_id', 'animal_id', 'work_date', 'mime', 'bytes', 'note'),
             // Everybody who writes or sells needs the lock, also without a network. Why the medicine was given is for health only.
             'holds' => Treatment::where('state', '!=', 'void')->where(fn ($q) => $q->whereIn('batch_id', $batches->pluck('id'))->orWhereIn('animal_id', $animals->pluck('id')))
-                ->get()->map->only('id', 'batch_id', 'animal_id', 'starts_on', 'last_dose_on', 'meat_days', 'milk_days', 'egg_days', ...($member->can('see.health') ? ['medicine', 'reason', 'dose', 'antibiotic', 'advised_by', 'period_source', 'state'] : [])),
-        ];
+                ->get()->map(fn ($t) => $t->only('id', 'batch_id', 'animal_id', 'starts_on', 'last_dose_on', 'meat_days', 'milk_days', 'egg_days', ...($member->can('see.health') ? ['medicine', 'reason', 'dose', 'antibiotic', 'advised_by', 'period_source', 'state'] : []))
+                    + ($member->can('see.health') ? ['vet' => in_array($t->id, $byVet, true)] : [])),
+        ] + HerdBook::of($animals, $today, $money, $own === null);
         if ($own === null) {
             $state['past'] = Batch::where('state', 'closed')->orderByDesc('closed_on')->orderByDesc('updated_at')->limit(40)->get()
                 ->map(fn ($b) => $b->only('id', 'unit_id', 'name', 'kind', 'breed', 'placed_on', 'closed_on', 'hatchery_id') + ['figures' => array_diff_key($b->snapshot, $money ? [] : array_flip(self::MONEY))]);
