@@ -2,6 +2,7 @@ import 'calc.dart';
 import 'dealers.dart';
 import 'forms.dart';
 import 'plan.dart';
+import 'staff.dart';
 import 'text.dart';
 import 'today.dart';
 
@@ -20,6 +21,8 @@ abstract final class Shelf {
     'safety': ['visitor', 'safety', 'power', 'air', 'waste'],
     'store': ['stock', 'recipe', 'ration', 'nutrient', 'order', 'plot', 'silage'],
     'clients': ['visit', 'lift'],
+    'staff': ['hand', 'attend', 'ill'],
+    'office': ['paper'],
     'money': ['parties', 'contract', 'customer', 'loan', 'machine', 'partner', 'statement', 'own'],
   };
 
@@ -28,6 +31,8 @@ abstract final class Shelf {
     'safety' => tr('জৈব নিরাপত্তা ও ঘরের অবস্থা', 'Biosecurity and the houses'),
     'store' => tr('খাদ্য ও মজুদ', 'Feed and store'),
     'clients' => tr('পরিদর্শন ও তোলা', 'Visits and liftings'),
+    'staff' => tr('কর্মী ও হাজিরা', 'Workers'),
+    'office' => tr('কাগজপত্র', 'Papers'),
     _ => tr('দেনা-পাওনা ও সম্পদ', 'Debts and assets'),
   };
 
@@ -170,6 +175,30 @@ abstract final class Shelf {
       about: tr('কোন খামার থেকে কোন দিন কত', 'From which farm, on which day, how many'),
       type: 'lift.save',
     ),
+    'hand' => (
+      icon: 'ui/users-three',
+      title: tr('কর্মী ও বেতন', 'Workers and wages'),
+      about: tr('বেতন, অগ্রিম, বোনাস ও কত বাকি', 'Wage, advance, bonus and what is open'),
+      type: 'hand.save',
+    ),
+    'attend' => (
+      icon: 'ui/calendar-check',
+      title: tr('হাজিরা', 'Attendance'),
+      about: tr('দিনে একবার, সবার একসঙ্গে', 'Once a day, everybody at once'),
+      type: 'attend.save',
+    ),
+    'ill' => (
+      icon: 'ui/thermometer-simple',
+      title: tr('কর্মীর অসুস্থতা', 'Illness of workers'),
+      about: tr('জ্বর হলে কাকে জানাবেন', 'Whom to tell about a fever'),
+      type: 'ill.save',
+    ),
+    'paper' => (
+      icon: 'ui/file-text',
+      title: tr('খামারের কাগজ', 'Papers of the farm'),
+      about: tr('নিবন্ধন, লাইসেন্স ও মেয়াদের দিন', 'Registration, licences and when they end'),
+      type: 'paper.save',
+    ),
     'customer' => (
       icon: 'farm/milk-can',
       title: tr('রোজকার দুধের বাড়ি', 'Houses with daily milk'),
@@ -261,6 +290,9 @@ abstract final class Shelf {
 
   static bool _keeps(Json view, String b) => switch (b) {
     'visit' || 'lift' => false,
+    'hand' || 'attend' => _can(view, 'accept') || _can(view, 'see.money'),
+    'ill' => _can(view, 'daily') || _can(view, 'accept'),
+    'paper' => _can(view, 'farm.manage'),
     'contract' => (_can(view, 'see.money') || _can(view, 'buy')) && _keepsBirds(view),
     'vaccines' => view['vaccinations'] != null,
     'medicines' => _can(view, 'see.health'),
@@ -437,6 +469,48 @@ abstract final class Shelf {
         r['vehicle'] as String?,
         r['buyer'] as String?,
       ], open() ?? (until == null ? on : Say.when(until, today))),
+      'hand' => () {
+        final h = Staff.line(view, r);
+        return row('${r['name']}', h.under, open() ?? h.value);
+      }(),
+      'attend' => () {
+        final marks = (r['marks'] as Map).cast<String, int>();
+        String? name(String id) => Staff.hand(view, id)?['name'] as String?;
+        return row(
+          tr(
+            '${Say.number(marks.values.where((m) => m > 0).length)} জন এসেছেন',
+            '${marks.values.where((m) => m > 0).length} came',
+          ),
+          [
+            for (final e in marks.entries)
+              if (e.value == 0)
+                tr('আসেননি: ${name(e.key) ?? ''}', 'away: ${name(e.key) ?? ''}')
+              else if (e.value == 1)
+                tr('আধা দিন: ${name(e.key) ?? ''}', 'half a day: ${name(e.key) ?? ''}'),
+          ],
+          on,
+        );
+      }(),
+      'ill' => row('${r['who']}', [
+        r['fever'] == true ? tr('জ্বর আছে', 'has a fever') : tr('জ্বর নেই', 'no fever'),
+        if (r['near'] == true) tr('অসুস্থ বা মৃত পাখি বা পশু ধরেছেন', 'touched ill or dead birds or animals'),
+        if (r['told'] != null) tr('জানানো হয়েছে: ${r['told']}', 'told: ${r['told']}'),
+      ], open() ?? on),
+      'paper' => row(
+        '${r['name']}',
+        [
+          if (r['what'] != 'other') Forms.word('paper', '${r['what']}'),
+          if (r['number'] != null) tr('নম্বর ${r['number']}', 'number ${r['number']}'),
+          r['office'] as String?,
+          if (until != null) tr('মেয়াদ ${Say.date(until)}', 'good until ${Say.date(until)}'),
+        ],
+        open() ??
+            switch (until == null ? null : Calc.ageDays(placedOn: today, on: until)) {
+              null => null,
+              final int n when n < 0 => tr('মেয়াদ শেষ', 'Ended'),
+              final int n => tr('আর ${Say.days(n)}', '${Say.days(n)} left'),
+            },
+      ),
       'own' => row(Forms.word('own', '${r['what']}'), [on, where, r['note'] as String?], taka('amount_p')),
       'loan' => row(
         where ?? '',
@@ -518,6 +592,12 @@ abstract final class Shelf {
         final left = (_named(view, 'batches', r['batch_id'])?['figures'] as Map?)?['left'];
         return left == 0 ? [settle, things] : [things, settle];
       }(),
+      'hand' when r['open'] == true => [
+        ('ui/hand-coins', tr('বেতন দিন', 'Pay the wage'), 'wage.pay', Staff.wage(view, r)),
+        ('ui/coins', tr('অগ্রিম দিন', 'Give an advance'), 'wage.pay', {'id': r['id'], 'what': 'advance'}),
+        if (Staff.batches(view).isNotEmpty)
+          ('ui/coins', tr('ব্যাচ বোনাস দিন', 'Give a bonus'), 'wage.pay', {'id': r['id'], 'what': 'bonus'}),
+      ],
       'partner' => [
         ('ui/coins', tr('টাকা দিলেন বা তুললেন', 'Put in or took out'), 'partner.move', {'id': r['id']}),
       ],
@@ -595,6 +675,9 @@ abstract final class Shelf {
           'gave',
           'settled',
           'ours',
+          'advance_p',
+          'paid',
+          if (r['kind'] == 'attend') 'id',
         }.contains(e.key))
           e.key: e.value,
       if (r['kind'] != 'contract') 'about': ?(r['batch_id'] ?? r['animal_id']),
@@ -603,7 +686,7 @@ abstract final class Shelf {
 
   static bool ends(Json view, Json r) =>
       r['open'] == true &&
-      !const {'loan', 'machine', 'partner'}.contains(r['kind']) &&
+      !const {'loan', 'machine', 'partner', 'attend'}.contains(r['kind']) &&
       Forms.may(view, '${r['kind']}.save') &&
       _can(view, 'daily');
 

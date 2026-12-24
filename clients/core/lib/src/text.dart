@@ -75,6 +75,12 @@ abstract final class Say {
     return '${digits('${d.day}')} ${tr(m.$1, m.$2)}';
   }
 
+  /// ডিসেম্বর ২০২৬ from 2026-12.
+  static String month(String month) {
+    final m = _months[int.parse(month.substring(5)) - 1], year = month.substring(0, 4);
+    return '${tr(m.$1, m.$2)} ${digits(year)}';
+  }
+
   static String weekday(String day) {
     final w = _week[DateTime.parse(day).weekday - 1];
     return tr(w.$1, w.$2);

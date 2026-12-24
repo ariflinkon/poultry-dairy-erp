@@ -16,7 +16,10 @@ void main() {
         '${e.type}: ${e.answer} ${e.data}',
     ];
     final today = store.today, shed = Store.newId(), batch = Store.newId(), cow = Store.newId(), party = Store.newId();
-    final things = {for (final k in const ['feed', 'medicine', 'vaccine']) k: Store.newId()}, mix = Store.newId();
+    final things = {
+          for (final k in const ['feed', 'medicine', 'vaccine']) k: Store.newId(),
+        },
+        mix = Store.newId();
     store
       ..write('unit.save', {'id': shed, 'name': 'শেড', 'type': 'shed', 'capacity': 1000})
       ..write('party.save', {'id': party, 'kind': 'dealer', 'name': 'ডিলার'})
@@ -33,13 +36,25 @@ void main() {
       ..write('animal.save', {'id': cow, 'species': 'cow', 'sex': 'f', 'name': 'লালি', 'state': 'milking'});
 
     Object? answer(Ask q, String type, {required bool full}) => switch (q.kind) {
+      'text' when q.key == 'settings.ill_phone' => '01700000000',
       'text' || 'long' => 'লেখা ${q.key}',
       'number' || 'qty' => switch (q.key) {
-        'share_x100' => 100, 'months' => 24, 'temp_c10' => 315, 'meat_days' || 'milk_days' || 'egg_days' => 7, 'cut_days' || 'repeat_days' || 'credit_days' => 30, 'morning' || 'humid' => 60,
-        'most_x10' => 300, 'interest_p' || 'end_p' => 0, 'vials' => 2, 'amount_p' when type == 'debt.offset' => 100, _ => 1000, //
+        'share_x100' => 100,
+        'months' => 24,
+        'temp_c10' => 315,
+        'meat_days' || 'milk_days' || 'egg_days' => 7,
+        'cut_days' || 'repeat_days' || 'credit_days' => 30,
+        'morning' || 'humid' => 60,
+        'most_x10' => 300,
+        'interest_p' || 'end_p' || 'less_p' => 0,
+        'vials' => 2,
+        'amount_p' when type == 'debt.offset' => 100,
+        _ => 1000, //
       },
+      'choose' => q.choices.first.value,
       'pick' => switch (q.key) {
-        'kind' => q.choices.first.value, _ => q.choices.last.value, //
+        'kind' => q.choices.first.value,
+        _ => q.choices.last.value, //
       },
       'many' => [for (final c in q.choices.take(3)) c.value],
       'yes' => false,
@@ -54,7 +69,10 @@ void main() {
       'item' => things[q.of ?? 'feed'],
       'pay' => {'way': 'part', 'paid': 0, 'party': party, 'account': 'bank'},
       'lines' => [
-        {for (final l in q.lines) if (full || l.must) l.key: answer(l, type, full: full)},
+        {
+          for (final l in q.lines)
+            if (full || l.must) l.key: answer(l, type, full: full),
+        },
       ],
       _ => fail(q.kind),
     };
@@ -62,8 +80,9 @@ void main() {
     final ids = <String, String>{};
     var grown = '';
     for (final full in [false, true]) {
-      final view = store.view!;
       for (final type in Forms.types) {
+        // Who works here was written a moment ago with another form, and is marked and paid now.
+        final view = store.view!;
         if (type == 'month.lock' || type == 'month.open') continue;
         // The forms of a dealer's own panel are tried there: tests/Web/dealers.test.mjs.
         if (const ['visit.save', 'lift.save'].contains(type)) continue;
@@ -79,18 +98,32 @@ void main() {
         // One of several is enough here.
         if (type == 'air.save') a['humid'] = 70;
         if (type == 'nutrient.save') a['values.protein'] = 850;
+        if (type == 'wage.pay') a['id'] = ids['hand.save'];
         if (type == 'loan.pay') a['id'] = ids['loan.save'];
         if (type == 'partner.move') a['id'] = ids['partner.save'];
         if (type == 'plot.cut') a['id'] = ids['plot.save'];
         // A contract is about a batch without one, can only give back what came, and is settled when the birds are gone.
         if (type == 'contract.save') {
           a['batch_id'] = grown = Store.newId();
-          store.write('batch.place', {'id': grown, 'unit_id': shed, 'name': 'চুক্তি', 'kind': 'broiler', 'bought': 10, 'price_p': 0});
+          store.write('batch.place', {
+            'id': grown,
+            'unit_id': shed,
+            'name': 'চুক্তি',
+            'kind': 'broiler',
+            'bought': 10,
+            'price_p': 0,
+          });
         }
         if (type == 'contract.give' || type == 'contract.settle') a['id'] = ids['contract.save'];
         if (type == 'contract.give') a['way'] = 'in';
         if (type == 'contract.settle') {
-          store.write('batch.sell', {'batch_id': grown, 'birds': 10, 'weight_g': 19000, 'price_p': 0, 'party_id': party});
+          store.write('batch.sell', {
+            'batch_id': grown,
+            'birds': 10,
+            'weight_g': 19000,
+            'price_p': 0,
+            'party_id': party,
+          });
         }
         if (type == 'treatment.use') a['treatment_id'] = ids['treatment.save'];
         if (type == 'vaccine.give') a['id'] = ids['vaccine.save'];
@@ -121,7 +154,7 @@ void main() {
         if (again == null) continue;
         final type = '${r['kind']}.save', a = Forms.start(view, type, again);
         expect(Forms.lacks(view, type, a), isNull, reason: '$type $a');
-        store.write(type, Forms.data(view, type, a));
+        store.write(type, Forms.data(view, type, a, id: Store.newId()));
       }
     }
     for (final v in (view['vaccinations'] as List).cast<Json>()) {

@@ -369,6 +369,19 @@ abstract final class Calc {
     return (feeP: fee, bonusP: bonus, cutP: cut, totalP: fee + bonus - cut);
   }
 
+  /// What somebody earned in a month (F136). Paid by the month, only the days away go off; paid by the day, only the days
+  /// that were written count. Half days are why everything is counted twice.
+  static int wage({
+    required String pay,
+    required int rateP,
+    required int monthDays,
+    required int countedDays,
+    required int absentX2,
+    required int presentX2,
+  }) => pay == 'day'
+      ? ratio([rateP, presentX2], [2])
+      : ratio([rateP, 2 * countedDays > absentX2 ? 2 * countedDays - absentX2 : 0], [2 * monthDays]);
+
   /// The profit when feed costs so much more a kilogram and the birds bring so much more or less.
   static ({int feedP, int saleP, int profitP}) whatIf({
     required int profitP,

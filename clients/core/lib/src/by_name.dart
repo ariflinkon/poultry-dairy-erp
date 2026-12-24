@@ -83,6 +83,15 @@ Object? calcByName(String fn, Map<String, dynamic> i) {
         ],
       );
       return {'feeP': r.feeP, 'bonusP': r.bonusP, 'cutP': r.cutP, 'totalP': r.totalP};
+    case 'wage':
+      return Calc.wage(
+        pay: i['pay'],
+        rateP: i['rateP'],
+        monthDays: i['monthDays'],
+        countedDays: i['countedDays'],
+        absentX2: i['absentX2'],
+        presentX2: i['presentX2'],
+      );
     case 'whatIf':
       final r = Calc.whatIf(
         profitP: i['profitP'],

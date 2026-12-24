@@ -48,7 +48,7 @@ test('every page opens at two widths, by day and night and with large letters, a
   for (const [width, look, size] of [[1366, 'day', 'normal'], [1920, 'night', 'normal'], [1366, 'night', 'large'], [768, 'day', 'normal']]) {
     await page.setViewportSize({ width, height: 900 });
     await page.evaluate(([l, s]) => localStorage.setItem('farm-choices', JSON.stringify({ lang: 'bn', look: l, size: s, narrow: false, feeds: {} })), [look, size]);
-    for (const path of ['/', '/owner', '/calendar', '/money/whatif', '/book', '/farm', `/batch/${batch}`, '/animals', `/animal/${animals.find((a) => a.name === 'লালী').id}`, '/herd', '/milk', '/fattening', '/left', `/keep/${batch}`, '/deaths', '/eggs', '/results', `/card/${past}`, '/plans', '/money', '/health', '/health/medicines', '/health/illness', '/health/antibiotics', '/health/vet', '/safety', '/store', '/store/mix', '/store/order', '/debts', '/debts/loan', `/party/${parties[0].id}`, '/money/profit', '/money/ahead', '/money/balance', '/money/buyers', '/money/feeds', '/around', '/history', '/people', '/farms', '/settings', '/no-such-page']) {
+    for (const path of ['/', '/owner', '/calendar', '/money/whatif', '/book', '/farm', `/batch/${batch}`, '/animals', `/animal/${animals.find((a) => a.name === 'লালী').id}`, '/herd', '/milk', '/fattening', '/left', `/keep/${batch}`, '/deaths', '/eggs', '/results', `/card/${past}`, '/plans', '/money', '/health', '/health/medicines', '/health/illness', '/health/antibiotics', '/health/vet', '/safety', '/store', '/store/mix', '/store/order', '/debts', '/debts/loan', `/party/${parties[0].id}`, '/money/profit', '/money/ahead', '/money/balance', '/money/buyers', '/money/feeds', '/staff', '/staff/attend', '/staff/ill', '/papers', '/reports', '/around', '/history', '/people', '/farms', '/settings', '/no-such-page']) {
       await go(path);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, true, `${path} at ${width}, ${look}, ${size}`);
     }
@@ -442,7 +442,7 @@ test('F126 the owner sees the largest loss first', async () => {
 
 test('F127 a dearer bag of feed and a lower price move the profit that is left', async () => {
   await go('/money/whatif');
-  await page.getByText('ব্যাচ ৭', { exact: true }).click();
+  await page.getByText('ব্যাচ ৩', { exact: true }).click();
   assert.equal(await page.locator('table.whatif').count(), 0, 'no profit without a price');
   await page.getByLabel(/^১ কেজির দর(?! কমলে)/).fill('২০০');
   await page.waitForSelector('table.whatif');
@@ -452,6 +452,60 @@ test('F127 a dearer bag of feed and a lower price move the profit that is left',
   await page.locator('table.whatif .cell').last().click();
   assert.notEqual(await head(), now);
   assert.match(await page.locator('.band').innerText(), /কম/);
+});
+
+test('F136 a day is marked for everybody at once, and a wage takes the advance off', async () => {
+  await go('/staff/attend');
+  await press('হাজিরা');
+  await page.getByText('না', { exact: true }).first().click();
+  await page.getByText('এসেছেন', { exact: true }).last().click();
+  await page.getByText('আধা দিন', { exact: true }).first().click();
+  await page.locator('.form-foot button').click();
+  await page.waitForSelector('.form-foot', { state: 'detached' });
+  const s = await state(), hand = s.books.hand.find((h) => h.name === 'রহিম');
+  const today = s.books.attend.find((r) => r.on === s.today);
+  assert.deepEqual(Object.values(today.marks).sort(), [1, 2]);
+  await go('/staff');
+  await page.locator('tr', { hasText: 'রহিম' }).getByRole('button', { name: 'বেতন দিন' }).click();
+  assert.match(await page.locator('form.form').innerText(), /হিসাবে হয়[\s\S]*অগ্রিম নেওয়া আছে ৳২,০০০[\s\S]*হাতে দেবেন/);
+  await page.locator('.form-foot button').click();
+  await page.waitForSelector('.form-foot', { state: 'detached' });
+  const after = (await state()).books.hand.find((h) => h.id === hand.id);
+  assert.deepEqual([hand.advance_p, after.advance_p, after.paid.at(-1).what], [200000, 0, 'wage']);
+});
+
+test('F138 whom to tell stands on the form of somebody who is ill', async () => {
+  await go('/staff/ill');
+  await press('অসুস্থ হলে কাকে জানাবে');
+  await page.getByLabel('নাম').fill('ডা. করিম');
+  await page.getByLabel('ফোন নম্বর').fill('01700000000');
+  await page.locator('.form-foot button').click();
+  await page.waitForSelector('.form-foot', { state: 'detached' });
+  await press('কর্মী অসুস্থ');
+  assert.match(await page.locator('form.form').innerText(), /আগে জানান: ডা\. করিম, 01700000000/);
+});
+
+test('F135 the owner sees who left what undone', async () => {
+  await go('/owner');
+  assert.match(await page.locator('.page').innerText(), /কার কাজ কতটা বাকি[\s\S]*রহিম/);
+});
+
+test('F130 F131 a report comes as PDF and as Excel for the chosen days, and stands in the list of its day', async () => {
+  await go('/reports');
+  await page.getByText('শেষ ৭ দিন', { exact: true }).click();
+  const link = (name) => page.getByRole('link', { name }).getAttribute('href').then((to) => page.request.get(new URL(to, base).href));
+  for (const [name, type] of [['উৎপাদন, PDF', 'application/pdf'], ['অফিসের জন্য কাগজ, PDF', 'application/pdf'], ['টাকা, Excel', 'spreadsheetml']]) {
+    const got = await link(name);
+    assert.equal(got.status(), 200, name);
+    assert.match(got.headers()['content-type'], new RegExp(type));
+    assert.ok((await got.body()).length > 2000, name);
+  }
+  await page.getByText('প্রতি মাসে', { exact: true }).click();
+  await page.waitForFunction(() => [...document.querySelectorAll('.pick button, .pick label')].some((x) => x.textContent === '১৫'));
+  await go('/');
+  await page.getByRole('link', { name: 'মাসের রিপোর্ট নিন' }).click();
+  await page.waitForURL(/\/reports\/\d{4}-\d\d-01_/);
+  assert.match(await page.locator('.band').innerText(), /১ [^–]+ – [২৩]/);
 });
 
 test('F132 the calendar has the feasts, the seasons and the same time a year ago', async () => {

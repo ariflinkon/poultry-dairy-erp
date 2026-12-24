@@ -369,6 +369,7 @@ FakeServer _cattle() {
 
 const maizeId = '12121212-1212-7212-8212-121212121212', soyId = '13131313-1313-7313-8313-131313131313', vialId = '14141414-1414-7414-8414-141414141414';
 const loanId = '15151515-1515-7515-8515-151515151515', orderId = '16161616-1616-7616-8616-161616161616', statementId = '17171717-1717-7717-8717-171717171717';
+const handId = '21212121-2121-7121-8121-212121212121', milkerId = '22222222-3333-7333-8333-222222222222', illId = '23232323-2323-7323-8323-232323232323', paperId = '24242424-2424-7424-8424-242424242424';
 const vaccineId = '18181818-1818-7818-8818-181818181818', medicineId = '19191919-1919-7919-8919-191919191919', sickId = '20202020-2020-7020-8020-202020202020';
 
 /// The busy farm with something in every small book: vaccines, a medicine, a store, debts, a loan and houses with daily milk.
@@ -477,6 +478,14 @@ FakeServer _books() {
   for (final (i, am, pm) in const [(2, 1500, 0), (3, 2000, 1000)]) {
     before(s, 'customer.save', {'id': oldId(i), 'party_id': party(i), 'am_ml': am, 'pm_ml': pm, 'price_p': 8000});
   }
+  before(s, 'hand.save', {'id': handId, 'name': 'রহিম মিয়া', 'work': 'শেড ১', 'pay': 'month', 'rate_p': 1240000, 'from': '2026-10-01', 'bonus_p': 100}, day(-120));
+  before(s, 'hand.save', {'id': milkerId, 'name': 'করিমন', 'work': 'দুধ দোহানো', 'pay': 'day', 'rate_p': 50000, 'from': day(-20)}, day(-20));
+  before(s, 'attend.save', {'id': '25252525-2525-7525-8525-252525252525', 'marks': {handId: 0, milkerId: 2}}, day(-1));
+  before(s, 'attend.save', {'id': '26262626-2626-7626-8626-262626262626', 'marks': {handId: 2, milkerId: 1}}, day(-2));
+  before(s, 'wage.pay', {'id': handId, 'what': 'wage', 'month': '2026-12', 'amount_p': 1240000, 'account': 'cash'}, day(-28));
+  before(s, 'wage.pay', {'id': handId, 'what': 'advance', 'amount_p': 200000, 'account': 'cash'}, day(-10));
+  before(s, 'ill.save', {'id': illId, 'who': 'রহিম মিয়া', 'fever': true, 'near': true}, day(-1));
+  before(s, 'paper.save', {'id': paperId, 'what': 'registration', 'name': 'খামার নিবন্ধন', 'number': '৪৫/২৬', 'office': 'উপজেলা প্রাণিসম্পদ দপ্তর', 'until': day(20)}, day(-300));
   before(s, 'ration.save', {'id': oldId(9), 'name': 'দুধের গাভী', 'for': 'milking', 'source': 'ডা. করিম', 'lines': [{'item_id': maizeId, 'name': 'ভুট্টা', 'per_100kg_g': 500, 'per_litre_g': 200}]});
   before(s, 'farm.save', {'settings': {'mix_limits': [{'name': 'লেয়ার', 'source': 'পুষ্টিবিদ', 'least': {'protein': 1700, 'energy': 2700}, 'most': {'protein': 1900}}]}});
   return s;

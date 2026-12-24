@@ -3,8 +3,6 @@
 namespace Tests\Feature;
 
 use App\Farm\Around;
-use App\Farm\CurrentFarm;
-use App\Farm\Ledger;
 use App\Models\ReferenceList;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -29,21 +27,9 @@ class BooksTest extends FarmTestCase
         return $id;
     }
 
-    private function books(array $key, string $what, array $ask = []): array
-    {
-        return $this->ask($key, 'GET', "books/$what?".http_build_query($ask))->assertOk()->json();
-    }
-
     private function item(array $key, string $id): array
     {
         return collect($this->state($key)['items'])->firstWhere('id', $id);
-    }
-
-    private function even(array $key): void
-    {
-        $this->assertSame(0, array_sum(array_column($this->books($key, 'balance')['trial'], 'p')));
-        $this->assertTrue($this->books($key, 'balance')['even'], json_encode($this->books($key, 'balance')));
-        app(CurrentFarm::class)->run($key['farm'], fn () => $this->assertSame([], Ledger::mismatches()));
     }
 
     public function test_mixed_feed_costs_what_its_parts_cost(): void

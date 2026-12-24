@@ -250,6 +250,25 @@ abstract final class TaskWords {
       'arrives' => (icon: 'ui/truck', title: tr('অর্ডার আসার কথা', 'An order is to come'), under: where),
       'visit' => (icon: 'ui/note-pencil', title: tr('খামারে যাওয়ার কথা', 'A visit is due'), under: where),
       'lift' => (icon: 'ui/truck', title: tr('মুরগি তোলার দিন', 'Birds are to be lifted'), under: where),
+      'paper' => (
+        icon: 'ui/file-text',
+        title: n! < 0
+            ? tr('${task['title']}: মেয়াদ শেষ', '${task['title']} has ended')
+            : tr('${task['title']}: মেয়াদ আর ${Say.days(n)}', '${task['title']}: ${Say.days(n)} left'),
+        under: tr('নতুন করে করানোর ব্যবস্থা করুন', 'see to renewing it'),
+      ),
+      'report' => (
+        icon: 'ui/file-pdf',
+        title: task['task'] == 'report:week'
+            ? tr('সপ্তাহের রিপোর্ট নিন', 'Take the report of the week')
+            : tr('মাসের রিপোর্ট নিন', 'Take the report of the month'),
+        under: '${Say.date(task['from'] as String)} – ${Say.date(task['to'] as String)}',
+      ),
+      'ill' => (
+        icon: 'ui/thermometer-simple',
+        title: tr('${task['title']} অসুস্থ', '${task['title']} is ill'),
+        under: tr('খোঁজ নিন, কাজ অন্য কাউকে দিন', 'ask after them and give the work to somebody else'),
+      ),
       'silage' => (
         icon: 'farm/silage',
         title: tr('সাইলেজ খোলার দিন: ${task['title']}', 'Time to open the silage: ${task['title']}'),

@@ -15,6 +15,7 @@ import 'parts.dart';
 import 'people.dart';
 import 'sign_in.dart';
 import 'support.dart';
+import 'take.dart';
 import 'vet_links.dart';
 import 'waiting.dart';
 import 'work.dart';
@@ -109,6 +110,13 @@ class MoreTab extends StatelessWidget {
             onTap: () => open(context, const ModePage()),
           ),
         ],
+        if (!here.desk && TakeReport.kinds(here.farm).isNotEmpty)
+          Line(
+            icon: 'ui/file-pdf',
+            title: tr('রিপোর্ট (PDF ও Excel)', 'Reports (PDF and Excel)'),
+            under: tr('উৎপাদন, খাদ্য, স্বাস্থ্য ও টাকা', 'Production, feed, health and money'),
+            onTap: () => open(context, const TakeReport()),
+          ),
         if (here.can('see.production') && here.can('see.money') && !here.desk)
           Line(
             icon: 'ui/file-pdf',
@@ -604,6 +612,7 @@ class ModePage extends StatelessWidget {
                 words: tr('ঋণ, অংশীদার ও আরও হিসাব', 'Loans, partners and more books'),
                 icon: 'ui/handshake',
               ),
+              (value: 'office', words: tr('কাগজপত্র', 'Papers'), icon: 'ui/file-text'),
               (value: 'tasks', words: tr('নিজের কাজ', 'Own tasks'), icon: 'ui/calendar-check'),
               (value: 'map', words: tr('খামারের নকশা সাজানো', 'Arranging the farm'), icon: 'ui/map-trifold'),
             ],

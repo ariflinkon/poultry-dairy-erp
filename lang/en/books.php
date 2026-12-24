@@ -7,7 +7,7 @@ return [
     'grade' => ['birds' => 'Birds', 'eggs' => 'Eggs', 'milk' => 'Milk', 'animal' => 'Animals', 'feed' => 'Feed', 'chick' => 'Chicks', 'medicine' => 'Medicine and vaccines', 'litter' => 'Litter', 'labour' => 'Labour', 'transport' => 'Transport', 'power' => 'Electricity',
         'rent' => 'Rent', 'repair' => 'Repairs', 'fuel' => 'Fuel', 'vet' => 'Vet', 'other' => 'Other', 'before' => 'Before the app', 'moved' => 'Moved', 'contract' => 'Contract fee', 'interest' => 'Interest', 'lost' => 'Lost and missing', 'count' => 'Differences when counting',
         'dung' => 'Dung', 'bags' => 'Empty bags', 'grass' => 'Grass', 'bought' => 'Animals bought', 'service' => 'Breeding', 'machine' => 'Machines and sheds'],
-    'accounts' => ['cash' => 'Cash', 'bkash' => 'bKash', 'nagad' => 'Nagad', 'bank' => 'Bank', 'payable' => 'Owed to dealers and others', 'receivable' => 'Owed by buyers', 'loan' => 'Loans', 'store' => 'Store', 'asset' => 'Machines and sheds bought',
+    'accounts' => ['cash' => 'Cash', 'bkash' => 'bKash', 'nagad' => 'Nagad', 'bank' => 'Bank', 'payable' => 'Owed to dealers and others', 'receivable' => 'Owed by buyers', 'advance' => 'Advances to workers', 'loan' => 'Loans', 'store' => 'Store', 'asset' => 'Machines and sheds bought',
         'machines' => 'Machines and sheds (present worth)', 'income' => 'Income', 'batch' => 'Costs of batches', 'animal' => 'Costs of animals', 'shared' => 'Shared costs', 'owner' => 'Put in and taken out by the owner', 'opening' => 'At the start', 'price_difference' => 'Price differences',
         'put_in' => 'Capital', 'result' => 'Profit so far', 'mixing' => 'Mixing', 'buying' => 'Buying'],
 ];

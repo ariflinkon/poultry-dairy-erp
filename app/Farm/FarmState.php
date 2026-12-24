@@ -36,6 +36,9 @@ final class FarmState
 {
     private const MONEY = ['costs_p', 'cost_p', 'income_p', 'profit_p', 'cost_per_kg_p', 'no_loss_price_p', 'rear_p'];
 
+    /** What stands in a small book for those who may see money, and for nobody else. */
+    private const PRICED = ['contract' => ['fee_p', 'steps', 'settled', 'ours'], 'hand' => ['pay', 'rate_p', 'bonus_p', 'advance_p', 'paid']];
+
     public static function now(): array
     {
         $member = app(CurrentFarm::class)->membership();
@@ -159,8 +162,8 @@ final class FarmState
         $sees = fn (string $kind) => self::seesBook($member, $kind);
 
         return (object) Record::with('batch:id,unit_id', 'animal:id,unit_id')->where(fn ($q) => $q->where('open', true)->orWhere('on', '>=', Calc::addDays($today, -120)))->orderByDesc('on')->orderByDesc('created_at')->limit(1500)->get()
-            ->filter(fn ($r) => $sees($r->kind) && ($own === null || ($unit = $r->unit_id ?? $r->batch?->unit_id ?? $r->animal?->unit_id) === null || in_array($unit, $own, true)))
-            ->map(fn ($r) => ['kind' => $r->kind] + $r->only('id', 'on', 'until', 'open', 'unit_id', 'batch_id', 'animal_id', 'party_id') + ($r->kind !== 'contract' || $member->can('see.money') ? $r->data : array_diff_key($r->data, ['fee_p' => 1, 'steps' => 1, 'settled' => 1, 'ours' => 1])))->groupBy('kind')->map->values()->all();
+            ->filter(fn ($r) => ($sees($r->kind) || ($r->kind === 'ill' && $r->user_id === $member->user_id)) && ($own === null || ($unit = $r->unit_id ?? $r->batch?->unit_id ?? $r->animal?->unit_id) === null || in_array($unit, $own, true)))
+            ->map(fn ($r) => ['kind' => $r->kind] + $r->only('id', 'on', 'until', 'open', 'unit_id', 'batch_id', 'animal_id', 'party_id') + ($member->can('see.money') ? $r->data : array_diff_key($r->data, array_flip(self::PRICED[$r->kind] ?? []))))->groupBy('kind')->map->values()->all();
     }
 
     public static function seesBook(Membership $member, string $kind): bool
@@ -168,6 +171,7 @@ final class FarmState
         return match ($kind) {
             'loan', 'machine', 'partner', 'own' => $member->can('see.money'),
             'statement' => $member->can('see.debts'), 'customer' => $member->can('sell'), 'order', 'recipe', 'nutrient', 'contract' => $member->can('buy') || $member->can('see.money'),
+            'hand' => $member->can('accept') || $member->can('see.money'), 'attend' => $member->can('accept') || $member->can('see.money'), 'ill' => $member->can('accept'), 'paper' => $member->can('farm.manage'),
             'sick', 'inquiry', 'advice' => $member->can('see.health') || $member->can('look'), default => true,
         };
     }

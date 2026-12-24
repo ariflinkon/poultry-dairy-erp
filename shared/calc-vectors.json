@@ -104,6 +104,10 @@
     {"id": "F100 F119 a year of ten", "fn": "wear", "in": {"priceP": 12000000, "endP": 0, "months": 120, "boughtOn": "2026-02-01", "on": "2027-02-01"}, "out": {"monthP": 100000, "worthP": 10800821}},
     {"id": "F100 worn out keeps what it can be sold for", "fn": "wear", "in": {"priceP": 100000, "endP": 10000, "months": 12, "boughtOn": "2020-01-01", "on": "2027-02-01"}, "out": {"monthP": 7500, "worthP": 10000}},
     {"id": "F067 420 kg and 12 litres, pregnant", "fn": "ration", "in": {"weightG": 420000, "milkMl": 12000, "pregnant": true, "per100kgG": 1000, "perLitreG": 400, "fixedG": 500, "pregnantG": 1000}, "out": 10500},
-    {"id": "F067 weight not known, but the rule asks for it", "fn": "ration", "in": {"weightG": null, "milkMl": 12000, "pregnant": false, "per100kgG": 1000, "perLitreG": 400, "fixedG": 0, "pregnantG": 0}, "out": null}
+    {"id": "F067 weight not known, but the rule asks for it", "fn": "ration", "in": {"weightG": null, "milkMl": 12000, "pregnant": false, "per100kgG": 1000, "perLitreG": 400, "fixedG": 0, "pregnantG": 0}, "out": null},
+    {"id": "F136 paid by the month, two days and a half away", "fn": "wage", "in": {"pay": "month", "rateP": 1500000, "monthDays": 30, "countedDays": 30, "absentX2": 5, "presentX2": 55}, "out": 1375000},
+    {"id": "F136 paid by the month, began on the eleventh of a month of 31 days", "fn": "wage", "in": {"pay": "month", "rateP": 1550000, "monthDays": 31, "countedDays": 21, "absentX2": 0, "presentX2": 42}, "out": 1050000},
+    {"id": "F136 paid by the day: a day nobody wrote is not paid", "fn": "wage", "in": {"pay": "day", "rateP": 65000, "monthDays": 30, "countedDays": 30, "absentX2": 2, "presentX2": 49}, "out": 1592500},
+    {"id": "F136 away longer than counted is nothing, not less than nothing", "fn": "wage", "in": {"pay": "month", "rateP": 1500000, "monthDays": 30, "countedDays": 3, "absentX2": 8, "presentX2": 0}, "out": 0}
   ]
 }

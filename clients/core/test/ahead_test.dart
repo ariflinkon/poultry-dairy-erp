@@ -8,7 +8,15 @@ Json _farm() => {
   'purses': {'cash': 1000000, 'bank': 500000},
   'items': [
     // 100 kg last two days; for 10 days 400 kg are missing, that is 8 bags at 60 taka a kilogram.
-    {'id': 'f', 'kind': 'feed', 'name': 'গ্রোয়ার', 'in_store': 100000, 'use_per_day': 50000, 'pack': 50000, 'price_p': 6000},
+    {
+      'id': 'f',
+      'kind': 'feed',
+      'name': 'গ্রোয়ার',
+      'in_store': 100000,
+      'use_per_day': 50000,
+      'pack': 50000,
+      'price_p': 6000,
+    },
     {'id': 'v', 'kind': 'vaccine', 'name': 'টিকা', 'in_store': 0},
   ],
   'parties': [
@@ -19,7 +27,13 @@ Json _farm() => {
   'books': {
     'loan': [
       {
-        'id': 'l', 'kind': 'loan', 'party_id': 'p', 'open': true, 'paid_p': 300000, 'interest_p': 0, 'on': '2026-12-01', //
+        'id': 'l',
+        'kind': 'loan',
+        'party_id': 'p',
+        'open': true,
+        'paid_p': 300000,
+        'interest_p': 0,
+        'on': '2026-12-01', //
         'dues': [
           {'on': '2027-02-05', 'p': 400000},
           {'on': '2027-01-05', 'p': 200000},
@@ -34,20 +48,55 @@ void main() {
   test('F097 F117 money ahead: feed that runs out, instalments that are left, and the day it runs short', () {
     final a = Ahead.of(_farm(), 10);
     expect(a['cash_p'], 1500000);
-    expect((a['needs'] as List).single, {'item_id': 'f', 'name': 'গ্রোয়ার', 'buy': 400000, 'packs': 8, 'cost_p': 2400000, 'on': '2027-02-03'});
+    expect((a['needs'] as List).single, {
+      'item_id': 'f',
+      'name': 'গ্রোয়ার',
+      'buy': 400000,
+      'packs': 8,
+      'cost_p': 2400000,
+      'on': '2027-02-03',
+    });
     // The first instalment is paid, 1,000 of the second too; March is not in these ten days.
-    expect([for (final m in a['moves'] as List) (m['on'], m['p'])], [('2027-02-03', -2400000), ('2027-02-05', -300000)]);
+    expect(
+      [for (final m in a['moves'] as List) (m['on'], m['p'])],
+      [('2027-02-03', -2400000), ('2027-02-05', -300000)],
+    );
     expect((a['end_p'], a['short_on']), (-1200000, '2027-02-03'));
     expect((a['we_owe_p'], a['owes_us_p']), (700000, 90000));
   });
 
   test('what is overdue is due today, and nothing written means no movement', () {
-    expect((Ahead.of(_farm()..['books'] = {
-      'loan': [
-        {'id': 'l', 'party_id': 'p', 'open': true, 'paid_p': 0, 'interest_p': 0, 'dues': [{'on': '2027-01-05', 'p': 200000}]},
-      ],
-    }, 10)['moves'] as List).first['on'], _today);
-    final empty = Ahead.of({'today': _today, 'purses': <String, dynamic>{}, 'items': <Json>[], 'parties': <Json>[], 'plans': <Json>[], 'books': <String, dynamic>{}}, 30);
+    expect(
+      (Ahead.of(
+                _farm()
+                  ..['books'] = {
+                    'loan': [
+                      {
+                        'id': 'l',
+                        'party_id': 'p',
+                        'open': true,
+                        'paid_p': 0,
+                        'interest_p': 0,
+                        'dues': [
+                          {'on': '2027-01-05', 'p': 200000},
+                        ],
+                      },
+                    ],
+                  },
+                10,
+              )['moves']
+              as List)
+          .first['on'],
+      _today,
+    );
+    final empty = Ahead.of({
+      'today': _today,
+      'purses': <String, dynamic>{},
+      'items': <Json>[],
+      'parties': <Json>[],
+      'plans': <Json>[],
+      'books': <String, dynamic>{},
+    }, 30);
     expect((empty['cash_p'], empty['end_p'], empty['short_on']), (0, 0, null));
     expect(empty['moves'], isEmpty);
   });
@@ -56,11 +105,27 @@ void main() {
     final s = <String, dynamic>{
       'today': _today, 'services': <Json>[], //
       'milk': [
-        {'on': '2027-01-31', 'session': 'am', 'cows': {'a': 6000}},
-        {'on': '2027-01-31', 'session': 'pm', 'cows': {'a': 4000}},
+        {
+          'on': '2027-01-31',
+          'session': 'am',
+          'cows': {'a': 6000},
+        },
+        {
+          'on': '2027-01-31',
+          'session': 'pm',
+          'cows': {'a': 4000},
+        },
       ],
       'animals': [
-        {'id': 'a', 'name': 'লালি', 'sex': 'f', 'state': 'milking', 'events': [{'kind': 'weight', 'on': '2027-01-20', 'g': 400000}]},
+        {
+          'id': 'a',
+          'name': 'লালি',
+          'sex': 'f',
+          'state': 'milking',
+          'events': [
+            {'kind': 'weight', 'on': '2027-01-20', 'g': 400000},
+          ],
+        },
         {'id': 'b', 'name': 'কাজলী', 'sex': 'f', 'state': 'milking'},
         {'id': 'c', 'name': 'টুনি', 'sex': 'f', 'state': 'calf'},
       ],
@@ -106,10 +171,13 @@ void main() {
   test('F064 F096 what a form says before it is saved', () {
     Say.inBangla = false;
     addTearDown(() => Say.inBangla = true);
-    expect(Forms.notes('treatment.save', {'medicine': 'Dexamethasone'}).single.stop, isTrue);
-    expect(Forms.notes('treatment.save', {'medicine': 'Vitamin'}), isEmpty);
-    expect(Forms.notes('stock.buy', {'cost_p': 5400000, 'cash_p': 5000000, 'credit_days': 60}).single.words, contains('49%'));
-    expect(Forms.notes('stock.buy', {'cost_p': 5400000}), isEmpty);
+    expect(Forms.notes(const {}, 'treatment.save', {'medicine': 'Dexamethasone'}).single.stop, isTrue);
+    expect(Forms.notes(const {}, 'treatment.save', {'medicine': 'Vitamin'}), isEmpty);
+    expect(
+      Forms.notes(const {}, 'stock.buy', {'cost_p': 5400000, 'cash_p': 5000000, 'credit_days': 60}).single.words,
+      contains('49%'),
+    );
+    expect(Forms.notes(const {}, 'stock.buy', {'cost_p': 5400000}), isEmpty);
   });
 
   test('F001 forms ask only about what the farm keeps', () {

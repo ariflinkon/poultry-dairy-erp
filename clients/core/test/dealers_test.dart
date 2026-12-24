@@ -39,14 +39,28 @@ void main() {
 
   test('F120 test 10: our own account of a contract is that of the server', () {
     expect(Contracts.ours(_view(contract: _contract), _contract), {
-      'birds': 955, 'weight_g': 1814500, 'feed_g': 2750000, 'fee_p': 3006627, 'bonus_p': 181450, 'cut_p': 0, 'amount_p': 3188077, //
+      'birds': 955,
+      'weight_g': 1814500,
+      'feed_g': 2750000,
+      'fee_p': 3006627,
+      'bonus_p': 181450,
+      'cut_p': 0,
+      'amount_p': 3188077, //
     });
   });
 
   test('F121 only what differs is named, and what the company did not say is not zero', () {
     final settled = {
       ..._contract,
-      'settled': {'birds': null, 'weight_g': 1800000, 'feed_g': 2750000, 'fee_p': 2982600, 'bonus_p': 180000, 'cut_p': 20000, 'amount_p': 3142600},
+      'settled': {
+        'birds': null,
+        'weight_g': 1800000,
+        'feed_g': 2750000,
+        'fee_p': 2982600,
+        'bonus_p': 180000,
+        'cut_p': 20000,
+        'amount_p': 3142600,
+      },
     };
     final rows = {for (final r in Contracts.compare(_view(contract: settled), settled)) r.name: r};
     expect([rows['মুরগি']!.theirs, rows['মুরগি']!.difference], [null, null]);
@@ -74,10 +88,21 @@ void main() {
       ],
     };
     final view = _view(
-      clients: [c('debt', owes: 900), c('sells', sell: '2027-02-02'), c('late', sell: '2027-03-02'), c('hungry', days: 2), c('rich', days: 40)],
+      clients: [
+        c('debt', owes: 900),
+        c('sells', sell: '2027-02-02'),
+        c('late', sell: '2027-03-02'),
+        c('hungry', days: 2),
+        c('rich', days: 40),
+      ],
     );
     expect([for (final x in Clients.sorted(view)) x['id']], ['hungry', 'sells', 'late', 'debt', 'rich']);
     expect([for (final x in Clients.soon(view)) x['id']], ['hungry', 'sells']);
-    expect(Forms.data(view, 'visit.save', {'client': 'debt#x', 'avg_g': 5}, id: 'v'), {'id': 'v', 'grant_id': 'debt', 'flock': 'x', 'avg_g': 5});
+    expect(Forms.data(view, 'visit.save', {'client': 'debt#x', 'avg_g': 5}, id: 'v'), {
+      'id': 'v',
+      'grant_id': 'debt',
+      'flock': 'x',
+      'avg_g': 5,
+    });
   });
 }

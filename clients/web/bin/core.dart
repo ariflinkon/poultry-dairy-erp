@@ -203,7 +203,7 @@ final _all = <String, Object? Function(List<dynamic> a)>{
       'asks': _asked(f.asks, answers),
       'lacks': Forms.lacks(_view, type, answers),
       'notes': [
-        for (final n in Forms.notes(type, answers)) {'stop': n.stop, 'words': n.words},
+        for (final n in Forms.notes(_view, type, answers)) {'stop': n.stop, 'words': n.words},
       ],
     };
   },
@@ -238,6 +238,10 @@ final _all = <String, Object? Function(List<dynamic> a)>{
       ],
       'again': Shelf.again(_view, r),
       'ends': Shelf.ends(_view, r),
+      'paid': [
+        if (r['kind'] == 'hand')
+          for (final p in Staff.paid(_view, r)) {'title': p.title, 'under': p.under, 'value': p.value},
+      ],
       'text': switch (r['kind']) {
         'sick' => Shelf.forVet(_view, r),
         'order' => Shelf.forDealer(_view, r),
@@ -275,6 +279,16 @@ final _all = <String, Object? Function(List<dynamic> a)>{
         },
     ];
   },
+  'reports': (_) => {
+    'kinds': [
+      for (final r in Reports.list(_view))
+        {'id': r, 'icon': Reports.words(r).icon, 'title': Reports.words(r).title, 'about': Reports.words(r).about},
+    ],
+    'spans': [
+      for (final s in Reports.spans(_today)) {'words': s.words, 'from': s.from, 'to': s.to},
+    ],
+    'weekdays': Reports.weekdays,
+  },
   'reminder': (a) => Shelf.reminder(_view, a[0] as Json),
   'vaccine': (a) => {
     ..._row(Shelf.vaccine(_view, a[0] as Json)),
@@ -296,14 +310,13 @@ final _all = <String, Object? Function(List<dynamic> a)>{
   },
   'looks': (a) => TaskWords.looks((a[0] as List).cast<String>()),
   'ahead': (a) => Ahead.of(_view, a[0] as int),
+  'duty': (_) => [
+    for (final d in Duty.of(_view))
+      {'name': d.name, 'under': d.under, 'value': Duty.value(d.open, d.late), 'open': d.open, 'late': d.late},
+  ],
   'watch': (_) => Watch.of(_view),
   'whatIfs': (_) => WhatIf.subjects(_view),
-  'whatIf': (a) => WhatIf.work(
-    a[0] as Json,
-    feedUpP: a[1] as int,
-    priceDownP: a[2] as int,
-    bagG: _units.bagG,
-  ),
+  'whatIf': (a) => WhatIf.work(a[0] as Json, feedUpP: a[1] as int, priceDownP: a[2] as int, bagG: _units.bagG),
   'calendar': (a) => Seasons.ahead(_view, days: a[0] as int),
   'yearAgo': (_) => Seasons.yearAgo(_view),
   'books': (a) {

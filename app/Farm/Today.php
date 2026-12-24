@@ -33,6 +33,9 @@ final class Today
 
     private const SAFETY_DAYS = 7;
 
+    /** Days before a paper of the farm ends, because an office takes its time. */
+    private const PAPER_DAYS = 30;
+
     /** @return list<array{task: string, kind: string, due_on: string, time: ?string, about: ?string, n: ?int, title?: string, what?: list<string>}> */
     public static function tasks(array $s): array
     {
@@ -207,6 +210,33 @@ final class Today
                     }
                 }
             }
+        }
+        foreach ($s['books']['paper'] ?? [] as $r) {
+            if ($r['open'] && ($r['until'] ?? null) !== null && ($from = Calc::addDays($r['until'], -self::PAPER_DAYS)) <= $today) {
+                $add("paper:{$r['id']}", $from, null, null, Calc::ageDays($today, $r['until']), ['title' => $r['name']]);
+            }
+        }
+        foreach (in_array('accept', $s['me']['can'], true) ? $s['books']['ill'] ?? [] : [] as $r) {
+            if ($r['open']) {
+                $add("ill:{$r['id']}", $r['on'], null, null, null, ['title' => $r['who']]);
+            }
+        }
+        // The day of the week or month on which the farmer wants the report: its span ends the day before.
+        $r = $s['farm']['settings']['report'] ?? null;
+        if ($r !== null && in_array('accept', $s['me']['can'], true)) {
+            $month = substr($today, 0, 7);
+            if ($r['every'] === 'week') {
+                // The first of January 2024 was a Monday, day 1.
+                $due = Calc::addDays($today, -((Calc::ageDays('2024-01-01', $today) + 7 - ($r['day'] - 1) % 7) % 7));
+                [$from, $to] = [Calc::addDays($due, -7), Calc::addDays($due, -1)];
+            } else {
+                $day = sprintf('-%02d', $r['day']);
+                $before = fn (string $m) => substr(Calc::addDays("$m-01", -1), 0, 7);
+                $due = $month.$day <= $today ? $month.$day : $before($month).$day;
+                $to = Calc::addDays(substr($due, 0, 7).'-01', -1);
+                $from = substr($to, 0, 7).'-01';
+            }
+            $add("report:{$r['every']}", $due, null, null, null, ['from' => $from, 'to' => $to]);
         }
         // The list of the week is asked for once somebody began with it.
         $last = max(['', ...array_column($s['books']['safety'] ?? [], 'on')]);

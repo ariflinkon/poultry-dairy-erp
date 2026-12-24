@@ -36,6 +36,7 @@ class OwnerPage extends StatelessWidget {
     final here = Here.of(context), look = Look.of(context), on = look.onField, day = here.farm['day'] as Map?;
     final w = Watch.of(here.farm), loss = w['loss_p'] as int, lines = (w['lines'] as List).cast<Json>();
     final tasks = Today.tasks(here.farm), late = tasks.where((t) => (t['due_on'] as String).compareTo(here.today) < 0);
+    final duty = Duty.of(here.farm);
     final purses = here.farm['purses'] is Map ? (here.farm['purses'] as Map).values : const <Object?>[];
     final cash = purses.fold(0, (a, b) => a + (b as int? ?? 0));
     final most = lines.fold(1, (a, l) => (l['loss_p'] as int) > a ? l['loss_p'] as int : a);
@@ -127,6 +128,15 @@ class OwnerPage extends StatelessWidget {
               onTap: () => open(context, BatchScreen(b['id'] as String)),
             );
           }(),
+        if (duty.isNotEmpty) Over(tr('কার কাজ কতটা বাকি', 'Who has what left to do')),
+        for (final d in duty)
+          Line(
+            icon: 'ui/user-check',
+            title: d.name,
+            under: d.under,
+            value: Duty.value(d.open, d.late),
+            valueColor: d.late > 0 ? look.alarm : (d.open > 0 ? look.watch : look.soft),
+          ),
         Over(tr('সামনে', 'Ahead')),
         for (final c in Seasons.ahead(here.farm, days: 60).take(4))
           Line(icon: c['icon'] as String, title: c['title'] as String, value: Say.date(c['on'] as String)),

@@ -11,7 +11,7 @@ const towards = (l: WatchLine) => (l.to === 'store' || l.id === null ? `/${l.to}
 export function OwnerPage() {
     const { s, birds, cattle, can } = useFarm();
     const w = Core.watch();
-    const tasks = Core.tasks();
+    const tasks = Core.tasks(), duty = Core.duty();
     const late = tasks.filter((t) => t.due_on < s.today);
     const day = s.day;
     const most = Math.max(1, ...w.lines.map((l) => l.loss_p));
@@ -51,6 +51,11 @@ export function OwnerPage() {
                             {(s.batches ?? []).map((b) => <Line key={b.id} icon={Core.kind(b.kind).icon} title={unitOf(s, b.unit_id)?.name ?? b.name} under={tr(`${Say.number(b.figures.left)}টি, ${Say.number(b.figures.age_days)} দিন`, `${Say.number(b.figures.left)} birds, ${Say.days(b.figures.age_days)}`)} value={b.days.some((d) => d.on === s.today && d.written) ? tr('লেখা হয়েছে', 'written') : tr('লেখা বাকি', 'not written')} tone={b.days.some((d) => d.on === s.today && d.written) ? 'soft' : 'watch'} to={`/batch/${b.id}`} />)}
                         </ul>
                     </Panel>
+                    {duty.length > 0 && (
+                        <Panel title={tr('কার কাজ কতটা বাকি', 'Who has what left to do')} action={<Link className="more" to="/people">{tr('কে কোন শেড দেখে', 'Who has which shed')}</Link>}>
+                            <ul className="list">{duty.map((d, i) => <Line key={i} icon="ui/user-check" title={d.name} under={d.under} value={d.value} tone={d.late ? 'alarm' : d.open ? 'watch' : 'soft'} />)}</ul>
+                        </Panel>
+                    )}
                     <Panel title={tr('সামনে', 'Ahead')} action={<Link className="more" to="/calendar">{tr('ক্যালেন্ডার', 'Calendar')}</Link>}>
                         <ul className="list">{Core.calendar(60).slice(0, 4).map((c, i) => <Line key={i} icon={c.icon} title={c.title} value={Say.date(c.on)} />)}
                             {can('see.money') && <Line icon="ui/scales" title={tr('খাদ্যের দাম বা দর বদলালে কত থাকবে', 'What is left if feed or the price changes')} to="/money/whatif" />}</ul>

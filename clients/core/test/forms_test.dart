@@ -10,6 +10,8 @@ final _view = <String, dynamic>{
     'id': 1, 'role': 'owner',
     'can': [
       'daily',
+      'accept',
+      'people',
       'look',
       'treat',
       'vaccine.plan',
@@ -80,7 +82,10 @@ void main() {
     expect(filled['egg_days'], isNull);
     expect(filled.containsKey('egg_days'), isTrue, reason: 'days of the medicine before are cleared');
     expect(filled['period_source'], 'শুধু টেস্টের জন্য');
-    final answers = {...Forms.start(view, 'treatment.save', {'batch_id': 'b'}), ...filled}..removeWhere((_, v) => v == null);
+    final answers = {
+      ...Forms.start(view, 'treatment.save', {'batch_id': 'b'}),
+      ...filled,
+    }..removeWhere((_, v) => v == null);
     final data = Forms.data(view, 'treatment.save', answers);
     expect(data.containsKey('known') || data.containsKey('egg_days'), isFalse);
     expect((data['meat_days'], data['milk_days']), (5, 0));
@@ -201,5 +206,127 @@ void main() {
   test('F075 an opened vial is used up', () {
     expect(Shelf.vials(_view, {'batch_id': 'b'}, {'pack': 500}), 2);
     expect(Shelf.vials(_view, {'batch_id': 'b'}, {'pack': 950}), 1);
+  });
+
+  group('F136', () {
+    final view = {
+      ..._view,
+      'today': '2026-12-24',
+      'past': [
+        {
+          'id': 'old',
+          'name': 'ব্যাচ ০',
+          'figures': {'sold': 900},
+        },
+      ],
+      'books': {
+        'hand': [
+          {
+            'id': 'm',
+            'kind': 'hand',
+            'open': true,
+            'on': '2026-11-01',
+            'name': 'রহিম',
+            'from': '2026-11-11',
+            'pay': 'month', //
+            'rate_p': 1500000, 'bonus_p': 150, 'advance_p': 200000,
+            'paid': [
+              {'what': 'advance', 'amount_p': 200000, 'on': '2026-12-01'},
+              {'what': 'wage', 'amount_p': 400000, 'month': '2026-11', 'on': '2026-12-01'},
+            ],
+          },
+          {
+            'id': 'd',
+            'kind': 'hand',
+            'open': true,
+            'on': '2026-12-01',
+            'name': 'করিম',
+            'from': '2026-12-01',
+            'pay': 'day', //
+            'rate_p': 60000,
+          },
+          {'id': 'gone', 'kind': 'hand', 'open': false, 'on': '2026-10-01', 'name': 'আগের জন', 'from': '2026-10-01'},
+        ],
+        'attend': [
+          {
+            'id': 'x', 'kind': 'attend', 'open': false, 'on': '2026-12-24', //
+            'marks': {'m': 0, 'd': 1},
+          },
+          {
+            'id': 'y', 'kind': 'attend', 'open': false, 'on': '2026-12-23', //
+            'marks': {'m': 2, 'd': 2},
+          },
+          // Before they worked here: it does not count.
+          {
+            'id': 'z', 'kind': 'attend', 'open': false, 'on': '2026-11-10', //
+            'marks': {'m': 0},
+          },
+        ],
+      },
+    };
+
+    test('a month counts from the first day of work to today, and days away go off', () {
+      final m = Staff.hand(view, 'm')!, d = Staff.hand(view, 'd')!;
+      // Twenty of the thirty days of November: two thirds of the wage, of which 4,000 was paid.
+      final november = Staff.of(view, m, '2026-11');
+      expect((november.earnedP, november.paidP, november.leftP, november.absentX2), (1000000, 400000, 600000, 0));
+      // 24 days of 31, one of them away.
+      expect(Staff.of(view, m, '2026-12').earnedP, Calc.ratio([1500000, 23], [31]));
+      expect(Staff.of(view, d, '2026-12').earnedP, 90000);
+      expect(Staff.of(view, m, '2026-10').earnedP, 0);
+    });
+
+    test('the form pays the oldest open month first and takes the advance off', () {
+      final given = Shelf.next(view, Staff.hand(view, 'm')!).first.given;
+      expect(given, {'id': 'm', 'what': 'wage', 'month': '2026-11', 'amount_p': 600000, 'less_p': 200000});
+      final a = Forms.start(view, 'wage.pay', given);
+      expect(Forms.lacks(view, 'wage.pay', a), isNull);
+      expect(Forms.data(view, 'wage.pay', a, id: 'new'), {...given, 'account': 'cash'});
+      expect([for (final n in Forms.notes(view, 'wage.pay', a)) n.words].last, 'হাতে দেবেন ৳৪,০০০।');
+      expect(Forms.lacks(view, 'wage.pay', {...a, 'less_p': 200001}), 'এত অগ্রিম নেওয়া নেই');
+      expect(
+        Forms.data(view, 'wage.pay', {...a, 'what': 'advance'}).keys,
+        isNot(anyOf(contains('less_p'), contains('month'))),
+      );
+      expect(
+        [
+          for (final n in Forms.notes(view, 'wage.pay', {'id': 'm', 'what': 'bonus', 'batch_id': 'old'})) n.words,
+        ].first,
+        'বিক্রি ৯০০টি × ৳১.৫০ = ৳১,৩৫০',
+      );
+    });
+
+    test('everybody is marked at once, beginning with what stands there today', () {
+      final a = Forms.start(view, 'attend.save', const {});
+      expect(a, {'marks.m': '0', 'marks.d': '1', 'all': false});
+      expect(Forms.data(view, 'attend.save', a, id: 'n'), {
+        'marks': {'m': 0, 'd': 1},
+        'id': 'n',
+      });
+      // Nobody was marked yet: the form does not say on its own that they came.
+      final fresh = {...view, 'today': '2026-12-25'}, none = Forms.start(fresh, 'attend.save', const {});
+      expect(none, isEmpty);
+      expect(Forms.lacks(fresh, 'attend.save', none), 'সবাই এসেছেন?');
+      expect(Forms.lacks(fresh, 'attend.save', {'all': false}), 'রহিম');
+      expect(Forms.data(fresh, 'attend.save', {'all': true})['marks'], {'m': 2, 'd': 2});
+      final day = Shelf.of(view, 'attend')[1], again = Shelf.again(view, day)!;
+      expect(again.containsKey('id'), isFalse);
+      expect(Forms.start(view, 'attend.save', again)['marks.m'], '2');
+      expect(Forms.lacks({...view, 'books': <String, dynamic>{}}, 'attend.save', {}), isNotNull);
+    });
+
+    test('what is open is told for all months since the worker stands in the book, and not before', () {
+      final m = Staff.hand(view, 'm')!, december = Staff.of(view, m, '2026-12').leftP;
+      expect(Staff.line(view, m).value, 'বাকি ${Say.taka(600000 + december, short: true)}');
+      expect(Staff.line(view, {...m, 'on': '2026-12-20'}).value, 'বাকি ${Say.taka(december, short: true)}');
+    });
+
+    test('who may not see money sees who came and nothing of what they are paid', () {
+      final h = {...Staff.hand(view, 'm')!}
+        ..removeWhere((k, _) => const {'pay', 'rate_p', 'advance_p', 'paid', 'bonus_p'}.contains(k));
+      final l = Staff.line(view, h);
+      expect(l.value, isNull);
+      expect(l.under, ['এ মাসে কাজ ১ দিন', 'অনুপস্থিত ১ দিন']);
+    });
   });
 }

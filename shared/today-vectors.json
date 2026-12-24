@@ -2399,6 +2399,349 @@
      "n": null
     }
    ]
+  },
+  {
+   "id": "F131 F138 a paper thirty days before it ends, one that has ended, and somebody who is ill",
+   "state": {
+    "today": "2027-02-01",
+    "me": {
+     "id": 1,
+     "can": [
+      "daily",
+      "accept"
+     ]
+    },
+    "farm": {
+     "settings": null
+    },
+    "batches": [],
+    "animals": [],
+    "books": {
+     "paper": [
+      {
+       "id": "p",
+       "open": true,
+       "until": "2027-03-03",
+       "name": "R"
+      },
+      {
+       "id": "p2",
+       "open": true,
+       "until": "2027-03-04",
+       "name": "L"
+      },
+      {
+       "id": "p3",
+       "open": false,
+       "until": "2027-01-01",
+       "name": "O"
+      },
+      {
+       "id": "p4",
+       "open": true,
+       "until": null,
+       "name": "N"
+      },
+      {
+       "id": "p5",
+       "open": true,
+       "until": "2027-01-30",
+       "name": "E"
+      }
+     ],
+     "ill": [
+      {
+       "id": "i",
+       "open": true,
+       "on": "2027-01-31",
+       "who": "K"
+      },
+      {
+       "id": "i2",
+       "open": false,
+       "on": "2027-01-31",
+       "who": "J"
+      }
+     ]
+    }
+   },
+   "out": [
+    {
+     "task": "paper:p5",
+     "kind": "paper",
+     "due_on": "2026-12-31",
+     "time": null,
+     "about": null,
+     "n": -2,
+     "title": "E"
+    },
+    {
+     "task": "ill:i",
+     "kind": "ill",
+     "due_on": "2027-01-31",
+     "time": null,
+     "about": null,
+     "n": null,
+     "title": "K"
+    },
+    {
+     "task": "paper:p",
+     "kind": "paper",
+     "due_on": "2027-02-01",
+     "time": null,
+     "about": null,
+     "n": 30,
+     "title": "R"
+    }
+   ]
+  },
+  {
+   "id": "F138 a worker is not told who is ill",
+   "state": {
+    "today": "2027-02-01",
+    "me": {
+     "id": 1,
+     "can": [
+      "daily"
+     ]
+    },
+    "farm": {
+     "settings": null
+    },
+    "batches": [],
+    "animals": [],
+    "books": {
+     "paper": [
+      {
+       "id": "p",
+       "open": true,
+       "until": "2027-03-03",
+       "name": "R"
+      },
+      {
+       "id": "p2",
+       "open": true,
+       "until": "2027-03-04",
+       "name": "L"
+      },
+      {
+       "id": "p3",
+       "open": false,
+       "until": "2027-01-01",
+       "name": "O"
+      },
+      {
+       "id": "p4",
+       "open": true,
+       "until": null,
+       "name": "N"
+      },
+      {
+       "id": "p5",
+       "open": true,
+       "until": "2027-01-30",
+       "name": "E"
+      }
+     ],
+     "ill": [
+      {
+       "id": "i",
+       "open": true,
+       "on": "2027-01-31",
+       "who": "K"
+      },
+      {
+       "id": "i2",
+       "open": false,
+       "on": "2027-01-31",
+       "who": "J"
+      }
+     ]
+    }
+   },
+   "out": [
+    {
+     "task": "paper:p5",
+     "kind": "paper",
+     "due_on": "2026-12-31",
+     "time": null,
+     "about": null,
+     "n": -2,
+     "title": "E"
+    },
+    {
+     "task": "paper:p",
+     "kind": "paper",
+     "due_on": "2027-02-01",
+     "time": null,
+     "about": null,
+     "n": 30,
+     "title": "R"
+    }
+   ]
+  },
+  {
+   "id": "F130 the report of the week is due on its day, a Monday",
+   "state": {
+    "today": "2027-02-01",
+    "me": {
+     "id": 1,
+     "can": [
+      "daily",
+      "accept"
+     ]
+    },
+    "farm": {
+     "settings": {
+      "report": {
+       "every": "week",
+       "day": 1
+      }
+     }
+    },
+    "batches": [],
+    "animals": []
+   },
+   "out": [
+    {
+     "task": "report:week",
+     "kind": "report",
+     "due_on": "2027-02-01",
+     "time": null,
+     "about": null,
+     "n": null,
+     "from": "2027-01-25",
+     "to": "2027-01-31"
+    }
+   ]
+  },
+  {
+   "id": "F130 and stays until the next week",
+   "state": {
+    "today": "2027-02-06",
+    "me": {
+     "id": 1,
+     "can": [
+      "daily",
+      "accept"
+     ]
+    },
+    "farm": {
+     "settings": {
+      "report": {
+       "every": "week",
+       "day": 7
+      }
+     }
+    },
+    "batches": [],
+    "animals": []
+   },
+   "out": [
+    {
+     "task": "report:week",
+     "kind": "report",
+     "due_on": "2027-01-31",
+     "time": null,
+     "about": null,
+     "n": null,
+     "from": "2027-01-24",
+     "to": "2027-01-30"
+    }
+   ]
+  },
+  {
+   "id": "F130 the report of the month covers the month before",
+   "state": {
+    "today": "2027-03-05",
+    "me": {
+     "id": 1,
+     "can": [
+      "daily",
+      "accept"
+     ]
+    },
+    "farm": {
+     "settings": {
+      "report": {
+       "every": "month",
+       "day": 5
+      }
+     }
+    },
+    "batches": [],
+    "animals": []
+   },
+   "out": [
+    {
+     "task": "report:month",
+     "kind": "report",
+     "due_on": "2027-03-05",
+     "time": null,
+     "about": null,
+     "n": null,
+     "from": "2027-02-01",
+     "to": "2027-02-28"
+    }
+   ]
+  },
+  {
+   "id": "F130 before its day the one of last month is still due",
+   "state": {
+    "today": "2027-01-04",
+    "me": {
+     "id": 1,
+     "can": [
+      "daily",
+      "accept"
+     ]
+    },
+    "farm": {
+     "settings": {
+      "report": {
+       "every": "month",
+       "day": 5
+      }
+     }
+    },
+    "batches": [],
+    "animals": []
+   },
+   "out": [
+    {
+     "task": "report:month",
+     "kind": "report",
+     "due_on": "2026-12-05",
+     "time": null,
+     "about": null,
+     "n": null,
+     "from": "2026-11-01",
+     "to": "2026-11-30"
+    }
+   ]
+  },
+  {
+   "id": "F130 a worker is not asked for a report",
+   "state": {
+    "today": "2027-02-01",
+    "me": {
+     "id": 1,
+     "can": [
+      "daily"
+     ]
+    },
+    "farm": {
+     "settings": {
+      "report": {
+       "every": "week",
+       "day": 1
+      }
+     }
+    },
+    "batches": [],
+    "animals": []
+   },
+   "out": []
   }
  ]
 }

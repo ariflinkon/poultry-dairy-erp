@@ -101,7 +101,7 @@ final class Books
         $sum = collect(self::trial($on))->groupBy('account')->map->sum('p');
         $of = fn (string ...$accounts) => array_sum(array_map(fn ($a) => $sum[$a] ?? 0, $accounts));
         $machines = Record::where('kind', 'machine')->where('on', '<=', $on)->get()->sum(fn ($m) => self::worth($m, $on));
-        $has = array_map(fn ($a) => $of($a), array_combine(self::PURSES, self::PURSES)) + ['receivable' => $of('receivable'), 'store' => $of('store', 'mixing', 'buying'), 'machines' => $machines];
+        $has = array_map(fn ($a) => $of($a), array_combine(self::PURSES, self::PURSES)) + ['receivable' => $of('receivable'), 'advance' => $of('advance'), 'store' => $of('store', 'mixing', 'buying'), 'machines' => $machines];
         $owes = ['payable' => -$of('payable'), 'loan' => -$of('loan')];
         $result = -$of('income', ...self::COSTS, ...['price_difference']) - ($of('asset') - $machines);
 

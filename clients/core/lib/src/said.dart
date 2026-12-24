@@ -5,6 +5,7 @@ import 'forms.dart';
 import 'herd.dart';
 import 'kinds.dart';
 import 'plan.dart';
+import 'staff.dart';
 import 'text.dart';
 import 'today.dart';
 
@@ -362,6 +363,11 @@ abstract final class EntryWords {
           '${(d['lines'] as List? ?? const []).length} houses',
         ),
       ),
+      'wage.pay' => (
+        icon: 'ui/hand-coins',
+        title: Staff.word('${d['what']}'),
+        under: join([Staff.hand(view, d['id'])?['name'] as String?, money('amount_p'), d['note'] as String?]),
+      ),
       // The rest are the forms of the small books, which know their own name.
       _ when Forms.types.contains(type) => () {
         final form = Forms.of(view, type);
@@ -425,6 +431,7 @@ abstract final class MoneyWords {
     'machine' => tr('যন্ত্র ও ঘর', 'Machines and buildings'),
     'result' => tr('এ পর্যন্ত লাভ', 'Result until now'),
     'put_in' => tr('মূলধন', 'Capital'),
+    'advance' => tr('কর্মীর কাছে অগ্রিম', 'Advances to workers'),
     'receivable' => tr('ক্রেতার কাছে বাকি', 'Buyers owe'),
     'payable' => tr('ডিলার ও অন্যের পাওনা', 'Owed to dealers and others'),
     'loan' => tr('ঋণ', 'Loans'),

@@ -19,6 +19,7 @@ import 'more_tab.dart';
 import 'owner.dart';
 import 'parts.dart';
 import 'stock.dart';
+import 'take.dart';
 import 'plans.dart';
 import 'waiting.dart';
 import 'work.dart';
@@ -291,8 +292,9 @@ class _TaskLine extends StatelessWidget {
     'arrives' => RecordPage('order', _id),
     'silage' => RecordPage('silage', _id),
     'cut' => RecordPage('plot', _id),
-    'visit' || 'lift' => RecordPage('${task['kind']}', _id),
+    'visit' || 'lift' || 'paper' || 'ill' => RecordPage('${task['kind']}', _id),
     'hold_ends' => MedicinePage(_id),
+    'report' => TakeReport(from: task['from'] as String, to: task['to'] as String),
     'feed_step' => BatchScreen(task['about'] as String),
     'hot' || 'cold' => const AroundPage(),
     'sensor' => const BookPage('air'),

@@ -10,13 +10,13 @@ import 'sign_in.dart' show wrong;
 import 'work.dart';
 
 /// A PDF is drawn by the server, because only there the letters of Bangla come out right on every phone (F049).
-Future<void> sharePaper(BuildContext context, String path, String name) async {
+Future<void> sharePaper(BuildContext context, String path, String name, {String mime = 'application/pdf'}) async {
   final here = Here.read(context);
   tell(context, tr('ফাইল বানানো হচ্ছে', 'Making the file'));
   try {
     final lang = Say.inBangla ? 'bn' : 'en';
     final body = await here.api.fetch('papers/$path${path.contains('?') ? '&' : '?'}lang=$lang');
-    await here.phone.shareFile(name, 'application/pdf', Uint8List.fromList(body));
+    await here.phone.shareFile(name, mime, Uint8List.fromList(body));
   } on ApiError catch (e) {
     if (context.mounted) tell(context, wrong(e));
   }

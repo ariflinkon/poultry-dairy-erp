@@ -4,10 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Calc\Calc;
 use App\Farm\Books;
+use App\Farm\Cell;
 use App\Farm\CurrentFarm;
 use App\Farm\FarmState;
 use App\Farm\Pdf;
 use App\Farm\Photo;
+use App\Farm\Report;
+use App\Farm\Xlsx;
 use App\Models\Animal;
 use App\Models\Farm;
 use App\Models\LedgerLine;
@@ -16,6 +19,7 @@ use App\Models\Party;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Validation\Rule;
 
 /**
  * PDF files for the bank, the insurer or a buyer (F049), and the tags of animals (F040). They are filled from the state
@@ -29,6 +33,9 @@ class PapersController extends Controller
     private const HEALTH = ['check', 'lost', 'udder', 'score'];
 
     private const MONTHS = 12;
+
+    /** Two years. A longer span is taken in parts, or the shared host gives up. */
+    private const REPORT_DAYS = 731;
 
     public function animal(Request $request, string $id): Response|JsonResponse
     {
@@ -110,6 +117,33 @@ class PapersController extends Controller
         return $this->file('bill', ['s' => ['farm' => ['name' => Farm::findOrFail($me->farm_id)->name]], 'party' => $found->name, 'month' => $month,
             'before' => $lines->filter(fn ($l) => $l['on'] < "$month-01")->sum('p'), 'lines' => $lines->filter(fn ($l) => str_starts_with($l['on'], $month))->values(),
             'sales' => Books::sales($party, "$month-01", "$month-31")], __('paper.bill'));
+    }
+
+    /** Production, feed, health, money (F130) or the papers for an office (F131), for a span of days, as PDF or Excel. */
+    public function report(Request $request): Response|JsonResponse
+    {
+        $d = $request->validate(['what' => ['required', Rule::in(array_keys(Report::NEEDS))], 'from' => 'required|date_format:Y-m-d', 'to' => 'required|date_format:Y-m-d|after_or_equal:from', 'as' => 'nullable|in:pdf,xlsx']);
+        $me = app(CurrentFarm::class)->membership();
+        if (! Report::may($me, $d['what'])) {
+            return $this->no('not_allowed', 403);
+        }
+        if (Calc::ageDays($d['from'], $d['to']) > self::REPORT_DAYS) {
+            return $this->no('too_long', 422);
+        }
+        $this->language($request);
+        $tables = (new Report($me, $d['from'], $d['to']))->of($d['what']);
+        $title = __("report.kinds.{$d['what']}");
+        if (($d['as'] ?? 'pdf') === 'pdf') {
+            return $this->file('report', ['s' => ['farm' => ['name' => Farm::findOrFail($me->farm_id)->name]], 'title' => $title, 'from' => $d['from'], 'to' => $d['to'], 'tables' => $tables, 'foot' => 'report.foot'], $title);
+        }
+        $sheets = [];
+        foreach ($tables as $t) {
+            $sheets[$t['title']] = [array_map(fn ($c) => $c[0].(($unit = Cell::unit($c[1])) === null ? '' : " ($unit)"), $t['cols']),
+                ...array_map(fn ($row) => array_map(fn ($c, $v) => Cell::counted($c[1], $v), $t['cols'], $row), $t['rows'])];
+        }
+
+        return response(Xlsx::make($sheets ?: [$title => [[__('report.nothing')]]]), 200, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Cache-Control' => 'no-store, private', 'X-Content-Type-Options' => 'nosniff',
+            'Content-Disposition' => "attachment; filename=\"{$d['what']}-{$d['from']}-{$d['to']}.xlsx\""]);
     }
 
     private function language(Request $request): void

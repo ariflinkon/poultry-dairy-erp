@@ -1,5 +1,6 @@
 import 'calc.dart';
 import 'herd.dart';
+import 'reports.dart';
 import 'signals.dart';
 
 typedef Json = Map<String, dynamic>;
@@ -16,7 +17,7 @@ abstract final class Today {
   static const _readyDays = 14, _careDays = 3;
 
   /// Days before a vaccine to buy it, and before something in the cupboard spoils.
-  static const _vaccineDays = 2, _expiryDays = 30, _loanDays = 3, _safetyDays = 7;
+  static const _vaccineDays = 2, _expiryDays = 30, _loanDays = 3, _safetyDays = 7, _paperDays = 30;
 
   static List<Json> _list(Object? v) => (v as List? ?? const []).cast<Json>();
 
@@ -260,6 +261,28 @@ abstract final class Today {
         final mark = set['${what}_c10'] as int?;
         if (mark != null && (c10 - mark) * sign >= 0) add('$what:$on', today, n: c10, more: {'on': on});
       }
+    }
+    for (final r in _list(books['paper'])) {
+      final until = r['until'] as String?;
+      if (r['open'] != true || until == null) continue;
+      final from = Calc.addDays(until, -_paperDays);
+      if (from.compareTo(today) <= 0) {
+        add(
+          'paper:${r['id']}',
+          from,
+          n: Calc.ageDays(placedOn: today, on: until),
+          more: {'title': r['name']},
+        );
+      }
+    }
+    for (final r in ((s['me'] as Json)['can'] as List).contains('accept') ? _list(books['ill']) : const <Json>[]) {
+      if (r['open'] == true) add('ill:${r['id']}', r['on'] as String, more: {'title': r['who']});
+    }
+    // The day of the week or month on which the farmer wants the report: its span ends the day before.
+    if (set['report'] case {'every': final String every, 'day': final int day}
+        when ((s['me'] as Json)['can'] as List).contains('accept')) {
+      final (due, from, to) = Reports.due(every, day, today);
+      add('report:$every', due, more: {'from': from, 'to': to});
     }
     // The list of the week is asked for once somebody began with it.
     final days = [for (final r in _list(books['safety'])) r['on'] as String]..sort();

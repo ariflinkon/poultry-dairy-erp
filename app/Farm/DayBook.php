@@ -85,15 +85,15 @@ final class DayBook
     }
 
     /**
-     * What was seen on the dead, over the whole life of these batches.
+     * What was seen on the dead, over the whole life of these batches or in a span of days.
      *
      * @return array<string, int>
      */
-    public static function signs(array $batches): array
+    public static function signs(array $batches, string $from = '0', string $to = '9'): array
     {
         $last = $sums = [];
         foreach (Operation::where('type', 'batch.signs')->where('status', 'done')->orderBy('id')->get() as $o) {
-            if (in_array($o->data['batch_id'], $batches, true)) {
+            if (in_array($o->data['batch_id'], $batches, true) && $o->work_date >= $from && $o->work_date <= $to) {
                 $last["{$o->data['batch_id']} {$o->work_date}"] = $o->data['signs'];
             }
         }
@@ -191,6 +191,21 @@ final class DayBook
         return ['dead' => $of('birds.dead'), 'culled' => $of('birds.culled'), 'feed_g' => $of('stock.used'), 'eggs' => -$of('eggs.laid'), 'milk_ml' => -$of('milk.cow'),
             // Costs that move between a batch and the shared costs cancel out here, so none counts twice.
         ] + ($money ? ['cost_p' => $of('money.batch', 'money.animal', 'money.shared'), 'income_p' => -$of('money.income')] : []);
+    }
+
+    /** @return array<string, array{dead: int, culled: int, feed_g: int, eggs: int, milk_ml: int}> each day of the whole farm on which something was written */
+    public static function daily(string $from, string $to): array
+    {
+        $days = [];
+        $names = ['birds.dead' => ['dead', 1], 'birds.culled' => ['culled', 1], 'stock.used' => ['feed_g', 1], 'eggs.laid' => ['eggs', -1], 'milk.cow' => ['milk_ml', -1]];
+        foreach (self::lines()->whereBetween('work_date', [$from, $to])->where('ledger', '!=', 'money')->groupBy('work_date', 'ledger', 'account')->selectRaw('work_date, ledger, account, SUM(qty) AS total')->orderBy('work_date')->toBase()->get() as $l) {
+            if ([$key, $sign] = $names["$l->ledger.$l->account"] ?? null) {
+                $days[$l->work_date] ??= ['dead' => 0, 'culled' => 0, 'feed_g' => 0, 'eggs' => 0, 'milk_ml' => 0];
+                $days[$l->work_date][$key] += $sign * (int) $l->total;
+            }
+        }
+
+        return $days;
     }
 
     /**

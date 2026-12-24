@@ -158,7 +158,7 @@ function aboutBooks(t: Task & Words, can: (ability: string) => boolean) {
         case 'isolated': return <RecordDrawer kind="isolate" id={id} />;
         case 'arrives': return can('buy') ? <RecordDrawer kind="order" id={id} /> : null;
         case 'silage': return <RecordDrawer kind="silage" id={id} />;
-        case 'visit': case 'lift': return <RecordDrawer kind={t.kind} id={id} />;
+        case 'visit': case 'lift': case 'paper': case 'ill': return <RecordDrawer kind={t.kind} id={id} />;
         case 'cut': return <RecordDrawer kind="plot" id={id} />;
         case 'hold_ends': return can('see.health') ? <MedicineDrawer id={id} /> : null;
         default: return null;
@@ -207,7 +207,7 @@ function TaskLine({ task: t }: { task: Task & Words }) {
         : plan && t.kind === 'place' && can('batch.open') ? <PlaceForm plan={plan} />
         : hatch && (t.kind === 'candle' || t.kind === 'hatch') ? <HatchCountForm hatch={hatch} out={t.kind === 'hatch'} />
         : aboutBooks(t, can) ?? (animal ? aboutAnimal(t, animal, can) : null);
-    const to = t.kind === 'sensor' ? '/safety/air' : t.kind === 'hot' || t.kind === 'cold' ? '/around' : t.kind === 'expires' && can('buy') ? '/store' : t.kind === 'feed_step' && batch ? `/batch/${batch.id}` : animal ? `/animal/${animal.id}` : t.kind === 'light' && batch ? `/eggs/${batch.id}` : t.kind === 'rest' ? `/unit/${t.about}` : t.kind === 'book' && can('see.production') ? '/plans' : undefined;
+    const to = t.kind === 'report' ? `/reports/${t.from}_${t.to}` : t.kind === 'sensor' ? '/safety/air' : t.kind === 'hot' || t.kind === 'cold' ? '/around' : t.kind === 'expires' && can('buy') ? '/store' : t.kind === 'feed_step' && batch ? `/batch/${batch.id}` : animal ? `/animal/${animal.id}` : t.kind === 'light' && batch ? `/eggs/${batch.id}` : t.kind === 'rest' ? `/unit/${t.about}` : t.kind === 'book' && can('see.production') ? '/plans' : undefined;
     const late = t.due_on < s.today;
     return (
         <Line icon={t.icon} title={t.title} under={t.under} tone={late ? 'watch' : 'soft'} value={t.kind === 'missing' ? null : late ? Say.when(t.due_on) : t.time ? Say.clock(t.time) : null}

@@ -205,6 +205,14 @@ write(2, 'order.save', { id: randomUUID(), party_id: feedDealer, lines: [{ item_
 write(10, 'other.sell', { id: randomUUID(), what: 'dung', amount_p: 250000, paid_p: 250000, account: 'cash' });
 write(10, 'own.save', { id: randomUUID(), what: 'labour', amount_p: 1200000 });
 
+const [hand, milker] = [randomUUID(), randomUUID()];
+write(200, 'hand.save', { id: hand, name: 'রহিম', work: 'শেড ১ ও ২', pay: 'month', rate_p: 1200000, from: day(200), bonus_p: 100 });
+write(200, 'hand.save', { id: milker, name: 'করিমন', work: 'দুধ দোহানো', pay: 'day', rate_p: 45000, from: day(200) });
+for (let ago = 75; ago >= 1; ago--) write(ago, 'attend.save', { id: randomUUID(), marks: { [hand]: ago % 26 === 0 ? 0 : 2, [milker]: ago % 17 === 0 ? 1 : 2 } });
+write(12, 'wage.pay', { id: hand, what: 'advance', amount_p: 200000, account: 'cash' });
+write(300, 'paper.save', { id: randomUUID(), what: 'registration', name: 'খামার নিবন্ধন', number: 'নমুনা-৪৫', office: 'উপজেলা প্রাণিসম্পদ দপ্তর', until: day(-21) });
+write(100, 'paper.save', { id: randomUUID(), what: 'licence', name: 'ট্রেড লাইসেন্স', number: 'নমুনা-১২', office: 'ইউনিয়ন পরিষদ', until: day(-190) });
+
 // In the order in which they happened.
 waiting.sort((a, b) => a.work_date.localeCompare(b.work_date));
 

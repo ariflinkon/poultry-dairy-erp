@@ -18,7 +18,7 @@ return [
     'calvings' => 'Services and calvings', 'calved' => 'Calved', 'alive' => ':alive of :born alive', 'served' => 'Served', 'waiting' => 'result not known yet', 'ease' => ['easy' => 'by herself', 'helped' => 'with help', 'hard' => 'hard'],
     'weights' => 'Weight', 'guess' => 'by tape, a guess',
     'states' => ['calf' => 'Calf', 'heifer' => 'Heifer', 'open' => 'Open', 'milking' => 'In milk', 'dry' => 'Dry', 'bull' => 'Bull'],
-    'kinds' => ['broiler' => 'Broiler', 'sonali' => 'Sonali', 'layer' => 'Layer', 'duck' => 'Duck', 'quail' => 'Quail', 'pigeon' => 'Pigeon', 'turkey' => 'Turkey', 'dairy' => 'Dairy', 'fattening' => 'Fattening', 'buffalo' => 'Buffalo', 'goat' => 'Goat', 'sheep' => 'Sheep', 'cow' => 'Cattle'],
+    'kinds' => ['broiler' => 'Broiler', 'sonali' => 'Sonali', 'layer' => 'Layer', 'cock' => 'Cockerel', 'duck' => 'Duck', 'quail' => 'Quail', 'pigeon' => 'Pigeon', 'turkey' => 'Turkey', 'dairy' => 'Dairy', 'fattening' => 'Fattening', 'buffalo' => 'Buffalo', 'goat' => 'Goat', 'sheep' => 'Sheep', 'cow' => 'Cattle'],
     'has' => 'On the farm', 'sheds' => 'Sheds', 'capacity' => 'Capacity', 'animals' => 'Animals', 'now' => 'Here now', 'batches' => 'Running batches', 'past' => 'Finished batches',
     'batch' => 'Batch', 'placed' => 'Placed', 'left_now' => 'Here now', 'days' => ':days days', 'dead' => 'Deaths', 'weight' => 'Average weight', 'closed' => 'Ended', 'income' => 'Income', 'cost' => 'Costs', 'profit' => 'Left over',
     'money' => 'Income and costs by month', 'month' => 'Month', 'total' => 'Total', 'milked' => 'Milked in 30 days', 'sold' => 'Sold in 30 days', 'since' => 'Months before the book was begun are not here.',

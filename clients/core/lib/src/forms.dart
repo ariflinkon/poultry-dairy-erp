@@ -5,6 +5,7 @@ import 'herd.dart';
 import 'kinds.dart';
 import 'plan.dart';
 import 'said.dart';
+import 'staff.dart';
 import 'text.dart';
 import 'today.dart';
 
@@ -212,6 +213,11 @@ abstract final class Forms {
   };
 
   static String word(String key, String value) => switch ('$key:$value') {
+    'paper:registration' => tr('খামার নিবন্ধন', 'Registration of the farm'),
+    'paper:licence' => tr('ট্রেড লাইসেন্স', 'Trade licence'),
+    'paper:permit' => tr('অনুমতি বা ছাড়পত্র', 'Permit'),
+    'paper:insurance' => tr('বিমা', 'Insurance'),
+    'paper:test' => tr('পরীক্ষার সনদ', 'Certificate of a test'),
     'visitor:person' => tr('মানুষ', 'A person'),
     'visitor:vehicle' => tr('গাড়ি', 'A vehicle'),
     'visitor:trays' => tr('ডিমের ট্রে', 'Egg trays'),
@@ -1106,6 +1112,151 @@ abstract final class Forms {
             ],
           ),
         ]),
+    'hand.save': (_) => EntryForm('hand.save', 'people', 'ui/user-check', tr('কর্মী যোগ', 'Somebody who works here'), [
+      Ask('name', tr('নাম', 'Name'), 'text', must: true),
+      Ask('work', tr('কী কাজ', 'What they do'), 'text', hint: _optional),
+      Ask('phone', tr('ফোন নম্বর', 'Phone number'), 'text', hint: _optional),
+      Ask(
+        'pay',
+        tr('বেতন কীভাবে', 'Paid by'),
+        'pick',
+        must: true,
+        choices: [_c('month', tr('মাসে', 'the month')), _c('day', tr('দিনে', 'the day'))],
+      ),
+      _money('rate_p', tr('কত টাকা', 'How much'), must: true),
+      Ask('from', tr('কবে থেকে কাজ করেন', 'Works here since'), 'day', must: true),
+      _money(
+        'bonus_p',
+        tr('বিক্রি হওয়া প্রতি পাখিতে বোনাস', 'Bonus for each bird sold'),
+        hint: tr('ব্যাচ শেষে হিসাব দেখাবে', 'Worked out when a batch ends'),
+      ),
+      _note(),
+    ], dated: false),
+    'attend.save': (view) => EntryForm(
+      'attend.save',
+      'accept',
+      'ui/calendar-check',
+      tr('হাজিরা', 'Who came'),
+      [
+        if (Staff.hands(view).isNotEmpty) Ask('all', tr('সবাই এসেছেন?', 'Did everybody come?'), 'yes', must: true),
+        for (final h in Staff.hands(view))
+          Ask(
+            'marks.${h['id']}',
+            '${h['name']}',
+            'pick',
+            must: true,
+            choices: [
+              _c('2', tr('এসেছেন', 'Came')),
+              _c('1', tr('আধা দিন', 'Half a day')),
+              _c('0', tr('আসেননি', 'Did not come')),
+            ],
+            when: ('all', const [false]),
+          ),
+      ],
+      words: Staff.hands(view).isEmpty
+          ? tr('আগে কর্মীর নাম ও বেতন যোগ করুন।', 'First add who works here and what they are paid.')
+          : null,
+    ),
+    'wage.pay': (view) => EntryForm('wage.pay', 'see.money', 'ui/hand-coins', tr('কর্মীকে টাকা', 'Pay somebody'), [
+      Ask(
+        'what',
+        tr('কীসের টাকা', 'What for'),
+        'pick',
+        must: true,
+        choices: [
+          for (final w in const ['wage', 'advance', 'bonus']) _c(w, Staff.word(w)),
+        ],
+      ),
+      Ask(
+        'month',
+        tr('কোন মাসের', 'For which month'),
+        'pick',
+        must: true,
+        choices: [for (final m in Staff.months(view)) _c(m, Say.month(m))],
+        when: ('what', const ['wage']),
+      ),
+      Ask(
+        'batch_id',
+        tr('কোন ব্যাচের', 'For which batch'),
+        'choose',
+        icon: 'farm/chick',
+        choices: [for (final b in Staff.batches(view)) _c(b['id'] as String, '${b['name']}')],
+        when: ('what', const ['bonus']),
+      ),
+      _money('amount_p', tr('মোট কত', 'How much in all'), must: true),
+      Ask(
+        'less_p',
+        tr('এর মধ্যে অগ্রিম থেকে কাটা', 'Of this, taken off the advance'),
+        'number',
+        unit: taka,
+        places: 2,
+        icon: 'ui/coins',
+        when: ('what', const ['wage', 'bonus']),
+      ),
+      _account,
+      _note(),
+    ], id: false),
+    'ill.save': (view) {
+      final set = (view['farm'] as Json)['settings'] as Map? ?? const {};
+      final call = [set['ill_name'], set['ill_phone']].nonNulls.where((x) => x != '').join(', ');
+      return EntryForm(
+        'ill.save',
+        'daily',
+        'ui/thermometer-simple',
+        tr('কর্মী অসুস্থ', 'Somebody who works here is ill'),
+        [
+          Ask('who', tr('কে', 'Who'), 'text', must: true),
+          Ask('fever', tr('জ্বর আছে?', 'A fever?'), 'yes', must: true),
+          Ask(
+            'near',
+            tr('কয়েক দিনের মধ্যে অসুস্থ বা মৃত পাখি বা পশু ধরেছেন?', 'Touched ill or dead birds or animals lately?'),
+            'yes',
+          ),
+          Ask('told', tr('কাকে জানানো হয়েছে', 'Who was told'), 'text', hint: _optional),
+          _note(),
+        ],
+        words: [
+          if (call != '') tr('জ্বর হলে আগে জানান: $call।', 'With a fever, first tell: $call.'),
+          tr(
+            'ডাক্তারের কাছে গেলে বলুন যে খামারে পাখি বা পশু ধরেন। এই লেখা শুধু মালিক, ম্যানেজার ও যিনি লিখছেন তিনি দেখেন।',
+            'Tell the doctor that you handle birds or animals. Only the owner, the manager and who writes this can read it.',
+          ),
+        ].join(' '),
+      );
+    },
+    'farm.save': (_) => EntryForm(
+      'farm.save',
+      'farm.manage',
+      'ui/phone',
+      tr('অসুস্থ হলে কাকে জানাবে', 'Whom to tell when ill'),
+      [
+        Ask('settings.ill_name', tr('নাম', 'Name'), 'text', must: true),
+        Ask('settings.ill_phone', tr('ফোন নম্বর', 'Phone number'), 'text', must: true),
+      ],
+      id: false,
+      dated: false,
+    ),
+    'paper.save': (_) =>
+        EntryForm('paper.save', 'farm.manage', 'ui/file-text', tr('খামারের কাগজ', 'Paper of the farm'), [
+          Ask(
+            'what',
+            tr('কোন কাগজ', 'Which paper'),
+            'pick',
+            must: true,
+            choices: _words('paper', ['registration', 'licence', 'permit', 'insurance', 'test', 'other']),
+          ),
+          Ask('name', tr('কাগজের নাম', 'Name of the paper'), 'text', must: true),
+          Ask('number', tr('নম্বর', 'Number'), 'text', hint: _optional),
+          Ask('office', tr('কোন অফিসের', 'Which office'), 'text', hint: _optional),
+          Ask('given_on', tr('কবে পেয়েছেন', 'Given on'), 'day'),
+          Ask(
+            'until',
+            tr('মেয়াদ কবে শেষ', 'Good until'),
+            'any',
+            hint: tr('৩০ দিন আগে মনে করাবে', 'You are told 30 days before'),
+          ),
+          _note(),
+        ], dated: false),
     'party.save': (_) => EntryForm('party.save', 'buy', 'ui/handshake', tr('লেনদেনের নাম', 'Trade partner'), [
       Ask(
         'kind',
@@ -1233,7 +1384,10 @@ abstract final class Forms {
       'debt.pay' ||
       'feed.mix' ||
       'purse.count' ||
-      'contract.settle' => {'account': 'cash'},
+      'contract.settle' ||
+      'wage.pay' => {'account': 'cash'},
+      'attend.save' when Staff.marks(view, today).isNotEmpty => {'marks': Staff.marks(view, today)},
+      'ill.save' => {'who': ?(view['me'] as Json)['name']},
       'contract.give' => {'way': 'in', 'kind': 'feed'},
       _ => <String, dynamic>{},
     };
@@ -1242,6 +1396,12 @@ abstract final class Forms {
       for (final MapEntry(:key, :value) in values.entries) {
         out['values.$key'] = value;
       }
+    }
+    if (out.remove('marks') case final Map marks) {
+      for (final MapEntry(:key, :value) in marks.entries) {
+        out['marks.$key'] = '$value';
+      }
+      out['all'] = false;
     }
     if (type == 'contract.save') {
       out['steps'] = [
@@ -1282,6 +1442,12 @@ abstract final class Forms {
         return form.asks.firstWhere((q) => q.key == 'last_dose_on').title;
       }
     }
+    if (type == 'attend.save' && form.asks.isEmpty) return tr('কর্মীর নাম', 'Who works here');
+    if (type == 'wage.pay' && a['what'] != 'advance' && a['less_p'] is int) {
+      final less = a['less_p'] as int, open = Staff.hand(view, a['id'])?['advance_p'] as int? ?? 0;
+      if (less > open) return tr('এত অগ্রিম নেওয়া নেই', 'The advance is smaller than that');
+      if (less > (a['amount_p'] as int)) return tr('কাটা টাকা মোটের চেয়ে বেশি', 'More is taken off than there is');
+    }
     if (type == 'air.save' && ['temp_c10', 'humid', 'ammonia_x10'].every((k) => a[k] == null)) {
       return form.asks[1].title;
     }
@@ -1299,7 +1465,9 @@ abstract final class Forms {
   }
 
   /// What somebody should know before saving: a forbidden medicine (F064), or what buying on credit costs (F096).
-  static List<({bool stop, String words})> notes(String type, Json a) => [
+  static List<({bool stop, String words})> notes(Json view, String type, Json a) => [
+    if (type == 'wage.pay')
+      for (final words in Staff.notes(view, a)) (stop: false, words: words),
     if (type == 'treatment.save')
       if (Herd.banned('${a['medicine'] ?? ''} ${a['reason'] ?? ''}') case final String words)
         (stop: true, words: words),
@@ -1366,6 +1534,13 @@ abstract final class Forms {
     if (mine != null) out['id'] = mine;
     for (final k in const ['treatment_id', 'open']) {
       if (a[k] != null) out[k] = a[k];
+    }
+    if (type == 'attend.save') {
+      final marks = out['marks'] as Map? ?? const {};
+      out['marks'] = {
+        for (final h in Staff.hands(view)) h['id']: out['all'] == true ? 2 : int.parse('${marks[h['id']]}'),
+      };
+      out.remove('all');
     }
     if (type == 'statement.save') {
       out['lines'] = [

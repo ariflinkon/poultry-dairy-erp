@@ -6,7 +6,7 @@ part of 'view.dart';
 const _lines = {
   'visitor', 'safety', 'isolate', 'power', 'air', 'waste', 'inquiry', 'sick', 'advice', 'plot', 'silage', 'ration',
   'recipe', 'nutrient', 'order', 'statement', 'customer', 'own', 'loan', 'machine', 'partner',
-  'contract', 'visit', 'lift', //
+  'contract', 'visit', 'lift', 'hand', 'ill', 'paper', //
 };
 
 /// Lines about something that is over when it is written.
@@ -38,6 +38,8 @@ void _keep(Json s, String kind, Json d, String on, [Json more = const {}]) {
         'gave',
         'settled',
         'ours',
+        'advance_p',
+        'paid',
       }.contains(k),
     );
     old.addAll({...d, ...more});
@@ -127,6 +129,26 @@ bool _applyBooks(Json s, String type, Json d, String on, String today) {
       record['open'] = (record['paid_p'] as int) < (record['amount_p'] as int);
       FarmView._purse(s, {'account': d['account']}, -p);
       if (money) FarmView._more(day, 'cost_p', interest);
+    case 'attend.save':
+      final marks = (d['marks'] as Map).cast<String, dynamic>();
+      final old = ((_booksOf(s)['attend'] ?? const []) as List).cast<Json>().where((r) => r['on'] == on).firstOrNull;
+      if (old != null) {
+        old['marks'] = {...old['marks'] as Map, ...marks};
+      } else {
+        _keep(s, 'attend', {...d, 'open': false, 'marks': marks}, on);
+      }
+    case 'wage.pay' when record != null:
+      final p = d['amount_p'] as int, less = d['less_p'] as int? ?? 0, advance = d['what'] == 'advance';
+      record['advance_p'] = (record['advance_p'] as int? ?? 0) + (advance ? p : -less);
+      record['paid'] = [
+        ...(record['paid'] as List? ?? const []),
+        {
+          for (final k in const ['what', 'amount_p', 'less_p', 'month', 'batch_id']) k: ?d[k],
+          'on': on,
+        },
+      ];
+      FarmView._purse(s, {'account': d['account']}, less - p);
+      if (!advance) _charge(s, d, 'labour', p, on, day, money);
     case 'machine.save':
       _keep(s, 'machine', d, on);
       if (d['before'] != true) {

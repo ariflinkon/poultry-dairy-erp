@@ -10,6 +10,8 @@ p { margin: 0 0 1.5mm; }
 .list th { text-align: left; font-weight: bold; border-bottom: 0.3mm solid #1f1b16; padding: 1.2mm 3mm 1.2mm 0; }
 .list td { border-bottom: 0.15mm solid #d9d4c8; padding: 1.4mm 3mm 1.4mm 0; vertical-align: top; }
 .list .n { text-align: right; padding-right: 0; padding-left: 3mm; }
+.list .a { padding-left: 5mm; }
+.list .d { white-space: nowrap; }
 .facts { width: 100%; border-collapse: collapse; }
 .facts td { padding: 1.3mm 4mm 1.3mm 0; border-bottom: 0.15mm solid #d9d4c8; vertical-align: top; }
 .facts .k { color: #5b554c; width: 26mm; }

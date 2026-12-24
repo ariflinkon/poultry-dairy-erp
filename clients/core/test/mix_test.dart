@@ -21,7 +21,13 @@ void main() {
 
   test('without a limit the cheapest alone, unless it may only be a part', () {
     expect(Mix.cheapest([a, b]).grams, {'a': 100000});
-    expect(Mix.cheapest([_i('a', 3000, {'protein': 800}, 600), b]).grams, {'a': 60000, 'b': 40000});
+    expect(
+      Mix.cheapest([
+        _i('a', 3000, {'protein': 800}, 600),
+        b,
+      ]).grams,
+      {'a': 60000, 'b': 40000},
+    );
   });
 
   test('it says which limit cannot be met, and never gives a mix that breaks one', () {
@@ -34,7 +40,15 @@ void main() {
   });
 
   test('an unknown value is not zero: that ingredient is left out and named', () {
-    final r = Mix.cheapest([a, b, _i('c', 1, {'protein': 9000})], least: {'protein': 1000}, most: {'fibre': 900});
+    final r = Mix.cheapest(
+      [
+        a,
+        b,
+        _i('c', 1, {'protein': 9000}),
+      ],
+      least: {'protein': 1000},
+      most: {'fibre': 900},
+    );
     expect(r.unknown, ['c']);
     expect(r.grams.keys, isNot(contains('c')));
     expect(Mix.cheapest([_i('c', 1, const {})], least: {'protein': 1}).fails, ['nothing']);
@@ -50,7 +64,8 @@ void main() {
             'energy': 1500 + r.nextInt(2500), 'protein': r.nextInt(5000), 'lysine': r.nextInt(300), //
           }, r.nextBool() ? 300 + r.nextInt(700) : null),
       ];
-      final least = {'energy': 2000 + r.nextInt(800), 'protein': 1000 + r.nextInt(1500)}, most = {'lysine': 100 + r.nextInt(150)};
+      final least = {'energy': 2000 + r.nextInt(800), 'protein': 1000 + r.nextInt(1500)},
+          most = {'lysine': 100 + r.nextInt(150)};
       final best = Mix.cheapest(all, least: least, most: most);
       int? grid;
       for (var x = 0; x <= 100; x++) {

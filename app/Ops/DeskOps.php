@@ -25,7 +25,7 @@ class DeskOps
         'loan.save', 'loan.pay', 'machine.save', 'partner.move', 'purse.count', 'other.sell', 'debt.offset', 'milk.round', 'feed.mix', 'stock.count', 'plot.cut', 'record.end',
         'visitor.save', 'safety.save', 'isolate.save', 'power.save', 'air.save', 'waste.save', 'inquiry.save', 'sick.save', 'advice.save', 'plot.save', 'silage.save', 'ration.save',
         'recipe.save', 'nutrient.save', 'order.save', 'statement.save', 'customer.save', 'own.save',
-        'contract.save', 'contract.give', 'contract.settle', 'visit.save', 'lift.save'];
+        'contract.save', 'contract.give', 'contract.settle', 'visit.save', 'lift.save', 'hand.save', 'attend.save', 'wage.pay', 'ill.save', 'paper.save'];
 
     #[Op('review.decide', 'accept', ['operation_id' => 'required|integer', 'choice' => 'required|in:same,separate,accept,reject'])]
     public function decide(Operation $op, array $d, bool $accepted = false): array

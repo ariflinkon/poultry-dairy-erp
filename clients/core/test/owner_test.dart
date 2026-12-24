@@ -255,4 +255,42 @@ void main() {
     expect(a.any((x) => x['what'] == 'feast'), isTrue);
     expect([for (final p in Seasons.yearAgo(s)) p['id']], ['in']);
   });
+
+  test('F135 who left what undone: the sheds of a worker, and what was given to somebody', () {
+    final s = _farm({
+      'me': {
+        'id': 1,
+        'can': ['daily', 'accept'],
+      },
+      'units': [
+        {'id': 'u1', 'name': 'Shed 1', 'state': 'empty'}, {'id': 'u2', 'name': 'Shed 2', 'state': 'empty'}, //
+      ],
+      'people': [
+        {'id': 1, 'name': 'Owner', 'role': 'owner', 'unit_ids': null},
+        {
+          'id': 2,
+          'name': 'Rahim',
+          'role': 'worker',
+          'unit_ids': ['u1'],
+        },
+        {
+          'id': 3,
+          'name': 'Karim',
+          'role': 'worker',
+          'unit_ids': ['u2'],
+        },
+        {'id': 4, 'name': 'Salam', 'role': 'manager', 'unit_ids': null},
+      ],
+      'tasks': [
+        {'id': 'a', 'title': 'Net', 'unit_id': 'u1', 'due_on': '2027-01-30', 'for_id': null},
+        {'id': 'b', 'title': 'Lamp', 'unit_id': 'u1', 'due_on': '2027-02-01', 'for_id': null},
+        // Given to one person, though it is in the shed of another.
+        {'id': 'c', 'title': 'Pump', 'unit_id': 'u1', 'due_on': '2027-02-01', 'for_id': 4},
+      ],
+    });
+    expect(
+      [for (final d in Duty.of(s)) (d.name, d.open, d.late, d.under)],
+      [('Rahim', 2, 1, 'Not done: Net'), ('Salam', 1, 0, 'Pump'), ('Karim', 0, 0, 'Shed 2')],
+    );
+  });
 }

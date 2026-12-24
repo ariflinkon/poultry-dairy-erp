@@ -20,6 +20,7 @@ import { AheadPage, BalancePage, BuyersPage, FeedsPage, ProfitPage } from './pag
 import { CalendarPage, OwnerPage, WhatIfPage } from './pages/Owner';
 import { PeoplePage } from './pages/People';
 import { FarmsPage, SettingsPage } from './pages/Settings';
+import { TakePage } from './pages/Take';
 import { TodayPage } from './pages/Today';
 import { Link, usePath } from './route';
 
@@ -29,7 +30,7 @@ function usePlaces(): Place[][] {
     const { s, can, birds, cattle, desk } = useFarm();
     const waiting = (s.waiting ?? []).filter((w) => w.status === 'review').length;
     const sees = can('see.production') && !desk;
-    const words: Record<Shelf, string> = { health: tr('স্বাস্থ্য', 'Health'), safety: tr('জৈব নিরাপত্তা', 'Biosecurity'), store: tr('মজুদ', 'Store'), money: tr('দেনা-পাওনা', 'Debts'), clients: tr('পরিদর্শন ও তোলা', 'Visits and liftings') };
+    const words: Record<Shelf, string> = { health: tr('স্বাস্থ্য', 'Health'), safety: tr('জৈব নিরাপত্তা', 'Biosecurity'), store: tr('মজুদ', 'Store'), money: tr('দেনা-পাওনা', 'Debts'), clients: tr('পরিদর্শন ও তোলা', 'Visits and liftings'), staff: tr('কর্মী', 'Workers'), office: tr('কাগজপত্র', 'Papers') };
     const shelf = Object.fromEntries(useShelves().map(({ shelf: x }) => [x, { to: shelfPath(x), words: words[x], icon: shelfIcons[x], also: new RegExp(`^${shelfPath(x)}/${x === 'money' ? '|^/party/' : ''}`) }])) as Partial<Record<Shelf, Place>>;
     const these = (...x: Shelf[]) => x.flatMap((k) => shelf[k] ?? []);
     return [
@@ -46,6 +47,8 @@ function usePlaces(): Place[][] {
             ...(birds && s.past ? [{ to: '/results', words: tr('ফলাফল', 'Results'), icon: 'ui/chart-line-up', also: /^\/card\// }] : []),
             ...(birds && s.plans ? [{ to: '/plans', words: tr('পরিকল্পনা', 'Plans'), icon: 'ui/calendar-check' }] : []),
             ...(sees ? [{ to: '/calendar', words: tr('ক্যালেন্ডার', 'Calendar'), icon: 'ui/calendar-blank' }] : []),
+            ...these('staff', 'office'),
+            ...(!desk && Core.reports().kinds.length ? [{ to: '/reports', words: tr('রিপোর্ট', 'Reports'), icon: 'ui/file-pdf', also: /^\/reports\// }] : []),
         ],
         [
             ...(can('accept') && (s.waiting ?? []).length ? [{ to: '/waiting', words: tr('সিদ্ধান্ত দরকার', 'To decide'), icon: 'ui/question', count: waiting }] : []),
@@ -73,6 +76,7 @@ function Page({ path }: { path: string }) {
         case 'card': return <CardPage key={id} id={id} />;
         case 'owner': return sees && can('see.money') && !desk ? <OwnerPage /> : <Gone />;
         case 'calendar': return sees && !desk ? <CalendarPage /> : <Gone />;
+        case 'reports': return !desk && Core.reports().kinds.length ? <TakePage key={id} span={id} /> : <Gone />;
         case 'plans': return s.plans ? <PlansPage /> : <Gone />;
         case 'unit': return <UnitPage key={id} id={id} />;
         case 'animals': return sees ? <AnimalsPage /> : <Gone />;
@@ -84,11 +88,12 @@ function Page({ path }: { path: string }) {
         case 'money':
             if (!id) return can('expense') || can('buy') || can('see.money') ? <MoneyPage /> : <Gone />;
             return (can('see.money') && { profit: <ProfitPage />, ahead: <AheadPage />, whatif: <WhatIfPage />, balance: <BalancePage />, buyers: can('see.debts') && <BuyersPage />, feeds: <FeedsPage /> }[id]) || <Gone />;
-        case 'health': case 'safety': case 'store': return <ShelfPage key={first} shelf={first} at={id} />;
+        case 'health': case 'safety': case 'store': case 'staff': return <ShelfPage key={first} shelf={first} at={id} />;
         case 'clients': return desk ? <ClientsPage /> : <Gone />;
         case 'client': return desk ? <ClientPage key={id} id={id} /> : <Gone />;
         case 'visits': return <ShelfPage key="visits" shelf="clients" at={id} />;
         case 'join': return <JoinPage secret={id} />;
+        case 'papers': return <ShelfPage key="papers" shelf="office" at={id} />;
         case 'debts': return <ShelfPage key="debts" shelf="money" at={id} />;
         case 'party': return <PartyPage key={id} id={id} />;
         case 'around': return <AroundPage />;

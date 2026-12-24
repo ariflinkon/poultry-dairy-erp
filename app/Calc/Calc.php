@@ -409,6 +409,15 @@ final class Calc
         return ['feedP' => $feed, 'saleP' => $sale, 'profitP' => $profitP - $feed + $sale];
     }
 
+    /**
+     * What somebody earned in a month (F136). Paid by the month, only the days away go off; paid by the day, only the days
+     * that were written count. Half days are why everything is counted twice.
+     */
+    public static function wage(string $pay, int $rateP, int $monthDays, int $countedDays, int $absentX2, int $presentX2): int
+    {
+        return $pay === 'day' ? self::ratio([$rateP, $presentX2], 2) : self::ratio([$rateP, max(0, 2 * $countedDays - $absentX2)], 2 * $monthDays);
+    }
+
     // Withdrawal period
 
     /** Sale is held through the last day of the period. An unknown period is never taken as zero. */

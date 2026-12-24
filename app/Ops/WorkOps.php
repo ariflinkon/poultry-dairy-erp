@@ -43,7 +43,7 @@ class WorkOps
     }
 
     #[Op('task.mark', 'daily', [
-        'task' => ['required', 'string', 'max:80', 'regex:/^(own|weigh|feed_low|hold_ends|widen|light|rest|book|heat|return|calve|milk_drop|signal|stock_low|expires|feed_step|isolated|arrives|silage|cut|loan|visit|lift):[0-9a-f-]{36}$|^(hot|cold):\d{4}-\d\d-\d\d$/'], 'due_on' => 'required|date_format:Y-m-d',
+        'task' => ['required', 'string', 'max:80', 'regex:/^(own|weigh|feed_low|hold_ends|widen|light|rest|book|heat|return|calve|milk_drop|signal|stock_low|expires|feed_step|isolated|arrives|silage|cut|loan|visit|lift|ill|paper):[0-9a-f-]{36}$|^(hot|cold):\d{4}-\d\d-\d\d$|^report:(week|month)$/'], 'due_on' => 'required|date_format:Y-m-d',
         'state' => 'required|in:done,later', 'until' => 'required_if:state,later|nullable|date_format:Y-m-d|after:due_on',
     ])]
     public function mark(Operation $op, array $d, bool $accepted = false): array

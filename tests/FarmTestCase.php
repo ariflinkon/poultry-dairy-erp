@@ -3,6 +3,7 @@
 namespace Tests;
 
 use App\Farm\CurrentFarm;
+use App\Farm\Ledger;
 use App\Models\AccessToken;
 use App\Models\Account;
 use App\Models\Farm;
@@ -116,5 +117,18 @@ abstract class FarmTestCase extends TestCase
     protected function figures(array $key, string $batch): array
     {
         return collect($this->state($key)['batches'])->firstWhere('id', $batch)['figures'];
+    }
+
+    protected function books(array $key, string $what, array $ask = []): array
+    {
+        return $this->ask($key, 'GET', "books/$what?".http_build_query($ask))->assertOk()->json();
+    }
+
+    /** Every line has its other side, and the stored totals are what the lines add up to. */
+    protected function even(array $key): void
+    {
+        $this->assertSame(0, array_sum(array_column($this->books($key, 'balance')['trial'], 'p')));
+        $this->assertTrue($this->books($key, 'balance')['even'], json_encode($this->books($key, 'balance')));
+        app(CurrentFarm::class)->run($key['farm'], fn () => $this->assertSame([], Ledger::mismatches()));
     }
 }

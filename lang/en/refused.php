@@ -60,6 +60,7 @@ return [
     'web_not_in_package' => 'Your package does not include the web. Use the mobile app.',
     'month_locked' => 'The books are closed up to :until. The owner can open them again.',
     'already_locked' => 'Already closed up to :until. Choose a later day.',
+    'more_than_advance' => 'The advance is smaller than this. Check the amount.',
     'shares_over' => 'The shares of all partners together pass 100%. :left% is left.',
     'more_than_mixed' => 'The mixed feed cannot weigh more than its ingredients. Check the weights.',
     'cages_differ' => 'The cages do not add up to the total weight. Look at them again.',
@@ -81,4 +82,5 @@ return [
     'no_desk' => 'This is for the panel of dealers and companies. Open that book and try again.',
     'role_not_here' => 'This role does not exist in this kind of book.',
     'not_enough_stock' => 'There is not that much in store, only :have.',
+    'too_long' => 'A report covers at most two years. Choose fewer days.',
 ];

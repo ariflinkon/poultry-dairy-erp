@@ -15,6 +15,7 @@ import 'package:farm_app/src/reports.dart';
 import 'package:farm_app/src/sale.dart';
 import 'package:farm_app/src/stock.dart';
 import 'package:farm_app/src/support.dart';
+import 'package:farm_app/src/take.dart';
 import 'package:farm_app/src/version.dart';
 import 'package:farm_app/src/vet_links.dart';
 import 'package:farm_core/farm_core.dart';
@@ -85,6 +86,64 @@ void main() {
     }
   });
 
+  testWidgets('F136 everybody is marked at once, and a day that is changed stays that day', (tester) async {
+    final server = bookFarm();
+    await openApp(tester, phone, server, size: tall);
+    await go(tester, const BookPage('attend'));
+    await tapOn(tester, 'নতুন লিখুন');
+    expect(ready(tester), isFalse);
+    await tester.tap(find.text('না').first);
+    await settle(tester);
+    await tester.tap(find.text('এসেছেন').last);
+    await tester.tap(find.text('আধা দিন').first);
+    await settle(tester);
+    await tapOn(tester, 'সেভ করুন');
+    expect(sent(server, 'attend.save').single['marks'], {handId: 1, milkerId: 2});
+    await tapOn(tester, '1 জন এসেছেন'.replaceFirst('1', '১'));
+    await tapOn(tester, 'বদলান');
+    await tester.tap(find.text('এসেছেন').first);
+    await settle(tester);
+    await tapOn(tester, 'সেভ করুন');
+    final last = server.got.last;
+    expect((last['type'], last['work_date']), ('attend.save', '2027-01-31'));
+    expect((last['data'] as Json)['marks'], {handId: 2, milkerId: 2});
+  });
+
+  testWidgets('F136 the wage of the month before is worked out, and the advance goes off it', (tester) async {
+    final server = bookFarm();
+    await openApp(tester, phone, server, size: tall);
+    await go(tester, const RecordPage('hand', handId));
+    expect(find.text('যা দেওয়া হয়েছে'), findsOneWidget);
+    await tapOn(tester, 'বেতন দিন');
+    // 12,400 taka for 31 days, one of them away: 12,000, of which 2,000 was taken before.
+    expect(find.textContaining('হিসাবে হয় ৳১২,০০০'), findsOneWidget);
+    expect(find.text('হাতে দেবেন ৳১০,০০০।'), findsOneWidget);
+    await tapOn(tester, 'সেভ করুন');
+    expect(sent(server, 'wage.pay').single, {
+      'id': handId,
+      'what': 'wage',
+      'month': '2027-01',
+      'amount_p': 1200000,
+      'less_p': 200000,
+      'account': 'cash',
+    });
+  });
+
+  testWidgets('F138 a worker with a fever sees whom to tell', (tester) async {
+    final server = bookFarm();
+    await openApp(tester, phone, server, size: tall);
+    await go(tester, const BookPage('ill'));
+    await tapOn(tester, 'অসুস্থ হলে কাকে জানাবে');
+    await tester.enterText(find.byType(TextField).first, 'ডা. করিম');
+    await tester.enterText(find.byType(TextField).last, '01711111111');
+    await settle(tester);
+    await tapOn(tester, 'সেভ করুন');
+    expect(sent(server, 'farm.save').last['settings'], {'ill_name': 'ডা. করিম', 'ill_phone': '01711111111'});
+    await tapOn(tester, 'নতুন লিখুন');
+    expect(find.textContaining('আগে জানান: ডা. করিম, 01711111111'), findsOneWidget);
+    expect(ready(tester), isFalse);
+  });
+
   testWidgets('F127 no profit is told without a price, and a cell of the table moves the sum', (tester) async {
     final here = await openApp(tester, phone, bookFarm(), size: tall);
     await go(tester, const WhatIfPage());
@@ -115,6 +174,31 @@ void main() {
     expect(find.text('ঈদুল আজহা'), findsWidgets);
     expect(find.text('৪৭'), findsOneWidget);
     expect(find.text('৬১২ লিটার'), findsOneWidget);
+  });
+
+  testWidgets('F130 a report of the chosen days is taken as PDF or Excel, and asked for on its day', (tester) async {
+    final server = bookFarm(), asked = <Uri>[];
+    server.other['papers/report'] = (request, _) {
+      asked.add(request.url);
+      return 'file';
+    };
+    final here = await openApp(tester, phone, server, size: tall);
+    await go(tester, const TakeReport());
+    // The papers for an office are drawn on the web.
+    expect(find.text('অফিসের জন্য কাগজ'), findsNothing);
+    await tapOn(tester, 'শেষ ৭ দিন');
+    await tapOn(tester, 'Excel');
+    await tapOn(tester, 'খাদ্য');
+    final q = asked.single.queryParameters;
+    expect((q['what'], q['from'], q['to'], q['as']), ('feed', Calc.addDays(here.today, -6), here.today, 'xlsx'));
+    expect(phone.files.single, endsWith('.xlsx'));
+    await tapOn(tester, 'প্রতি মাসে');
+    expect(sent(server, 'farm.save').single, {
+      'settings': {
+        'report': {'every': 'month', 'day': 1},
+      },
+    });
+    expect(Today.tasks(here.farm).map((t) => t['task']), contains('report:month'));
   });
 
   testWidgets('every form opens on a small phone with large letters and cannot be saved empty', (tester) async {

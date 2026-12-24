@@ -176,7 +176,7 @@ class FarmTab extends StatelessWidget {
             onTap: () => open(context, const AnimalsPage()),
           ),
         for (final s in Shelf.shelves(here.farm))
-          if (s.shelf == 'health' || (s.shelf != 'money' && here.has(s.shelf)))
+          if (s.shelf == 'health' || s.shelf == 'staff' || (s.shelf != 'money' && here.has(s.shelf)))
             Line(
               icon: shelfIcon(s.shelf),
               title: Shelf.shelf(s.shelf),

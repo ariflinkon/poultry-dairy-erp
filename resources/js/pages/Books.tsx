@@ -11,23 +11,23 @@ import { MixPart, StockPart } from './Store';
 import { ContractTable, GrantsPart } from './Dealers';
 import { Gone } from './FarmPages';
 
-export type Shelf = 'health' | 'safety' | 'store' | 'money' | 'clients';
-export const shelfPath = (shelf: Shelf) => ({ money: '/debts', clients: '/visits' } as Partial<Record<Shelf, string>>)[shelf] ?? `/${shelf}`;
-export const shelfIcons: Record<Shelf, string> = { health: 'ui/first-aid-kit', safety: 'ui/lock-key', store: 'farm/feed-sack', money: 'ui/handshake', clients: 'ui/note-pencil' };
+export type Shelf = 'health' | 'safety' | 'store' | 'money' | 'clients' | 'staff' | 'office';
+export const shelfPath = (shelf: Shelf) => ({ money: '/debts', clients: '/visits', office: '/papers' } as Partial<Record<Shelf, string>>)[shelf] ?? `/${shelf}`;
+export const shelfIcons: Record<Shelf, string> = { health: 'ui/first-aid-kit', safety: 'ui/lock-key', store: 'farm/feed-sack', money: 'ui/handshake', clients: 'ui/note-pencil', staff: 'ui/users-three', office: 'ui/file-text' };
 
 /** The shelves of this person on this farm. Health always; the easy mode keeps the rest away until it is turned on. */
 export function useShelves(): { shelf: Shelf; title: string; books: ShelfBook[] }[] {
     const { has } = useFarm();
     return Core.shelves()
         .map((s) => ({ ...s, shelf: s.shelf as Shelf, books: s.shelf === 'money' && !has('money') ? s.books.filter((b) => b.book === 'parties') : s.books }))
-        .filter((s) => s.books.length > 0 && (s.shelf === 'health' || s.shelf === 'clients' || s.shelf === 'money' || has(s.shelf)));
+        .filter((s) => s.books.length > 0 && (['health', 'clients', 'staff'].includes(s.shelf) || s.shelf === 'money' || has(s.shelf)));
 }
 
 type Part = { at: string; words: string; icon: string; page: ReactNode };
 
 /** One shelf: a tab for each of its books, and the book as a table. */
 export function ShelfPage({ shelf, at }: { shelf: Shelf; at?: string }) {
-    const { s, can, birds } = useFarm();
+    const { s, can, birds, setting } = useFarm();
     const mine = useShelves().find((x) => x.shelf === shelf);
     const path = usePath();
     if (!mine) return <Gone />;
@@ -56,6 +56,7 @@ export function ShelfPage({ shelf, at }: { shelf: Shelf; at?: string }) {
                     <>
                         {care && ['vaccines', 'medicines'].includes(now.at) && <WriteButton type={care.type} icon={care.icon}>{care.title}</WriteButton>}
                         {now.at === 'customer' && Core.records('customer').some((r) => r.record.open) && <RoundButton />}
+                        {now.at === 'ill' && can('farm.manage') && <WriteButton type="farm.save" icon="ui/phone" given={{ 'settings.ill_name': setting('ill_name', undefined), 'settings.ill_phone': setting('ill_phone', undefined) }}>{Core.formTitle('farm.save').title}</WriteButton>}
                         {book && now.at !== 'stock' && <WriteButton type={book.type} kind="main" icon="ui/plus">{Core.formTitle(book.type).title}</WriteButton>}
                     </>
                 } />
@@ -167,7 +168,7 @@ function RecordsPart({ book }: { book: ShelfBook }) {
     );
 }
 
-const withPhotos = ['inquiry', 'sick', 'advice', 'loan', 'machine', 'order', 'waste', 'visit', 'contract'];
+const withPhotos = ['inquiry', 'sick', 'advice', 'loan', 'machine', 'order', 'waste', 'visit', 'contract', 'paper'];
 
 /** One line of a book: all of it, what to do next, its photos, and putting it right. */
 export function RecordDrawer({ kind, id }: { kind: string; id: string }) {
@@ -187,10 +188,11 @@ export function RecordDrawer({ kind, id }: { kind: string; id: string }) {
                 {r.note && <p className="lead">{r.note}</p>}
                 {more.portions && <Portions rows={more.portions} source={r.source as string} />}
                 {more.contract && <ContractTable rows={more.contract} settled={r.settled != null} />}
+                {more.paid.length > 0 && <div><h3>{tr('যা দেওয়া হয়েছে', 'What was paid')}</h3><ul className="list">{more.paid.map((p, i) => <Line key={i} icon="ui/coins" title={p.title} under={p.under} value={p.value} />)}</ul></div>}
                 {kind === 'statement' && <CompareBooks statement={r} />}
                 <div className="buttons">
                     {more.next.map((n) => <Button key={n.type} icon={n.icon} onClick={() => open(<EntryForm type={n.type} given={n.given} under={row.title} />)}>{n.words}</Button>)}
-                    {more.again && <Button icon="ui/pencil-simple-line" onClick={() => open(<EntryForm type={`${kind}.save`} given={more.again as Json} under={row.title} />)}>{kind === 'order' ? tr('কত এসেছে লিখুন বা বদলান', 'Write what came, or change it') : tr('বদলান', 'Change it')}</Button>}
+                    {more.again && <Button icon="ui/pencil-simple-line" onClick={() => open(<EntryForm type={`${kind}.save`} given={more.again as Json} day={kind === 'attend' ? r.on : undefined} under={row.title} />)}>{kind === 'order' ? tr('কত এসেছে লিখুন বা বদলান', 'Write what came, or change it') : tr('বদলান', 'Change it')}</Button>}
                     {more.ends && <Button icon="ui/check-circle" onClick={end}>{tr('শেষ, আর চলছে না', 'Over')}</Button>}
                 </div>
                 {more.text && (

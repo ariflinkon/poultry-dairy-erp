@@ -93,7 +93,7 @@ export const Core = {
     shelves: () => ask<{ shelf: string; title: string; books: ShelfBook[] }[]>('shelves'),
     records: (kind: string) => ask<(Row & { record: BookRecord })[]>('records', kind),
     recordNext: (r: BookRecord) => ask<{
-        next: { icon: string; words: string; type: string; given: Json }[]; again: Json | null; ends: boolean; text: string | null;
+        next: { icon: string; words: string; type: string; given: Json }[]; again: Json | null; ends: boolean; paid: { title: string; under: string; value: string }[]; text: string | null;
         contract: CompareLine[] | null;
         portions: { animal_id: string; g: number | null; morning_g?: number | null; lines: { name: string; g: number }[] }[] | null;
     }>('recordNext', r),
@@ -106,6 +106,9 @@ export const Core = {
     medicine: (h: unknown) => ask<Row & { free: Record<'meat' | 'milk' | 'egg', string | null> }>('medicine', h),
     looks: (what: string[]) => ask<string[]>('looks', what),
     ahead: (days: number) => ask<AheadOf>('ahead', days),
+    /** Who is answerable for what is still to be done (F135). */
+    reports: () => ask<{ kinds: { id: string; icon: string; title: string; about: string }[]; spans: { words: string; from: string; to: string }[]; weekdays: string[] }>('reports'),
+    duty: () => ask<{ name: string; under: string; value: string; open: number; late: number }[]>('duty'),
     watch: () => ask<{ loss_p: number; lines: WatchLine[] }>('watch'),
     whatIfs: () => ask<WhatIf[]>('whatIfs'),
     whatIf: (d: WhatIf, feedUpP: number, priceDownP: number) => ask<{ base_p: number; profit_p: number; change_p: number; floor_p: number | null } | null>('whatIf', d, feedUpP, priceDownP),
@@ -144,7 +147,7 @@ export type AheadOf = {
     moves: { on: string; p: number; what: string }[]; needs: { item_id: string; name: string; buy: number; packs: number | null; cost_p: number | null; on: string }[];
 };
 
-export type Task = { task: string; kind: string; due_on: string; time?: string | null; about?: string | null };
+export type Task = { task: string; kind: string; due_on: string; time?: string | null; about?: string | null; from?: string; to?: string };
 
 export type KeepInput = Partial<Record<'birds' | 'avg_g' | 'gain_g' | 'feed_g' | 'feed_price_p' | 'other_p' | 'death_100k' | 'price_p' | 'step_p', number | null>> & { weighed_on?: string | null };
 export type Keep = {

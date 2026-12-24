@@ -34,6 +34,8 @@ String shelfIcon(String shelf) => switch (shelf) {
   'safety' => 'ui/lock-key',
   'store' => 'farm/feed-sack',
   'clients' => 'ui/storefront',
+  'staff' => 'ui/users-three',
+  'office' => 'ui/file-text',
   _ => 'ui/handshake',
 };
 
@@ -128,6 +130,22 @@ class BookPage extends StatelessWidget {
             onTap: () => open(context, const MilkRoundPage()),
           ),
         if (kind == 'air') const SensorLines(),
+        if (kind == 'ill' && here.can('farm.manage'))
+          Line(
+            icon: 'ui/phone',
+            title: Forms.of(here.farm, 'farm.save').title,
+            under: [here.setting('ill_name'), here.setting('ill_phone')].nonNulls.join(', '),
+            value: here.setting('ill_name') == null ? tr('লিখুন', 'Write') : tr('বদলান', 'Change'),
+            onTap: () => open(
+              context,
+              EntryPage(
+                'farm.save',
+                given: {
+                  for (final k in const ['ill_name', 'ill_phone']) 'settings.$k': ?here.setting(k),
+                },
+              ),
+            ),
+          ),
         for (final r in [...open_, ...over]) RecordLine(r),
         if (all.isEmpty)
           Empty(
@@ -222,8 +240,14 @@ class RecordPage extends StatelessWidget {
             title: kind == 'order'
                 ? tr('কত এসেছে লিখুন বা বদলান', 'Write what came, or change it')
                 : tr('বদলান', 'Change it'),
-            onTap: () => open(context, EntryPage('$kind.save', given: again)),
+            onTap: () =>
+                open(context, EntryPage('$kind.save', given: again, day: kind == 'attend' ? r['on'] as String : null)),
           ),
+        if (kind == 'hand' && Staff.paid(here.farm, r).isNotEmpty) ...[
+          Over(tr('যা দেওয়া হয়েছে', 'What was paid')),
+          for (final p in Staff.paid(here.farm, r))
+            Line(icon: 'ui/coins', title: p.title, under: p.under, value: p.value),
+        ],
         if (Shelf.ends(here.farm, r))
           Line(
             icon: 'ui/check-circle',
@@ -243,6 +267,7 @@ class RecordPage extends StatelessWidget {
           'waste',
           'visit',
           'contract',
+          'paper',
         }.contains(kind))
           Notes(field: 'about_id', id: id),
         const SizedBox(height: 16),

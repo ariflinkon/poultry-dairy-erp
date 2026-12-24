@@ -258,14 +258,45 @@ void main() {
       final drug = Store.newId(), mix = Store.newId(), shot = Store.newId(), cure = Store.newId();
       final loan = Store.newId(), partner = Store.newId(), plot = Store.newId(), apart = Store.newId();
       store
-        ..write('item.save', {'id': drug, 'kind': 'vaccine', 'name': 'টিকা $round', 'pack': 1000, 'low_qty': 1500, 'cold': true})
-        ..write('stock.buy', {'item_id': drug, 'qty': 4000, 'cost_p': 200000, 'lot_no': 'L$round', 'expires_on': day(-20 - 30 * round)})
-        ..write('vaccine.save', {
-          'id': shot, 'batch_id': batch, 'name': 'নিজের', 'due_on': day(1), 'source': 'ডাক্তার', if (round == 1) 'repeat_days': 30, //
+        ..write('item.save', {
+          'id': drug,
+          'kind': 'vaccine',
+          'name': 'টিকা $round',
+          'pack': 1000,
+          'low_qty': 1500,
+          'cold': true,
         })
-        ..write('vaccine.give', {'id': shot, 'count': 900, 'vials': 1, 'item_id': drug, 'cold': true, 'given_by': 'রহিম'})
+        ..write('stock.buy', {
+          'item_id': drug,
+          'qty': 4000,
+          'cost_p': 200000,
+          'lot_no': 'L$round',
+          'expires_on': day(-20 - 30 * round),
+        })
+        ..write('vaccine.save', {
+          'id': shot,
+          'batch_id': batch,
+          'name': 'নিজের',
+          'due_on': day(1),
+          'source': 'ডাক্তার',
+          if (round == 1) 'repeat_days': 30, //
+        })
+        ..write('vaccine.give', {
+          'id': shot,
+          'count': 900,
+          'vials': 1,
+          'item_id': drug,
+          'cold': true,
+          'given_by': 'রহিম',
+        })
         ..write('treatment.save', {
-          'id': cure, 'batch_id': batch, 'medicine': 'ওষুধ', 'starts_on': day(1), 'last_dose_on': day(0), 'item_id': drug, 'used': 200, //
+          'id': cure,
+          'batch_id': batch,
+          'medicine': 'ওষুধ',
+          'starts_on': day(1),
+          'last_dose_on': day(0),
+          'item_id': drug,
+          'used': 200, //
         })
         ..write('treatment.use', {'treatment_id': cure, 'item_id': drug, 'used': 100})
         ..write('item.save', {'id': mix, 'kind': 'feed', 'name': 'মিশ্রণ $round'})
@@ -284,11 +315,23 @@ void main() {
         })
         ..write('loan.pay', {'id': loan, 'amount_p': 400000, 'interest_p': 50000})
         ..write('machine.save', {
-          'id': Store.newId(), 'name': 'ফ্যান', 'what': 'machine', 'price_p': 900000, 'months': 60, 'paid_p': 300000, 'party_id': buyer, //
+          'id': Store.newId(),
+          'name': 'ফ্যান',
+          'what': 'machine',
+          'price_p': 900000,
+          'months': 60,
+          'paid_p': 300000,
+          'party_id': buyer, //
         })
         ..write('partner.save', {'id': partner, 'name': 'ভাই', 'share_x100': 1000})
         ..write('partner.move', {'id': partner, 'way': round.isEven ? 'in' : 'out', 'amount_p': 70000})
-        ..write('other.sell', {'what': 'litter', 'amount_p': 150000, 'paid_p': 50000, 'party_id': buyer, 'batch_id': batch})
+        ..write('other.sell', {
+          'what': 'litter',
+          'amount_p': 150000,
+          'paid_p': 50000,
+          'party_id': buyer,
+          'batch_id': batch,
+        })
         ..write('debt.pay', {'party_id': buyer, 'way': 'receive', 'amount_p': 30000, 'account': 'bkash'})
         ..write('debt.pay', {'party_id': buyer, 'way': 'give', 'amount_p': 20000})
         ..write('debt.offset', {'party_id': buyer, 'amount_p': 10000})
@@ -302,7 +345,12 @@ void main() {
         }, workDate: day(8))
         ..write('power.save', {'id': Store.newId(), 'unit_id': shed, 'minutes': 45})
         ..write('purse.count', {'account': 'nagad', 'counted_p': 100 * round});
-      if (round == 3) store.write('vaccine.skip', {'id': '${store.view!['vaccinations'].firstWhere((v) => v['state'] == 'due' && v['batch_id'] == batch)['id']}', 'reason': 'দেরি হয়েছে'});
+      if (round == 3) {
+        store.write('vaccine.skip', {
+          'id': '${store.view!['vaccinations'].firstWhere((v) => v['state'] == 'due' && v['batch_id'] == batch)['id']}',
+          'reason': 'দেরি হয়েছে',
+        });
+      }
 
       final before = _plain(store.view!);
       expect(
@@ -343,15 +391,22 @@ Object? _plain(Json s) => {
   // The next one of a repeated vaccine gets its id from the server.
   'vaccines': [
     for (final v in s['vaccinations'] as List)
-      [for (final k in const ['batch_id', 'name', 'due_on', 'state', 'done_on', 'count', 'vials', 'source', 'reason']) v[k]].join('|'),
+      [
+        for (final k in const ['batch_id', 'name', 'due_on', 'state', 'done_on', 'count', 'vials', 'source', 'reason'])
+          v[k],
+      ].join('|'),
   ]..sort(),
   'books': {
     for (final MapEntry(:key, :value) in (s['books'] as Map).entries)
-      key: {for (final r in value as List) r['id']: {...r as Map}..removeWhere((_, v) => v == null)},
+      key: {
+        for (final r in value as List) r['id']: {...r as Map}..removeWhere((_, v) => v == null),
+      },
   },
   'holds': {
     for (final h in s['holds'] as List)
-      h['id']: [for (final k in const ['batch_id', 'animal_id', 'starts_on', 'last_dose_on', 'milk_days', 'medicine']) h[k]],
+      h['id']: [
+        for (final k in const ['batch_id', 'animal_id', 'starts_on', 'last_dose_on', 'milk_days', 'medicine']) h[k],
+      ],
   },
   'hatches': {for (final h in s['hatches'] as List) h['id']: h},
   'plans': {for (final p in s['plans'] as List) p['id']: p},
@@ -377,7 +432,9 @@ Object? _plain(Json s) => {
           k: a[k],
         'care': '${a['care']}'.replaceAll('[]', '{}'),
         // Which hour or note was left empty makes no difference.
-        'events': [for (final e in (a['events'] as List).cast<Map>()) {...e}..removeWhere((_, v) => v == null)],
+        'events': [
+          for (final e in (a['events'] as List).cast<Map>()) {...e}..removeWhere((_, v) => v == null),
+        ],
         'feed_p': (a['month'] as Map)['feed_p'],
         'other_p': (a['month'] as Map)['other_p'],
       },
@@ -385,8 +442,7 @@ Object? _plain(Json s) => {
   'services': {for (final v in s['services'] as List) v['id']: v},
   'calvings': {for (final v in s['calvings'] as List) v['id']: v},
   'gone': {
-    for (final a in (s['gone'] as List).cast<Json>())
-      a['id']: {...a}..removeWhere((k, _) => k == 'cost_p'),
+    for (final a in (s['gone'] as List).cast<Json>()) a['id']: {...a}..removeWhere((k, _) => k == 'cost_p'),
   },
   'milk_days': s['milk_days'],
   'tank': s['tank_ml'],

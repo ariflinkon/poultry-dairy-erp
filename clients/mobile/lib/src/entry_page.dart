@@ -65,7 +65,7 @@ class _EntryPageState extends State<EntryPage> {
       children: [
         if (form.words != null) Small(form.words!),
         Asks(form.asks, _answers, () => setState(() {})),
-        for (final n in Forms.notes(widget.type, _answers))
+        for (final n in Forms.notes(here.farm, widget.type, _answers))
           Line(icon: n.stop ? 'ui/warning' : 'ui/coins', title: n.words),
         // A line that is changed keeps its first day.
         if (form.dated && widget.given['id'] == null)

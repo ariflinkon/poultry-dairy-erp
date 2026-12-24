@@ -17,6 +17,7 @@ import 'package:farm_app/src/fatten.dart';
 import 'package:farm_app/src/herd_rules.dart';
 import 'package:farm_app/src/milk.dart';
 import 'package:farm_app/src/papers.dart';
+import 'package:farm_app/src/take.dart';
 import 'package:farm_app/src/farm_tab.dart';
 import 'package:farm_app/src/hear.dart';
 import 'package:farm_app/src/here.dart';
@@ -44,7 +45,7 @@ const _herd = {
 };
 
 const _books = {
-  'health', 'vaccines', 'vaccine', 'medicines', 'treat', 'sick', 'signal', 'store', 'stock', 'thing', 'buy', 'mix', 'ration', 'debts', 'party', 'statement', 'round', 'profit', 'ahead', 'balance', 'owner', 'whatif', 'calendar', 'antibiotics', 'around', 'vet-links', 'loan', //
+  'health', 'vaccines', 'vaccine', 'medicines', 'treat', 'sick', 'signal', 'store', 'stock', 'thing', 'buy', 'mix', 'ration', 'debts', 'party', 'statement', 'round', 'profit', 'ahead', 'balance', 'owner', 'whatif', 'calendar', 'antibiotics', 'around', 'vet-links', 'loan', 'hand', 'wage', 'attend', 'reports', //
 };
 
 const _company = {'contract', 'grant', 'sell-company'}, _desk = {'desk', 'client', 'visit'};
@@ -153,6 +154,10 @@ void main() {
     'balance': () => const BalancePage(),
     'owner': () => const OwnerPage(),
     'whatif': () => const WhatIfPage(),
+    'hand': () => const RecordPage('hand', handId),
+    'wage': () => const EntryPage('wage.pay', given: {'id': handId, 'what': 'wage', 'month': '2027-01', 'amount_p': 1200000, 'less_p': 200000}, under: 'রহিম মিয়া'),
+    'attend': () => const EntryPage('attend.save', given: {'marks': {handId: 1, milkerId: 2}}),
+    'reports': () => const TakeReport(),
     'calendar': () => const CalendarPage(),
     'antibiotics': () => const AntibioticsPage(),
     'around': () => const AroundPage(),
