@@ -1,3 +1,4 @@
+import 'calc.dart';
 import 'eggs.dart';
 import 'herd.dart';
 import 'said.dart';
@@ -6,6 +7,8 @@ import 'today.dart';
 
 /// A task said in the words of the farmer.
 abstract final class TaskWords {
+  static bool isBatch(Json s, Object? id) => _named(s, 'batches', id) != null;
+
   static Json? _named(Json s, String list, Object? id) =>
       (s[list] as List? ?? const []).cast<Json>().where((x) => x['id'] == id).firstOrNull;
 
@@ -17,7 +20,7 @@ abstract final class TaskWords {
     if (batch != null) return '${_named(s, 'units', batch['unit_id'])?['name'] ?? batch['name']}';
     final animal = Herd.find(s, id);
     if (animal != null) return animalName(animal);
-    return (_named(s, 'units', id) ?? _named(s, 'items', id))?['name'] as String?;
+    return (_named(s, 'units', id) ?? _named(s, 'items', id) ?? _named(s, 'parties', id))?['name'] as String?;
   }
 
   static String animalName(Json a) => switch ((a['name'], a['tag'])) {
@@ -27,6 +30,38 @@ abstract final class TaskWords {
       a['born_on'] == null
           ? StateWords.animal('${a['state']}')
           : tr('${Say.date('${a['born_on']}')}-এর বাছুর', 'Calf of ${Say.date('${a['born_on']}')}'),
+  };
+
+  /// What moved away from the flock's own last seven days. A signal is no disease.
+  static String signal(String what, int change) => switch (what) {
+    'dead' => tr('এক দিনে ${Say.number(change)}টি মরেছে', '${Say.number(change)} died in one day'),
+    'water_high' => tr('খাদ্যের তুলনায় পানি বেশি', 'much water for the feed'),
+    _ => tr(
+      '${const {'feed': 'খাদ্য', 'water': 'পানি'}[what] ?? 'ডিম'} ${Say.number(Calc.ratio([-change], [10]))}% কম',
+      '$what down ${Calc.ratio([-change], [10])}%',
+    ),
+  };
+
+  /// What to look at after a signal (F079).
+  static List<String> looks(List<String> what) => [
+    if (what.contains('water') || what.contains('water_high'))
+      tr('পানির লাইন, নিপল ও ট্যাংক', 'Water line, nipples and tank'),
+    tr('পাখির নড়াচড়া ও ডাক', 'How the birds move and sound'),
+    tr('পায়খানার রং ও ঘনত্ব', 'Colour and thickness of the droppings'),
+    tr('শেডের তাপমাত্রা, গন্ধ ও বাতাস', 'Warmth, smell and air of the shed'),
+    if (what.contains('feed') || what.contains('eggs'))
+      tr('খাদ্য নতুন বস্তার কি না, ভেজা বা ছত্রাক আছে কি না', 'Whether the feed is a new bag, damp or mouldy'),
+    if (what.contains('eggs')) tr('আলোর সময় ঠিক আছে কি না', 'Whether the hours of light are right'),
+    if (what.contains('dead')) tr('মৃত পাখির লক্ষণ লিখে রাখুন', 'Write the signs on the dead'),
+  ];
+
+  static String stage(String s) => switch (s) {
+    'starter' => tr('স্টার্টার', 'starter'),
+    'grower' => tr('গ্রোয়ার', 'grower'),
+    'finisher' => tr('ফিনিশার', 'finisher'),
+    'layer' => tr('লেয়ার', 'layer'),
+    'milk' => tr('দুধের গাভীর', 'milk'),
+    _ => tr('অন্য', 'other'),
   };
 
   static String _calving(int n) => switch (n) {
@@ -166,6 +201,87 @@ abstract final class TaskWords {
           where,
         ),
         under: tr('ওষুধের মেয়াদ শেষ', 'The withdrawal period is over'),
+      ),
+      'signal' => (
+        icon: 'ui/warning',
+        title: joined(tr('স্বাভাবিকের চেয়ে আলাদা', 'not as usual'), where),
+        under: [for (final w in (task['what'] as List).cast<String>()) signal(w, (task['change'] as Map)[w] as int)]
+            .join(', '),
+      ),
+      'vaccine' => (
+        icon: 'farm/vial',
+        title: joined(tr('টিকা: ${task['title']}', 'vaccine: ${task['title']}'), where),
+        under: task['until'] == null
+            ? null
+            : tr('${Say.date('${task['until']}')}-এর মধ্যে', 'by ${Say.date('${task['until']}')}'),
+      ),
+      'stock_low' => (
+        icon: 'farm/feed-sack',
+        title: tr('$where কমে এসেছে', '$where is running low'),
+        under: tr('আপনার ঠিক করা সীমার নিচে', 'below the mark you set'),
+      ),
+      'expires' => (
+        icon: 'ui/warning',
+        title: n! < 0
+            ? tr('$where-এর মেয়াদ শেষ', '$where is out of date')
+            : tr('$where-এর মেয়াদ আর ${Say.days(n)}', '$where: ${Say.days(n)} until it is out of date'),
+        under: Say.date('${task['due_on']}'),
+      ),
+      'feed_step' => (
+        icon: 'farm/feed-sack',
+        title: joined(
+          tr(
+            'খাদ্য বদলের দিন: ${stage('${(task['what'] as List).first}')}',
+            'change the feed: ${stage('${(task['what'] as List).first}')}',
+          ),
+          where,
+        ),
+        under: tr('আপনার পরিকল্পনা থেকে', 'from your plan'),
+      ),
+      'isolated' => (
+        icon: 'ui/lock-key-open',
+        title: joined(tr('আলাদা রাখার দিন শেষ', 'the days apart are over'), where),
+        under: tr('সুস্থ কি না দেখে দলে নিন', 'look at them before they go back'),
+      ),
+      'arrives' => (icon: 'ui/truck', title: tr('অর্ডার আসার কথা', 'An order is to come'), under: where),
+      'silage' => (
+        icon: 'farm/silage',
+        title: tr('সাইলেজ খোলার দিন: ${task['title']}', 'Time to open the silage: ${task['title']}'),
+        under: null,
+      ),
+      'cut' => (
+        icon: 'farm/grass',
+        title: tr('ঘাস কাটার সময়: ${task['title']}', 'Time to cut: ${task['title']}'),
+        under: null,
+      ),
+      'loan' => (
+        icon: 'ui/bank',
+        title: tr('কিস্তি ${Say.taka(n!, short: true)}', 'Instalment of ${Say.taka(n, short: true)}'),
+        under: where,
+      ),
+      'safety' => (
+        icon: 'ui/list-checks',
+        title: tr('সপ্তাহের নিরাপত্তা তালিকা', 'Safety list of the week'),
+        under: null,
+      ),
+      'hot' => (
+        icon: 'ui/sun',
+        title: tr(
+          '${Say.when('${task['on']}', '${s['today']}')} গরম ${Say.fixed(n!, 1)}°C',
+          '${Say.when('${task['on']}', '${s['today']}')} up to ${Say.fixed(n, 1)}°C',
+        ),
+        under: tr(
+          'পানি বাড়ান, ফ্যান ও বাতাস দেখুন, দুপুরে খাদ্য কমান',
+          'more water, see to fans and air, less feed at noon',
+        ),
+      ),
+      'cold' => (
+        icon: 'ui/thermometer-simple',
+        title: tr(
+          '${Say.when('${task['on']}', '${s['today']}')} ঠান্ডা ${Say.fixed(n!, 1)}°C',
+          '${Say.when('${task['on']}', '${s['today']}')} down to ${Say.fixed(n, 1)}°C',
+        ),
+        under: tr('পর্দা, ব্রুডার ও শুকনা লিটার দেখুন', 'see to curtains, brooder and dry litter'),
       ),
       _ => (icon: 'ui/check-circle', title: '${task['title']}', under: where),
     };

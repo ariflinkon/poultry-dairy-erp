@@ -1,5 +1,6 @@
 import 'birds.dart';
 import 'eggs.dart';
+import 'forms.dart';
 import 'herd.dart';
 import 'kinds.dart';
 import 'plan.dart';
@@ -306,6 +307,33 @@ abstract final class EntryWords {
         title: tr('ভুল ঠিক করা', 'Correction'),
         under: d['reason'] as String?,
       ),
+      'record.end' => (icon: 'ui/check-circle', title: tr('শেষ করা', 'Closed'), under: d['note'] as String?),
+      'vaccine.start' => (icon: 'farm/vial', title: tr('টিকার সূচি বসানো', 'Vaccine plan put on'), under: where),
+      'milk.round' => (
+        icon: 'farm/milk-can',
+        title: tr('বাড়ি বাড়ি দুধ', 'Milk round'),
+        under: tr(
+          '${Say.number((d['lines'] as List? ?? const []).length)}টি বাড়ি',
+          '${(d['lines'] as List? ?? const []).length} houses',
+        ),
+      ),
+      // The rest are the forms of the small books, which know their own name.
+      _ when Forms.types.contains(type) => () {
+        final form = Forms.of(view, type);
+        return (
+          icon: form.icon,
+          title: form.title,
+          under: join([
+            where,
+            named('parties', d['party_id']),
+            named('items', d['item_id']),
+            for (final k in const ['name', 'who', 'medicine', 'text', 'reason', 'seen']) d[k] as String?,
+            money('amount_p'),
+            money('counted_p'),
+            if (d['until'] is String) Say.date(d['until'] as String),
+          ]),
+        );
+      }(),
       _ => (icon: 'ui/note-pencil', title: tr('লেখা', 'Entry'), under: where),
     };
   }

@@ -20,6 +20,22 @@ Json? _record(Json s, Object? id) =>
 void _keep(Json s, String kind, Json d, String on, [Json more = const {}]) {
   final old = _record(s, d['id']);
   if (old != null) {
+    // As on the server: what the new form left empty is empty, and what no form asks for stays.
+    old.removeWhere(
+      (k, _) => !const {
+        'kind',
+        'on',
+        'until',
+        'open',
+        'unit_id',
+        'batch_id',
+        'animal_id',
+        'party_id',
+        'cuts',
+        'ended_on',
+        'end_note',
+      }.contains(k),
+    );
     old.addAll({...d, ...more});
     return;
   }

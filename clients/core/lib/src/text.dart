@@ -150,6 +150,10 @@ class Units {
   static String kg(int g) => '${_short(Calc.ratio([g], [10]), 2)} ${tr('কেজি', 'kg')}';
   static String litre(int ml) => '${_short(Calc.ratio([ml], [100]), 1)} ${tr('লিটার', 'litres')}';
 
+  /// 6250 with two places as ৬২.৫
+  static String plain(int value, int places) =>
+      Say.digits(Say.fixed(value, places, bangla: false).replaceFirst(places == 0 ? '' : RegExp(r'\.?0+$'), ''));
+
   static String _short(int value, int places) {
     final unit = places == 1 ? 10 : 100;
     if (value % unit == 0) return Say.number(value ~/ unit);

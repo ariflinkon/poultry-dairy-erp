@@ -211,7 +211,9 @@ class RecordOps
             FarmOps::reach($unit);
         }
         $row = $about + array_intersect_key($d, ['until' => 1]) + ['open' => $d['open'] ?? $old?->open ?? $open]
-            + ['data' => array_diff_key($d, self::ABOUT + ['id' => 1, 'until' => 1, 'open' => 1])];
+            + ['data' => array_diff_key($d, self::ABOUT + ['id' => 1, 'until' => 1, 'open' => 1])
+                // What was not written in this form stays: the cuts of a field, and how the line ended.
+                + array_intersect_key($old?->data ?? [], ['cuts' => 1, 'ended_on' => 1, 'end_note' => 1])];
         $old ? Before::change($op, $old, $row) : Before::make($op, Record::create($row + ['id' => $d['id'], 'kind' => $kind, 'user_id' => $op->user_id, 'on' => $op->work_date]));
 
         return ['record' => $d['id']];
