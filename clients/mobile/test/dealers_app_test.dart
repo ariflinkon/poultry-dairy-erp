@@ -4,7 +4,6 @@ import 'dart:convert';
 import 'package:farm_app/src/books.dart';
 import 'package:farm_app/src/dealers.dart';
 import 'package:farm_app/src/entry_page.dart';
-import 'package:farm_app/src/here.dart';
 import 'package:farm_app/src/more_tab.dart';
 import 'package:farm_app/src/parts.dart';
 import 'package:farm_app/src/people.dart';

@@ -1,6 +1,6 @@
 # অগ্রগতি
 
-**এর পরের কাজ:** ধাপ ৬ (F120 থেকে F143)। geckox.net-এর পণ্য, বিক্রির পাতা, দাম, তালিকা ও প্যাকেজ বদল pull request-এ আছে (business-hub 51, license-panel 21), live নয়।
+**এর পরের কাজ:** geckox.net-এ চালু করা (`docs/GO-LIVE.md`), তারপর ধাপ ৬-এর বাকি (F126 থেকে F143)। geckox.net-এর পণ্য, বিক্রির পাতা ও প্যাকেজ pull request-এ আছে (business-hub 51, license-panel 21)।
 
 "শেষ" মানে স্ক্রিন থেকে database পর্যন্ত চলে, ভূমিকা মানে, আর টেস্ট পাস করে। আসল ফোনে এখনও চালানো হয়নি; মোবাইলের টেস্ট সাজানো ফোন ও সার্ভারে (`clients/mobile/test`), আর sync ও ওয়েব আসল সার্ভারে (`clients/core/test_live`, `tests/Web`)।
 
