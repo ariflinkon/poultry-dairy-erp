@@ -3,6 +3,7 @@
 import 'dart:io';
 
 import 'package:farm_app/src/farm_tab.dart';
+import 'package:farm_app/src/hear.dart';
 import 'package:farm_app/src/more_tab.dart';
 import 'package:farm_app/src/parts.dart';
 import 'package:farm_app/src/people.dart';
@@ -39,6 +40,7 @@ void main() {
     'costs': () => const CostsPage(batchId),
     'animal': () => AnimalView(cowId(0)),
     'place': () => const PlacePage(),
+    'hear': () => const HearPage(),
     'expense': () => const ExpensePage(),
     'people': () => const PeopleAndPhonesPage(),
     'purse': () => const PursePage(),
@@ -54,7 +56,7 @@ void main() {
         if (tail == '-tall' && _night.contains(name)) ('-en', {'theme': 'light', 'locale': 'en'}),
       ]) {
         testWidgets('$name$tail$mark', (tester) async {
-          await openApp(tester, FakePhone(), busyFarm(), size: size, choices: choices);
+          await openApp(tester, FakePhone()..says = 'উত্তরের শেডে পাঁচটা মরেছে, খাদ্য চার বস্তা', busyFarm(), size: size, choices: choices);
           if (page != null) {
             open(tester.element(find.byType(Scaffold).first), page());
           } else if (name != 'today') {

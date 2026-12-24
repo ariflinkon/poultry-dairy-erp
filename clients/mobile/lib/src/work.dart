@@ -27,10 +27,14 @@ void writeDay(BuildContext context, Json batch, {String? day}) =>
 
 /// The daily entry of one shed (F010, F013, F014, F016).
 class DayPage extends StatefulWidget {
-  const DayPage(this.batch, {super.key, this.day});
+  const DayPage(this.batch, {super.key, this.day, this.said = const {}, this.unit});
 
   final String batch;
   final String? day;
+
+  /// Numbers that were spoken and are still to be looked at, with the feed in [unit].
+  final Map<String, int> said;
+  final String? unit;
 
   @override
   State<DayPage> createState() => _DayPageState();
@@ -38,7 +42,8 @@ class DayPage extends StatefulWidget {
 
 class _DayPageState extends State<DayPage> {
   late String _day = widget.day ?? Here.read(context).today;
-  String? _unit, _feed;
+  late String? _unit = widget.unit;
+  String? _feed;
 
   /// The feed that was used last stands there already.
   Json? _item(Here here) {
@@ -122,7 +127,7 @@ class _DayPageState extends State<DayPage> {
     int? was(String k) => before?['written'] == true ? before![k] as int? ?? 0 : null;
     final written = now?['written'] == true;
     return DailyPage(
-      key: ValueKey((_day, unit, item?['id'])),
+      start: widget.said,
       shed: here.find('units', batch['unit_id'])?['name'] as String? ?? batch['name'] as String,
       under:
           '${Say.when(_day, here.today)}, ${tr('${Say.number(Calc.ageDays(placedOn: batch['placed_on'] as String, on: _day))} দিন বয়স', '${Say.days(Calc.ageDays(placedOn: batch['placed_on'] as String, on: _day))} old')}',

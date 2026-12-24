@@ -76,6 +76,7 @@ class Here extends ChangeNotifier with WidgetsBindingObserver {
   bool has(String extra) => !simple || (setting('extras') as List? ?? const []).contains(extra);
 
   bool get barnMode => choice('barn') == true;
+  bool get voice => choice('voice') == true;
   bool get pictures => choice('pictures') == true;
 
   // ---- choices of this phone

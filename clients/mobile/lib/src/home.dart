@@ -4,6 +4,7 @@ import 'package:farm_core/farm_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'farm_tab.dart';
+import 'hear.dart';
 import 'here.dart';
 import 'look.dart';
 import 'money_tab.dart';
@@ -134,6 +135,8 @@ void writeSomething(BuildContext context) {
   final running = here.list('batches').where((b) => const {'running', 'selling'}.contains(b['state'])).toList();
   final daily = here.can('daily');
   final things = <(String, String, VoidCallback)>[
+    if (daily && here.voice && running.isNotEmpty)
+      ('ui/microphone', tr('মুখে বলে লিখুন', 'Write by voice'), () => open(context, const HearPage())),
     if (daily)
       for (final b in running)
         (

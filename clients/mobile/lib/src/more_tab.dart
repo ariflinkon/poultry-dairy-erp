@@ -2,6 +2,7 @@ import 'package:farm_core/farm_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'form.dart';
+import 'hear.dart';
 import 'here.dart';
 import 'history.dart';
 import 'look.dart';
@@ -91,6 +92,14 @@ class MoreTab extends StatelessWidget {
           value: here.pictures ? tr('চালু', 'On') : tr('বন্ধ', 'Off'),
           onTap: () => here.choose('pictures', !here.pictures),
         ),
+        if (here.birds && here.can('daily'))
+          Line(
+            icon: 'ui/microphone',
+            title: tr('মুখে বলে লেখা', 'Write by voice'),
+            under: tr('শেডের হিসাব বলুন, সংখ্যা নিজে বসবে', 'Say the day of a shed, the numbers fill in'),
+            value: here.voice ? tr('চালু', 'On') : tr('বন্ধ', 'Off'),
+            onTap: () => askForVoice(context),
+          ),
         PickRow<String>(
           title: tr('আলো', 'Light'),
           choices: [

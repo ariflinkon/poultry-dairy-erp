@@ -97,6 +97,10 @@
             <action android:name="android.intent.action.DIAL" />
             <data android:scheme="tel" />
         </intent>
+        <!-- Writing by voice, when the person turned it on. -->
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
         <!-- Reading aloud. -->
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />

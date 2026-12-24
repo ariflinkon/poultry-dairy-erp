@@ -443,6 +443,66 @@ void main() {
     expect((here.stage, here.store.unsent), (Stage.ready, 1));
   });
 
+  testWidgets('F012 off until it is turned on, then a sentence fills the day, and only the person saves it', (tester) async {
+    final phone = FakePhone(), server = busyFarm(), here = await openApp(tester, phone, server);
+    await tester.tap(find.bySemanticsLabel('লিখুন').last);
+    await settle(tester);
+    expect(find.text('মুখে বলে লিখুন'), findsNothing);
+    await tester.tapAt(const Offset(180, 10));
+    await settle(tester);
+    await tester.tap(find.text('আরও').last);
+    await settle(tester);
+    await tapOn(tester, 'মুখে বলে লেখা');
+    expect(find.textContaining('Google'), findsOneWidget);
+    await tapOn(tester, 'চালু করুন');
+    expect(here.voice, isTrue);
+
+    phone.says = 'উত্তরের শেডে দুইটা মরেছে, খাদ্য দুই বস্তা, তিন চার লিটার পানি';
+    await tester.tap(find.bySemanticsLabel('লিখুন').last);
+    await settle(tester);
+    await tapOn(tester, 'মুখে বলে লিখুন');
+    expect(find.text('২ টি'), findsOneWidget);
+    expect(find.text('২ বস্তা'), findsOneWidget);
+    expect(find.textContaining('তিন চার'), findsWidgets);
+    final before = server.got.length;
+    await tapOn(tester, 'ঠিক আছে, দেখে সেভ করি');
+    expect(server.got.length, before, reason: 'nothing is saved yet');
+    for (var i = 0; i < 4; i++) {
+      await tester.tap(find.text('পরেরটি'));
+      await settle(tester);
+    }
+    await tester.tap(find.text('সেভ করুন'));
+    await settle(tester);
+    await tester.runAsync(here.sync);
+    final data = server.got.last['data'] as Map;
+    expect((data['dead'], (data['feed'] as List).length, data.containsKey('water_ml')), (2, 1, false));
+  });
+
+  testWidgets('F012 a phone that cannot listen says so', (tester) async {
+    await openApp(tester, FakePhone(), busyFarm(), choices: {'voice': true});
+    await tester.tap(find.bySemanticsLabel('লিখুন').last);
+    await settle(tester);
+    await tapOn(tester, 'মুখে বলে লিখুন');
+    expect(find.textContaining('মাইকের অনুমতি'), findsOneWidget);
+    expect(find.text('আবার বলুন'), findsOneWidget);
+  });
+
+  testWidgets('another unit for the feed does not lose the dead that were typed', (tester) async {
+    final here = await openApp(tester, FakePhone(), busyFarm());
+    await tapOn(tester, 'উত্তরের শেড: আজকের হিসাব লিখুন');
+    await type(tester, '3');
+    await tester.tap(find.text('পরেরটি'));
+    await settle(tester);
+    await tester.tap(find.text('পরেরটি'));
+    await settle(tester);
+    await tester.tap(find.bySemanticsLabel(RegExp('একক বদলান')).first);
+    await settle(tester);
+    await tapOn(tester, 'কেজি');
+    await tapOn(tester, 'ঠিক আছে');
+    expect(find.text('৩ টি'), findsOneWidget);
+    expect(here.store.unsent, 0);
+  });
+
   testWidgets('barn mode offers itself at night, once, and by day the way back', (tester) async {
     final phone = FakePhone(), server = busyFarm()..now = DateTime.utc(2027, 2, 1, 14).millisecondsSinceEpoch ~/ 1000; // 20:00
     final here = await openApp(tester, phone, server);

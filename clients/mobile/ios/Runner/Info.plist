@@ -86,8 +86,10 @@
 	<key>NSCameraUsageDescription</key>
 	<string>To photograph a sick bird, a cow or a bill, and to scan the code that links this phone.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>To keep a spoken note with an entry.</string>
+	<string>To keep a spoken note with an entry, and to write by voice if you turn that on.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>To add a photo you already took to an entry.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Only if you turn on writing by voice: to turn what you say into numbers.</string>
 </dict>
 </plist>

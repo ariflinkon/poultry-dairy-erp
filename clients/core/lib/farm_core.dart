@@ -7,5 +7,6 @@ export 'src/text.dart';
 export 'src/today.dart';
 export 'src/view.dart';
 export 'src/plan.dart';
+export 'src/heard.dart';
 export 'src/kinds.dart';
 export 'src/said.dart';

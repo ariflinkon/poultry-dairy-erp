@@ -47,6 +47,16 @@ class FakePhone implements Phone {
   Future<void> play(Uint8List sound) async {}
   @override
   Future<void> shareText(String text) async => shared.add(text);
+  /// What the person says next. Null when the phone cannot listen.
+  String? says;
+  @override
+  Future<bool> hear({required bool bangla, required void Function(String words, {required bool done}) heard, required void Function() ended}) async {
+    if (says case final words?) heard(words, done: true);
+    return says != null;
+  }
+
+  @override
+  Future<void> hush() async {}
   @override
   Future<void> speak(String text, {required bool bangla}) async => spoken.add(text);
   @override

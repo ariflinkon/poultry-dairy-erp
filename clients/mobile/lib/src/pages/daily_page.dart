@@ -66,6 +66,16 @@ class _DailyPageState extends State<DailyPage> {
   late final Map<String, int?> _values = {...widget.start};
   int _at = 0;
 
+  /// Another unit is another number. Everything else that was typed stays.
+  @override
+  void didUpdateWidget(DailyPage old) {
+    super.didUpdateWidget(old);
+    for (final ask in widget.asks) {
+      if (old.asks.where((a) => a.key == ask.key).firstOrNull?.unit != ask.unit) _values.remove(ask.key);
+    }
+    if (_at >= widget.asks.length) _at = widget.asks.length - 1;
+  }
+
   bool get _last => _at == widget.asks.length - 1;
 
   Future<void> _next() async {

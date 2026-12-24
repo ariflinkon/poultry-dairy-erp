@@ -15,6 +15,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:speech_to_text/speech_to_text.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:wakelock_plus/wakelock_plus.dart';
 
@@ -40,6 +41,15 @@ abstract class Phone {
   Future<Uint8List?> stopRecording();
   Future<void> play(Uint8List sound);
   Future<void> shareText(String text);
+
+  /// Turns speech into words with the service of the phone. False when it cannot. [heard] comes again and again while
+  /// the person speaks, [ended] when nothing more comes.
+  Future<bool> hear({
+    required bool bangla,
+    required void Function(String words, {required bool done}) heard,
+    required void Function() ended,
+  });
+  Future<void> hush();
 
   /// Reads the words aloud with the voice of the phone.
   Future<void> speak(String text, {required bool bangla});
@@ -146,6 +156,43 @@ class RealPhone implements Phone {
       if (file.existsSync()) file.deleteSync();
     }
   }
+
+  final _ears = SpeechToText();
+  void Function()? _ended;
+
+  @override
+  Future<bool> hear({
+    required bool bangla,
+    required void Function(String words, {required bool done}) heard,
+    required void Function() ended,
+  }) async {
+    _ended = ended;
+    try {
+      final ready = await _ears.initialize(
+        onStatus: (s) => s == SpeechToText.doneStatus ? _ended?.call() : null,
+        onError: (_) => _ended?.call(),
+        // The headset would need a permission of its own.
+        options: [SpeechToText.androidNoBluetooth],
+      );
+      if (!ready) return false;
+      await _ears.listen(
+        onResult: (r) => heard(r.recognizedWords, done: r.finalResult),
+        listenOptions: SpeechListenOptions(
+          localeId: bangla ? 'bn-BD' : 'en-US',
+          listenMode: ListenMode.dictation,
+          listenFor: const Duration(seconds: 40),
+          pauseFor: const Duration(seconds: 4),
+          cancelOnError: true,
+        ),
+      );
+      return true;
+    } on Exception {
+      return false;
+    }
+  }
+
+  @override
+  Future<void> hush() => _ears.stop();
 
   final _voice = FlutterTts();
 
