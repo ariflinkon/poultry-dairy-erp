@@ -1,0 +1,54 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  all:
+    name: Server on MariaDB, phone core, and both together
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: test
+          MARIADB_DATABASE: farm_test
+        ports: ['3306:3306']
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      DB_HOST: 127.0.0.1
+      FLUTTER: 3.50.4
+      FLUTTER_SHA: 42e2c5ae1fb14b1653570b17d5f7b30d11cc3fb412d03e695ef8150bb8abf468
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.3'
+          extensions: gd, intl, mbstring, pdo_mysql, zip, bcmath, pcntl, posix
+          tools: composer:v2
+          coverage: none
+      - name: Flutter
+        run: |
+          curl -sSfo flutter.tar.xz "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_$FLUTTER-stable.tar.xz"
+          echo "$FLUTTER_SHA  flutter.tar.xz" | sha256sum -c
+          tar xf flutter.tar.xz -C "$RUNNER_TEMP"
+          rm flutter.tar.xz
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: |
+          mysql -h127.0.0.1 -uroot -ptest -e "CREATE DATABASE farm; CREATE USER farm@'%' IDENTIFIED BY 'farm-local'; GRANT ALL ON farm.* TO farm@'%'; GRANT ALL ON farm_test.* TO farm@'%'"
+          composer install --no-interaction --prefer-dist --no-progress
+          cp .env.example .env
+          sed -i 's/^DB_PASSWORD=.*/DB_PASSWORD=farm-local/' .env
+          php artisan key:generate
+      - run: sh tools/check.sh

@@ -1,0 +1,258 @@
+<?php
+
+namespace App\Calc;
+
+use Brick\Math\BigInteger;
+use Brick\Math\RoundingMode;
+use DateTimeImmutable;
+use DateTimeZone;
+
+/**
+ * Every rule of the farm's arithmetic. No database, no clock, no float.
+ * Money in paisa, weight in grams, milk in millilitres. Rounded once, at the end, half away from zero.
+ * The phone has the same functions in clients/core/lib/src/calc.dart; shared/calc-vectors.json tests both.
+ */
+final class Calc
+{
+    /** The product of the factors divided by the divisor, exact until the one rounding. */
+    public static function ratio(array $factors, int|array $divisor): int
+    {
+        $top = array_reduce($factors, fn ($p, $f) => $p->multipliedBy($f), BigInteger::one());
+        $bottom = array_reduce((array) $divisor, fn ($p, $f) => $p->multipliedBy($f), BigInteger::one());
+
+        return self::half($top, $bottom);
+    }
+
+    private static function half(BigInteger $top, BigInteger $bottom): int
+    {
+        return $top->dividedBy($bottom, RoundingMode::HalfUp)->toInt();
+    }
+
+    // Birds
+
+    public static function birdsLeft(int $placed, int $dead, int $culled, int $sold, int $moved): int
+    {
+        return $placed - $dead - $culled - $sold - $moved;
+    }
+
+    public static function liveWeight(int $birds, int $avgG): int
+    {
+        return $birds * $avgG;
+    }
+
+    public static function fcrX100(int $feedG, int $weightG): ?int
+    {
+        return $weightG > 0 ? self::ratio([$feedG, 100], $weightG) : null;
+    }
+
+    /** Survival % × average kg × 100 ÷ (days × FCR), written with the total weight so that nothing is rounded on the way. */
+    public static function epef(int $placed, int $weightG, int $ageDays, int $feedG): ?int
+    {
+        return $placed > 0 && $ageDays > 0 && $feedG > 0
+            ? self::ratio([10, $weightG, $weightG], [$placed, $ageDays, $feedG]) : null;
+    }
+
+    public static function costPerKg(int $costP, int $weightG): ?int
+    {
+        return $weightG > 0 ? self::ratio([$costP, 1000], $weightG) : null;
+    }
+
+    public static function saleVerdict(int $priceP, int $costP): string
+    {
+        return ['loss', 'even', 'profit'][($priceP <=> $costP) + 1];
+    }
+
+    /** What one more day brings: tomorrow's value less today's, less feed and other costs. Birds may be a fraction. */
+    public static function keepOneDay(int $birds, int $avgG, int $gainG, int $feedG, int $feedPriceP, int $otherP, int $deathPer100k, int $priceTodayP, int $priceTomorrowP): array
+    {
+        $all = 100000 * 1000;
+        $product = fn (int ...$f) => array_reduce($f, fn ($p, $x) => $p->multipliedBy($x), BigInteger::one());
+        $gain = self::half(
+            $product($birds, 100000 - $deathPer100k, $avgG + $gainG, $priceTomorrowP)
+                ->minus($product($birds, 100000, $avgG, $priceTodayP))
+                ->minus($product($birds, 100000, $feedG, $feedPriceP))
+                ->minus($product($otherP, $all)),
+            BigInteger::of($all),
+        );
+
+        return ['gainP' => $gain, 'advice' => $gain > 0 ? 'keep' : 'sell'];
+    }
+
+    /** @param list<array{birds: int, weightG: int, amountP: int}> $sales */
+    public static function batchResult(int $placed, int $ageDays, int $feedG, int $costP, array $sales): array
+    {
+        $weight = array_sum(array_column($sales, 'weightG'));
+        $income = array_sum(array_column($sales, 'amountP'));
+
+        return [
+            'birds' => array_sum(array_column($sales, 'birds')),
+            'weightG' => $weight,
+            'incomeP' => $income,
+            'profitP' => $income - $costP,
+            'fcrX100' => self::fcrX100($feedG, $weight),
+            'epef' => self::epef($placed, $weight, $ageDays, $feedG),
+            'costPerKgP' => self::costPerKg($costP, $weight),
+        ];
+    }
+
+    // Eggs
+
+    public static function layRateX10(int $eggs, int $hens): ?int
+    {
+        return $hens > 0 ? self::ratio([$eggs, 1000], $hens) : null;
+    }
+
+    public static function feedCostPerEgg(int $hens, int $feedG, int $feedPriceP, int $eggs): ?int
+    {
+        return $eggs > 0 ? self::ratio([$hens, $feedG, $feedPriceP], [1000, $eggs]) : null;
+    }
+
+    // Milk
+
+    /** The price moves by one step for every 0.1 of fat. */
+    public static function fatPrice(int $baseP, int $baseFatX100, int $stepP, int $fatX100): int
+    {
+        return $baseP + self::ratio([$fatX100 - $baseFatX100, $stepP], 10);
+    }
+
+    /** @param list<int> $usedMl */
+    public static function milkUnexplained(int $totalMl, array $usedMl): int
+    {
+        return $totalMl - array_sum($usedMl);
+    }
+
+    // Breeding
+
+    public static function breedingDates(string $served, int $cycleDays, int $gestationDays, int $dryDays): array
+    {
+        return [
+            'returnCheck' => self::addDays($served, $cycleDays),
+            'dryOff' => self::addDays($served, $gestationDays - $dryDays),
+            'calving' => self::addDays($served, $gestationDays),
+        ];
+    }
+
+    // Stock and money
+
+    public static function daysLeft(int $stock, int $perDay): ?int
+    {
+        return $perDay > 0 ? intdiv(max(0, $stock), $perDay) : null;
+    }
+
+    /** Quantity in grams or millilitres, price for a kilogram or a litre. */
+    public static function amount(int $qty, int $priceP): int
+    {
+        return self::ratio([$qty, $priceP], 1000);
+    }
+
+    public static function creditCost(int $cashP, int $creditP, int $days): array
+    {
+        $extra = $creditP - $cashP;
+
+        return [
+            'extraP' => $extra,
+            'percentX10' => $cashP > 0 ? self::ratio([$extra, 1000], $cashP) : null,
+            'yearPercent' => $cashP > 0 && $days > 0 ? self::ratio([$extra, 365, 100], [$cashP, $days]) : null,
+        ];
+    }
+
+    /**
+     * Shares whose sum is exactly the amount. Paisa left over go to the largest remainders, the first one when equal.
+     *
+     * @param  list<int>  $weights
+     * @return list<int>|null
+     */
+    public static function split(int $amountP, array $weights): ?array
+    {
+        $total = array_sum($weights);
+        if ($total <= 0 || min($weights) < 0) {
+            return null;
+        }
+        $sign = $amountP < 0 ? -1 : 1;
+        $shares = $rests = [];
+        foreach ($weights as $i => $weight) {
+            [$q, $r] = BigInteger::of(abs($amountP))->multipliedBy($weight)->quotientAndRemainder($total);
+            $shares[$i] = $q->toInt();
+            $rests[$i] = $r->toInt();
+        }
+        $order = array_keys($weights);
+        usort($order, fn ($a, $b) => $rests[$b] <=> $rests[$a] ?: $a <=> $b);
+        $left = abs($amountP) - array_sum($shares);
+        for ($i = 0; $i < $left; $i++) {
+            $shares[$order[$i]]++;
+        }
+
+        return array_map(fn ($s) => $s * $sign, $shares);
+    }
+
+    // Withdrawal period
+
+    /** Sale is held through the last day of the period. An unknown period is never taken as zero. */
+    public static function withdrawal(string $lastDose, ?int $days): array
+    {
+        return $days === null
+            ? ['known' => false, 'heldThrough' => null, 'freeFrom' => null]
+            : ['known' => true, 'heldThrough' => self::addDays($lastDose, $days), 'freeFrom' => self::addDays($lastDose, $days + 1)];
+    }
+
+    public static function saleHeld(string $today, string $lastDose, ?int $days): bool
+    {
+        return $days === null || $today <= self::addDays($lastDose, $days);
+    }
+
+    // Early signal
+
+    /**
+     * Today against the farm's own last seven days. A missing day is left out, never counted as zero; three days are the least.
+     *
+     * @param  list<int|null>  $last7
+     */
+    public static function trend(int $today, array $last7, int $limitPercent): array
+    {
+        $known = array_values(array_filter($last7, fn ($v) => $v !== null));
+        $estimated = count($known) < 7;
+        $sum = array_sum($known);
+        if (count($known) < 3 || $sum <= 0) {
+            return ['average' => null, 'changeX10' => null, 'signal' => 'none', 'estimated' => $estimated];
+        }
+        $difference = $today * count($known) - $sum;
+        $beyond = abs($difference) * 100 >= $sum * $limitPercent;
+
+        return [
+            'average' => self::ratio([$sum], count($known)),
+            'changeX10' => self::ratio([$difference, 1000], $sum),
+            'signal' => $beyond ? ($difference < 0 ? 'low' : 'high') : 'none',
+            'estimated' => $estimated,
+        ];
+    }
+
+    // Days
+
+    public static function addDays(string $date, int $days): string
+    {
+        return self::day($date)->modify(sprintf('%+d days', $days))->format('Y-m-d');
+    }
+
+    /** The day the chicks arrive is day 0. */
+    public static function ageDays(string $placedOn, string $on): int
+    {
+        return intdiv(self::day($on)->getTimestamp() - self::day($placedOn)->getTimestamp(), 86400);
+    }
+
+    /** Dhaka has been at UTC+6 without summer time since 2010, so a phone needs no time zone table. */
+    public static function dhakaDate(int $utcSeconds): string
+    {
+        return gmdate('Y-m-d', $utcSeconds + 21600);
+    }
+
+    /** A phone clock that was set back never goes before the last time seen from the server. */
+    public static function trustedNow(int $phoneSeconds, int $lastServerSeconds): int
+    {
+        return max($phoneSeconds, $lastServerSeconds);
+    }
+
+    private static function day(string $date): DateTimeImmutable
+    {
+        return new DateTimeImmutable($date.' 00:00:00', new DateTimeZone('UTC'));
+    }
+}

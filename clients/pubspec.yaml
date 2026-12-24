@@ -1,0 +1,10 @@
+name: farm_clients
+publish_to: none
+environment:
+  sdk: ^3.14.0
+workspace:
+  - core
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlite3mc # SQLite with encryption: the copy of the farm on a phone cannot be read without its key

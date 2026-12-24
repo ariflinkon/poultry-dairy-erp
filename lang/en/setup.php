@@ -1,0 +1,24 @@
+<?php
+
+return [
+    'kinds' => 'What do you keep?',
+    'kinds_hint' => 'Only the pages for these will appear. You can change it later.',
+    'name' => 'Name of the farm',
+    'hub_off' => 'The connection to geckox.net is not set up yet.',
+    'hub_silent' => 'geckox.net does not answer now. Try again in a moment.',
+    'kind' => [
+        'broiler' => 'Broiler',
+        'sonali' => 'Sonali',
+        'layer' => 'Layer',
+        'cock' => 'Cockerel',
+        'duck' => 'Duck',
+        'quail' => 'Quail',
+        'turkey' => 'Turkey',
+        'pigeon' => 'Pigeon',
+        'dairy' => 'Dairy cows',
+        'fattening' => 'Beef fattening',
+        'buffalo' => 'Buffalo',
+        'goat' => 'Goat',
+        'sheep' => 'Sheep',
+    ],
+];

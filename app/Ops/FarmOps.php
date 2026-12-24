@@ -1,0 +1,89 @@
+<?php
+
+namespace App\Ops;
+
+use App\Farm\CurrentFarm;
+use App\Models\Farm;
+use App\Models\Item;
+use App\Models\Operation;
+use App\Models\Party;
+use App\Models\Unit;
+
+/** The farm itself: its kinds, sheds, things in store and people it trades with. */
+class FarmOps
+{
+    public const KINDS = ['broiler', 'sonali', 'layer', 'cock', 'duck', 'quail', 'turkey', 'pigeon', 'dairy', 'fattening', 'buffalo', 'goat', 'sheep'];
+
+    #[Op('farm.save', 'farm.manage', [
+        'name' => 'sometimes|string|max:160', 'kinds' => 'sometimes|array|min:1', 'kinds.*' => 'in:broiler,sonali,layer,cock,duck,quail,turkey,pigeon,dairy,fattening,buffalo,goat,sheep',
+        'mode' => 'sometimes|in:easy,full', 'settings' => 'sometimes|array',
+        'settings.cycle_days' => 'integer|between:1,60', 'settings.gestation_days' => 'integer|between:100,400', 'settings.dry_days' => 'integer|between:0,120',
+        'settings.signal_percent' => 'integer|between:5,50', 'settings.bag_kg' => 'integer|between:1,100', 'settings.unusual_times' => 'integer|between:2,20',
+        'settings.manager_sale_limit_p' => 'integer|min:0',
+    ])]
+    public function farm(Operation $op, array $d, bool $accepted = false): array
+    {
+        $farm = Farm::findOrFail(app(CurrentFarm::class)->id());
+        if (isset($d['settings'])) {
+            $d['settings'] = array_merge($farm->settings ?? [], $d['settings']);
+        }
+        $farm->update($d);
+
+        return ['farm' => $farm->only('name', 'kinds', 'mode', 'settings')];
+    }
+
+    #[Op('unit.save', 'farm.manage', [
+        'id' => 'required|uuid', 'name' => 'required|string|max:80', 'type' => 'required|in:shed,barn,pen', 'inside_id' => 'nullable|uuid',
+        'floor' => 'nullable|in:floor,cage', 'length_cm' => 'nullable|integer|between:1,100000', 'width_cm' => 'nullable|integer|between:1,100000',
+        'capacity' => 'nullable|integer|between:1,1000000', 'place' => 'nullable|array:x,y,w,h', 'place.*' => 'integer|between:0,10000',
+    ])]
+    public function unit(Operation $op, array $d, bool $accepted = false): array
+    {
+        if (isset($d['inside_id'])) {
+            Unit::findOr($d['inside_id'], fn () => throw new Refused('not_found'));
+        }
+
+        return ['unit' => Unit::updateOrCreate(['id' => $d['id']], $d)->id];
+    }
+
+    private const NEXT_STATE = ['empty' => ['cleaning'], 'cleaning' => ['resting'], 'resting' => ['ready'], 'ready' => ['cleaning']];
+
+    #[Op('unit.state', 'daily', ['id' => 'required|uuid', 'state' => 'required|in:cleaning,resting,ready'])]
+    public function unitState(Operation $op, array $d, bool $accepted = false): array
+    {
+        $unit = Unit::lockForUpdate()->findOr($d['id'], fn () => throw new Refused('not_found'));
+        self::reach($unit->id);
+        if (! in_array($d['state'], self::NEXT_STATE[$unit->state] ?? [], true)) {
+            throw new Refused('wrong_state');
+        }
+        $unit->update(['state' => $d['state'], 'state_since' => $op->work_date]);
+
+        return ['state' => $unit->state];
+    }
+
+    #[Op('item.save', 'buy', [
+        'id' => 'required|uuid', 'kind' => 'required|in:feed,medicine,vaccine,semen,other', 'name' => 'required|string|max:120', 'maker' => 'nullable|string|max:80',
+        'stage' => 'nullable|in:starter,grower,finisher,layer,milk,other', 'pack' => 'nullable|integer|min:1', 'price_p' => 'nullable|integer|min:0',
+    ])]
+    public function item(Operation $op, array $d, bool $accepted = false): array
+    {
+        return ['item' => Item::updateOrCreate(['id' => $d['id']], $d)->id];
+    }
+
+    #[Op('party.save', 'buy', [
+        'id' => 'required|uuid', 'kind' => 'required|in:dealer,hatchery,buyer,lender,company,other', 'name' => 'required|string|max:120',
+        'phone' => 'nullable|string|max:20', 'credit_limit_p' => 'nullable|integer|min:0',
+    ])]
+    public function party(Operation $op, array $d, bool $accepted = false): array
+    {
+        return ['party' => Party::updateOrCreate(['id' => $d['id']], $d)->id];
+    }
+
+    /** Stops a worker from writing about a shed that is not theirs. */
+    public static function reach(?string $unitId): void
+    {
+        if (! app(CurrentFarm::class)->membership()->reaches($unitId)) {
+            throw new Refused('not_your_shed');
+        }
+    }
+}

@@ -1,0 +1,115 @@
+<?php
+
+namespace App\Ops;
+
+use App\Farm\CurrentFarm;
+use App\Farm\Ledger;
+use App\Models\Batch;
+use App\Models\Operation;
+use App\Models\Reading;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
+
+/** What people decide about entries that wait, and corrections of entries that were wrong. */
+class DeskOps
+{
+    /** Types whose whole effect is in the ledgers and readings, so that turning those around undoes them. */
+    private const CORRECTABLE = ['batch.daily', 'batch.weigh', 'batch.sell', 'eggs.collect', 'eggs.out', 'milk.record', 'milk.use', 'milk.sell', 'stock.buy', 'expense.add', 'debt.pay'];
+
+    #[Op('review.decide', 'accept', ['operation_id' => 'required|integer', 'choice' => 'required|in:same,separate,accept,reject'])]
+    public function decide(Operation $op, array $d, bool $accepted = false): array
+    {
+        $waiting = Operation::lockForUpdate()->findOr($d['operation_id'], fn () => throw new Refused('not_found'));
+        if ($waiting->status !== 'review') {
+            throw new Refused('already_decided');
+        }
+        // Whoever says yes must be allowed to do it themselves.
+        if (! app(CurrentFarm::class)->membership()->can(Desk::types()[$waiting->type][2]->ability)) {
+            throw new Refused('not_allowed');
+        }
+        $twice = ($waiting->result['code'] ?? null) === 'same_or_separate';
+        if ($twice !== in_array($d['choice'], ['same', 'separate'], true)) {
+            throw new Refused('wrong_choice');
+        }
+        $op->update(['about_id' => $waiting->id]);
+        if ($d['choice'] === 'reject') {
+            $waiting->update(['status' => 'reversed']);
+
+            return ['done' => false];
+        }
+        if ($d['choice'] === 'same') {
+            $rest = $this->without($waiting, Operation::findOrFail($waiting->about_id));
+            if ($rest === null) {
+                $waiting->update(['status' => 'reversed']);
+
+                return ['done' => false];
+            }
+            // What only the second person wrote, such as the feed, still counts.
+            $kept = $waiting->data;
+            $waiting->data = $rest;
+            $result = Desk::accept($waiting);
+            $waiting->update(['data' => $kept]);
+
+            return ['done' => true, 'result' => $result];
+        }
+
+        return ['done' => true, 'result' => Desk::accept($waiting)];
+    }
+
+    /** The second entry without the parts that the first one has, or null when nothing is left. */
+    private function without(Operation $second, Operation $first): ?array
+    {
+        $data = $second->data;
+        if ($second->type === 'milk.record') {
+            $known = array_column($first->data['cows'] ?? [], 'animal_id');
+            $data['cows'] = array_values(array_filter($data['cows'] ?? [], fn ($c) => ! in_array($c['animal_id'], $known, true)));
+
+            return $data['cows'] === [] ? null : $data;
+        }
+        $data = array_diff_key($data, array_flip(array_intersect(FlockOps::dailyParts($data), FlockOps::dailyParts($first->data))));
+
+        return FlockOps::dailyParts($data) === [] && ! isset($data['temp_c10']) ? null : $data;
+    }
+
+    #[Op('entry.correct', 'daily', ['operation_id' => 'required|integer', 'reason' => 'required|string|min:3|max:200', 'data' => 'nullable|array'])]
+    public function correct(Operation $op, array $d, bool $accepted = false): array
+    {
+        $old = Operation::lockForUpdate()->findOr($d['operation_id'], fn () => throw new Refused('not_found'));
+        $member = app(CurrentFarm::class)->membership();
+        [$class, $method, $rule] = Desk::types()[$old->type];
+        if ($old->status !== 'done' || ! in_array($old->type, self::CORRECTABLE, true)) {
+            throw new Refused('cannot_correct');
+        }
+        // Workers correct their own entry of the same day. Everything else is for those who may accept.
+        if (! $member->can($rule->ability) || (! $member->can('accept') && ($old->user_id !== $member->user_id || $old->work_date !== $op->work_date))) {
+            throw new Refused('not_allowed');
+        }
+        $batch = isset($old->data['batch_id']) ? Batch::lockForUpdate()->find($old->data['batch_id']) : null;
+        if ($batch?->state === 'closed') {
+            throw new Refused('batch_locked');
+        }
+        // The correction belongs to the day of the first entry.
+        $op->update(['about_id' => $old->id, 'work_date' => $old->work_date]);
+        $old->update(['status' => 'reversed']);
+
+        Ledger::reverse($old, $op);
+        Reading::where('operation_id', $old->id)->update(['void' => true]);
+        $new = null;
+        if (isset($d['data'])) {
+            $check = Validator::make($d['data'], $rule->rules);
+            if ($check->fails()) {
+                throw new Refused('bad_data', ['what' => $check->errors()->first()]);
+            }
+            // The right entry is an entry like any other, so it can be corrected again.
+            $new = Operation::create(['uuid' => (string) Str::uuid(), 'type' => $old->type, 'work_date' => $old->work_date, 'data' => $d['data'],
+                'data_hash' => hash('sha256', $op->uuid), 'user_id' => $op->user_id, 'client' => $op->client, 'device' => $op->device,
+                'device_at' => $op->device_at, 'received_at' => $op->received_at, 'status' => 'done', 'about_id' => $op->id, 'spot' => $old->spot]);
+            $new->update(['result' => app($class)->{$method}($new, $check->validated(), accepted: true)]);
+        }
+        if ($batch) {
+            FlockOps::settle($batch->refresh());
+        }
+
+        return ['corrected' => $old->id, 'entry' => $new?->id, 'result' => $new?->result];
+    }
+}

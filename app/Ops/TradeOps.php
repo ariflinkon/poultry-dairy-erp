@@ -1,0 +1,98 @@
+<?php
+
+namespace App\Ops;
+
+use App\Calc\Calc;
+use App\Farm\Ledger;
+use App\Farm\Store;
+use App\Models\Animal;
+use App\Models\Batch;
+use App\Models\Item;
+use App\Models\Operation;
+use App\Models\Party;
+
+/** Buying, selling milk, costs and debts. */
+class TradeOps
+{
+    #[Op('stock.buy', 'buy', [
+        'item_id' => 'required|uuid', 'qty' => 'required|integer|min:1', 'cost_p' => 'required|integer|min:0',
+        'paid_p' => 'nullable|integer|min:0', 'account' => 'in:'.Pays::ACCOUNTS, 'party_id' => 'nullable|uuid',
+    ])]
+    public function buy(Operation $op, array $d, bool $accepted = false): array
+    {
+        $item = Item::lockForUpdate()->findOr($d['item_id'], fn () => throw new Refused('not_found'));
+        // The purchase stands in one account for a moment, so that cash and credit are split in one place.
+        Pays::cost($op, 'buying', [], $d['cost_p'], $d['paid_p'] ?? $d['cost_p'], $d['account'] ?? 'cash', $d['party_id'] ?? null);
+        Store::buy($op, $item, $d['qty'], $d['cost_p'], ['buying']);
+
+        return ['in_store' => Ledger::balance('stock', 'store', ['item_id' => $item->id])];
+    }
+
+    #[Op('expense.add', 'expense', [
+        'kind' => 'required|in:medicine,litter,labour,transport,power,rent,repair,fuel,vet,other', 'amount_p' => 'required|integer|min:1',
+        'batch_id' => 'nullable|uuid|prohibits:animal_id', 'animal_id' => 'nullable|uuid', 'note' => 'nullable|string|max:200',
+        'paid_p' => 'nullable|integer|min:0', 'account' => 'in:'.Pays::ACCOUNTS, 'party_id' => 'nullable|uuid',
+        // A cost shared by several batches: each gets its part, and the parts add up to the amount.
+        'shares' => 'array|between:2,50|prohibits:batch_id,animal_id', 'shares.*.batch_id' => 'required|uuid|distinct', 'shares.*.weight' => 'required|integer|min:0',
+    ])]
+    public function expense(Operation $op, array $d, bool $accepted = false): array
+    {
+        $paid = [$d['amount_p'], $d['paid_p'] ?? $d['amount_p'], $d['account'] ?? 'cash', $d['party_id'] ?? null];
+        if (isset($d['shares'])) {
+            $parts = Calc::split($d['amount_p'], array_column($d['shares'], 'weight')) ?? throw new Refused('no_shares');
+            Pays::cost($op, 'shared', ['grade' => $d['kind']], ...$paid);
+            foreach ($d['shares'] as $i => $share) {
+                $this->openBatch($share['batch_id']);
+                Ledger::move($op, 'money', ['shared', ['grade' => $d['kind']]], ['batch', ['batch_id' => $share['batch_id'], 'grade' => $d['kind']]], $parts[$i]);
+            }
+
+            return ['parts_p' => $parts];
+        }
+        if (isset($d['batch_id'])) {
+            $this->openBatch($d['batch_id']);
+        } elseif (isset($d['animal_id'])) {
+            Animal::findOr($d['animal_id'], fn () => throw new Refused('not_found'));
+        }
+        $account = isset($d['batch_id']) ? 'batch' : (isset($d['animal_id']) ? 'animal' : 'shared');
+        Pays::cost($op, $account, ['batch_id' => $d['batch_id'] ?? null, 'animal_id' => $d['animal_id'] ?? null, 'grade' => $d['kind']], ...$paid);
+
+        return [];
+    }
+
+    #[Op('milk.sell', 'sell', [
+        'ml' => 'required|integer|min:1', 'price_p' => 'required|integer|min:0', 'paid_p' => 'nullable|integer|min:0', 'account' => 'in:'.Pays::ACCOUNTS, 'party_id' => 'nullable|uuid',
+    ])]
+    public function milk(Operation $op, array $d, bool $accepted = false): array
+    {
+        $amount = Calc::amount($d['ml'], $d['price_p']);
+        FlockOps::managerLimit($amount);
+        Ledger::move($op, 'milk', ['tank'], ['sold'], $d['ml']);
+        Pays::income($op, 'milk', [], $amount, $d['paid_p'] ?? $amount, $d['account'] ?? 'cash', $d['party_id'] ?? null);
+
+        return ['amount_p' => $amount, 'left_ml' => Ledger::balance('milk', 'tank')];
+    }
+
+    #[Op('debt.pay', 'expense', ['party_id' => 'required|uuid', 'way' => 'required|in:give,receive', 'amount_p' => 'required|integer|min:1', 'account' => 'in:'.Pays::ACCOUNTS])]
+    public function debt(Operation $op, array $d, bool $accepted = false): array
+    {
+        Party::findOr($d['party_id'], fn () => throw new Refused('not_found'));
+        $about = ['party_id' => $d['party_id']];
+        $give = $d['way'] === 'give';
+        $balance = Ledger::locked('money', $give ? 'payable' : 'receivable', $about)->qty;
+        if ($d['amount_p'] > abs($balance)) {
+            throw new Refused('more_than_debt', ['debt' => abs($balance)]);
+        }
+        $give
+            ? Ledger::move($op, 'money', [$d['account'] ?? 'cash'], ['payable', $about], $d['amount_p'])
+            : Ledger::move($op, 'money', ['receivable', $about], [$d['account'] ?? 'cash'], $d['amount_p']);
+
+        return ['left_p' => abs($balance) - $d['amount_p']];
+    }
+
+    private function openBatch(string $id): void
+    {
+        if (Batch::findOr($id, fn () => throw new Refused('not_found'))->state === 'closed') {
+            throw new NeedsReview('batch_closed');
+        }
+    }
+}
