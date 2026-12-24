@@ -18,7 +18,8 @@ class IsolationTest extends FarmTestCase
     /** Tables that belong to no single farm. A new table is either here, with a reason, or has a farm_id. */
     private const SHARED = ['migrations', 'cache', 'cache_locks', 'jobs', 'job_batches', 'failed_jobs',
         'users', 'accounts', 'farms',   // people and who pays
-        'reference_lists'];             // the super admin's lists
+        'reference_lists', 'app_settings', // the super admin's lists and settings
+        'account_phones'];              // phones that hold a place in the package of an account
 
     public function test_every_table_has_a_farm(): void
     {

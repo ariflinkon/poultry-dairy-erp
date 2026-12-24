@@ -1,6 +1,7 @@
 import 'package:farm_core/farm_core.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'face.dart';
 import 'form.dart';
 import 'hear.dart';
 import 'here.dart';
@@ -11,6 +12,7 @@ import 'papers.dart';
 import 'parts.dart';
 import 'people.dart';
 import 'sign_in.dart';
+import 'support.dart';
 import 'waiting.dart';
 import 'vet_links.dart';
 import 'work.dart';
@@ -153,7 +155,16 @@ class MoreTab extends StatelessWidget {
           value: here.choice('wifi_only') == true ? tr('চালু', 'On') : tr('বন্ধ', 'Off'),
           onTap: () => here.choose('wifi_only', here.choice('wifi_only') != true),
         ),
+        Line(
+          icon: 'ui/question',
+          title: tr('সাহায্য', 'Help'),
+          under: tr('সাপোর্ট ও অ্যাপের সংস্করণ', 'Support and the version of the app'),
+          onTap: () => open(context, const SupportPage()),
+        ),
         Line(icon: 'ui/sign-out', title: tr('বের হন', 'Leave'), last: true, onTap: () => _leave(context)),
+        const Center(
+          child: Padding(padding: EdgeInsets.only(top: 24), child: FaceMark(size: 36)),
+        ),
         const SizedBox(height: 24),
       ],
     );

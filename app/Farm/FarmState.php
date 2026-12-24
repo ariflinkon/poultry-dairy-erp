@@ -6,7 +6,9 @@ use App\Calc\Calc;
 use App\Http\Controllers\FilesController;
 use App\Http\Controllers\SensorsController;
 use App\Http\Controllers\VetLinkController;
+use App\Hub\Face;
 use App\Models\Animal;
+use App\Models\AppSetting;
 use App\Models\Batch;
 use App\Models\BatchPlan;
 use App\Models\Farm;
@@ -48,6 +50,7 @@ final class FarmState
             'me' => ['id' => $member->id, 'name' => $member->user->name, 'role' => $member->role, 'can' => self::abilities($member)],
             'farm' => $farm->only('name', 'kinds', 'mode', 'district', 'upazila', 'locked_until') + ['settings' => $money ? $farm->settings : array_diff_key($farm->settings ?? [], ['manager_sale_limit_p' => 1])],
             'breeds' => Standards::breeds($farm->kinds),
+            'face' => Face::shown(),
         ];
         if (! $member->can('see.production')) {
             return $state;
@@ -121,6 +124,14 @@ final class FarmState
         if ($member->can('batch.open')) {
             $state['room'] = License::room();
         }
+        // What the approved lists say, to fill in a form with. Each line carries its source.
+        $state['known'] = (object) array_filter(['medicine' => $member->can('treat') ? Lists::known('medicine', $today) : [], 'nutrient' => $member->can('buy') ? Lists::known('nutrient', $today) : []]);
+        $mine = Channels::mine();
+        $state['channels'] = (object) ($member->can('see.debts') && $member->can('sell') ? $mine : array_intersect_key($mine, ['share' => 1]));
+        if ($member->can('farm.manage')) {
+            $state['support_until'] = $farm->support_until?->isFuture() ? $farm->support_until->timestamp : null;
+        }
+        $state['help'] = AppSetting::read('general')['support_whatsapp'] ?? null;
         $state['sensors'] = SensorsController::state($own);
         if ($own === null) {
             $state['day'] = DayBook::day($today, $money);

@@ -274,6 +274,27 @@ abstract final class EntryWords {
             : tr('ডাক্তারের লিঙ্ক বন্ধ', 'Link of a vet ended'),
         under: d['name'] as String?,
       ),
+      'support.open' || 'support.end' || 'support.look' => (
+        icon: 'ui/question',
+        title: switch (type) {
+          'support.open' => tr('সাপোর্টকে ২৪ ঘণ্টা দেখতে দেওয়া', 'Support may look for 24 hours'),
+          'support.end' => tr('সাপোর্টের দেখা বন্ধ', 'Support may no longer look'),
+          _ => tr('সাপোর্ট খামারটি দেখেছে', 'Support looked at the farm'),
+        },
+        under: null,
+      ),
+      'message.send' => (
+        icon: 'ui/share-network',
+        title: tr('বাকি মনে করানো', 'Reminder of a debt'),
+        under: join([
+          '${d['channel']}' == 'sms' ? 'SMS' : 'WhatsApp',
+          switch (d['state']) {
+            'sent' => tr('পাঠানো হয়েছে', 'sent'),
+            'test' => tr('পরীক্ষা, যায়নি', 'a test, nothing went out'),
+            _ => tr('যায়নি', 'did not go out'),
+          },
+        ]),
+      ),
       'sensor.add' || 'sensor.end' => (
         icon: 'ui/thermometer-simple',
         title: type == 'sensor.add'

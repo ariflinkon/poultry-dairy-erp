@@ -87,6 +87,7 @@ final class Hub
         try {
             $answer = self::call('access', ['user' => User::whereKey($account->owner_id)->value('hub_id')], 3);
             self::keepAccess($account, $answer['access'] ?? null);
+            Phones::catchUp($account);
         } catch (Throwable $e) {
             Log::warning('geckox.net did not tell the access: '.class_basename($e));
         }

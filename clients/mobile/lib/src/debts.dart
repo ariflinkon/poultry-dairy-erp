@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:farm_core/farm_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -10,6 +12,7 @@ import 'look.dart';
 import 'notes.dart';
 import 'papers.dart';
 import 'parts.dart';
+import 'sign_in.dart';
 import 'work.dart';
 
 /// Who owes us and whom we owe, the largest first (F095, F106).
@@ -91,6 +94,34 @@ class PartiesPage extends StatelessWidget {
   }
 }
 
+/// A reminder that the server sends by itself. It asks first, because it goes to somebody outside.
+Future<void> _remind(BuildContext context, String channel, String party, String name) async {
+  final here = Here.read(context);
+  if (!await sure(
+    context,
+    title: tr('$name-কে মনে করাবেন?', 'Remind $name?'),
+    words: tr(
+      'খামারের নামে একটি ছোট বার্তা যাবে: কত টাকা বাকি, সুবিধামতো দিতে অনুরোধ।',
+      'One short message goes out in the name of your farm: how much is open, and please pay when it suits.',
+    ),
+    yes: tr('পাঠান', 'Send'),
+    no: tr('থাক', 'No'),
+  )) {
+    return;
+  }
+  var words = '';
+  try {
+    final got = await here.api.post('messages', {'id': Store.newId(), 'channel': channel, 'party_id': party});
+    words = got['state'] == 'test'
+        ? tr('পরীক্ষা: বার্তা সত্যি যায়নি', 'A test: nothing went out')
+        : tr('পাঠানো হয়েছে', 'Sent');
+    unawaited(here.sync());
+  } on ApiError catch (e) {
+    words = wrong(e);
+  }
+  if (context.mounted) tell(context, words);
+}
+
 /// The book of one dealer or buyer, line by line.
 class PartyPage extends StatelessWidget {
   const PartyPage(this.id, {super.key});
@@ -141,6 +172,21 @@ class PartyPage extends StatelessWidget {
             under: tr('আপনার ফোন থেকে আপনি নিজে পাঠাবেন', 'You send it from your own phone'),
             onTap: () => here.phone.shareText(Shelf.reminder(here.farm, p)),
           ),
+        if (owes > 0 && phone != null)
+          for (final c in const ['sms', 'whatsapp'])
+            if ((here.farm['channels'] as Map?)?[c] case final Map of)
+              Line(
+                icon: 'ui/bell',
+                title: c == 'sms'
+                    ? tr('SMS করে মনে করান', 'Remind by SMS')
+                    : tr('WhatsApp-এ নিজে যাবে', 'Remind by WhatsApp by itself'),
+                under: [
+                  if (of['mode'] == 'test')
+                    tr('এখন পরীক্ষা চলছে, বার্তা সত্যি যাবে না', 'A test for now, nothing really goes out'),
+                  if (of['left'] case final int left) tr('এই মাসে আরও ${Say.number(left)}টি', '$left more this month'),
+                ].join(', '),
+                onTap: () => _remind(context, c, id, p['name'] as String),
+              ),
         if (owes > 0 && owe > 0 && here.can('expense'))
           Line(
             icon: 'ui/arrows-clockwise',

@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Farm\CurrentFarm;
 use App\Farm\License;
 use App\Hub\Hub;
+use App\Hub\Phones;
 use App\Models\AccessToken;
 use App\Models\Farm;
 use App\Models\Membership;
@@ -42,9 +43,13 @@ class EnterFarm
             // No price and no link to buy: the stores do not allow it inside the app.
             return $this->no($token->client === 'app' ? 'app_not_in_package' : 'web_not_in_package', 403);
         }
+        if ($token->client === 'app' && Phones::tooOld($request)) {
+            return $this->no('update_needed', 426);
+        }
         $request->attributes->set('token', $token);
         if (! $token->used_at || $token->used_at->lt(now()->subMinutes(5))) {
-            $token->update(['used_at' => now()]);
+            $app = $token->client === 'app' ? Phones::told($request) : null;
+            $token->update(['used_at' => now()] + ($app === null || $app['build'] === null ? [] : ['platform' => $app['platform'], 'app_version' => $app['version']]));
         }
 
         return $next($request);

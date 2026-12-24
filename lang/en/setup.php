@@ -8,6 +8,7 @@ return [
     'name' => 'Name of the farm',
     'hub_off' => 'The connection to geckox.net is not set up yet.',
     'hub_silent' => 'geckox.net does not answer now. Try again in a moment.',
+    'support' => 'Support',
     'kind' => [
         'broiler' => 'Broiler',
         'sonali' => 'Sonali',

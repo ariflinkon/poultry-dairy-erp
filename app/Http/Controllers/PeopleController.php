@@ -3,10 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Farm\CurrentFarm;
+use App\Hub\Phones;
 use App\Models\AccessToken;
+use App\Models\Farm;
 use App\Models\LinkedPhone;
 use App\Models\Membership;
 use App\Ops\Desk;
+use App\Ops\Refused;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -59,6 +62,12 @@ class PeopleController extends Controller
         $found = Cache::pull('link:'.hash('sha256', $d['code']));
         if (! $found) {
             return $this->no('link_code_old');
+        }
+
+        try {
+            Phones::enter(Farm::findOrFail($found['farm'])->account, $d['device'], $d['name'], $request);
+        } catch (Refused $e) {
+            return response()->json(['error' => ['code' => $e->reason, 'message' => $e->getMessage()]], 403);
         }
 
         return app(CurrentFarm::class)->run($found['farm'], function () use ($found, $d) {
@@ -134,6 +143,7 @@ class PeopleController extends Controller
         $device = $request->validate(['device' => 'required|string|max:64'])['device'];
         LinkedPhone::where('device', $device)->whereNull('revoked_at')->update(['revoked_at' => now()]);
         AccessToken::where('farm_id', $this->mine()->farm_id)->where('client', 'app')->where('device', $device)->update(['wipe' => true]);
+        Phones::leave(Farm::findOrFail($this->mine()->farm_id)->account, $device);
         Desk::note('phone.remove', ['device' => $device], $request->attributes->get('token')->client);
 
         return response()->json(['ok' => true]);

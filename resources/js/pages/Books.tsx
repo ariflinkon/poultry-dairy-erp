@@ -204,12 +204,13 @@ export function RecordDrawer({ kind, id }: { kind: string; id: string }) {
 
 /** A text that the person sends from an account of their own. */
 export function SendText({ text, tell }: { text: string; tell: (words: string) => void }) {
+    const { s } = useFarm();
     return (
         <>
             <p className="evening">{text}</p>
             <div className="buttons">
                 <Button icon="ui/share-network" onClick={() => void navigator.clipboard.writeText(text).then(() => tell(tr('কপি হয়েছে', 'Copied')), () => tell(tr('ব্রাউজার কপি করতে দেয়নি। লেখাটি বেছে নিয়ে কপি করুন।', 'The browser did not allow it. Mark the text and copy it.')))}>{tr('কপি করুন', 'Copy')}</Button>
-                <a className="button quiet" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">{tr('নিজের WhatsApp-এ খুলুন', 'Open in your WhatsApp')}</a>
+                {s.channels?.share && <a className="button quiet" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">{tr('নিজের WhatsApp-এ খুলুন', 'Open in your WhatsApp')}</a>}
             </div>
         </>
     );

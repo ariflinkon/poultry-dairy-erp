@@ -19,6 +19,12 @@ final class License
         return Farm::findOrFail(app(CurrentFarm::class)->id())->account->access;
     }
 
+    /** Stopped by the super admin: everything can still be read and taken out. */
+    public static function suspended(): bool
+    {
+        return Farm::findOrFail(app(CurrentFarm::class)->id())->account->suspended_at !== null;
+    }
+
     /** Is this kind of client part of the package? A browser on a phone is also the web. */
     public static function covers(string $client): bool
     {
@@ -30,7 +36,7 @@ final class License
     public static function mayWrite(string $client, ?int $writtenAt = null): bool
     {
         $access = self::access();
-        if ($access === null || in_array($access['status'] ?? null, ['suspended', 'revoked'], true)) {
+        if (self::suspended() || $access === null || in_array($access['status'] ?? null, ['suspended', 'revoked'], true)) {
             return false;
         }
         $end = $access['grace_until'] ?? $access['ends_at'] ?? null;

@@ -116,8 +116,8 @@ function Shell() {
     const now = places.flat().find((p) => (p.to === '/' ? path === '/' : path === p.to || p.also?.test(path)));
     const main = useRef<HTMLElement>(null);
     useEffect(() => {
-        document.title = `${now?.words ?? tr('খামার', 'Farm')} · ${s.farm.name}`;
-    }, [now?.words, s.farm.name]);
+        document.title = `${now?.words ?? (choices.lang === 'en' ? s.face?.name_en : s.face?.name) ?? tr('খামার', 'Farm')} · ${s.farm.name}`;
+    }, [now?.words, s.farm.name, s.face, choices.lang]);
     const first = useRef(true);
     useEffect(() => {
         // After going to another page the keyboard and a screen reader begin at its top.
@@ -129,7 +129,7 @@ function Shell() {
         <Opening value={setDrawer}>
             <div className={cx('shell', narrow && 'narrow')}>
                 <nav className="side" aria-label={tr('প্রধান', 'Main')}>
-                    <Link to="/farm" className="roof" title={s.farm.name}><img src={url('icon.svg')} alt="" width="40" height="40" /><b>{s.farm.name}</b></Link>
+                    <Link to="/farm" className="roof" title={s.farm.name}><img src={s.face?.icon ?? url('icon.svg')} alt="" width="40" height="40" /><b>{s.farm.name}</b></Link>
                     <WriteMenu narrow={narrow} />
                     <div className="places">{places.map((group, i) => (
                         <ul key={i}>

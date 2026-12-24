@@ -116,8 +116,35 @@ class Asks extends StatelessWidget {
       onTap: (x) => _set(q.key, !q.must && x == v ? null : x),
     );
     switch (q.kind) {
+      case 'known':
+        final line = Forms.known(here.farm, q.of!).where((k) => k['id'] == v).firstOrNull;
+        return Line(
+          icon: 'ui/list-checks',
+          title: q.title,
+          under: line == null ? q.hint : '${line['source']}',
+          value: line == null ? optional : '${line['name']}',
+          valueColor: line == null ? Look.of(context).soft : null,
+          onTap: () async {
+            final id = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => _KnownPage(q)));
+            if (id == null) return;
+            for (final MapEntry(:key, :value) in Forms.fill(
+              here.farm,
+              q.of == 'medicine' ? 'treatment.save' : 'nutrient.save',
+              id,
+            ).entries) {
+              value == null ? answers.remove(key) : answers[key] = value;
+            }
+            changed();
+          },
+        );
       case 'text' || 'long':
-        return _TextAnswer(q, v as String? ?? '', (text) => _set(q.key, text));
+        // A line of the list writes into the fields, so they begin anew with it.
+        return _TextAnswer(
+          key: ValueKey('${q.key} ${answers['known']}'),
+          q,
+          v as String? ?? '',
+          (text) => _set(q.key, text),
+        );
       case 'number' || 'qty':
         final of = answers[q.of];
         final measure = q.kind == 'number'
@@ -255,6 +282,48 @@ class Asks extends StatelessWidget {
   }
 }
 
+/// The approved list, by name.
+class _KnownPage extends StatefulWidget {
+  const _KnownPage(this.ask);
+
+  final Ask ask;
+
+  @override
+  State<_KnownPage> createState() => _KnownPageState();
+}
+
+class _KnownPageState extends State<_KnownPage> {
+  final _find = TextEditingController();
+
+  @override
+  void dispose() {
+    _find.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = _find.text.trim().toLowerCase(), all = Forms.known(Here.of(context).farm, widget.ask.of!);
+    final shown = all.where((k) => '${k['name']} ${k['maker'] ?? ''}'.toLowerCase().contains(text)).take(100);
+    return Sheet(
+      title: widget.ask.title,
+      icon: 'ui/list-checks',
+      children: [
+        TextRow(title: tr('নাম লিখে খুঁজুন', 'Type to find it'), text: _find, onChanged: (_) => setState(() {})),
+        for (final k in shown)
+          Line(
+            icon: itemIcon(widget.ask.of == 'medicine' ? 'medicine' : 'feed'),
+            title: '${k['name']}',
+            under: [k['maker'], tr('সূত্র: ${k['source']}', 'Source: ${k['source']}')].nonNulls.join('\n'),
+            onTap: () => Navigator.pop(context, k['id'] as String),
+          ),
+        if (shown.isEmpty)
+          Small(tr('এই নামে কিছু নেই। ফিরে গিয়ে নিজে লিখুন।', 'Nothing by this name. Go back and write it yourself.')),
+      ],
+    );
+  }
+}
+
 String itemIcon(String kind) => switch (kind) {
   'medicine' => 'farm/syringe',
   'vaccine' => 'farm/vial',
@@ -264,7 +333,7 @@ String itemIcon(String kind) => switch (kind) {
 };
 
 class _TextAnswer extends StatefulWidget {
-  const _TextAnswer(this.ask, this.text, this.onChanged);
+  const _TextAnswer(this.ask, this.text, this.onChanged, {super.key});
 
   final Ask ask;
   final String text;

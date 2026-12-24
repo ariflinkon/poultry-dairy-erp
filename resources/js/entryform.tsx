@@ -85,6 +85,20 @@ function Answer({ q, answers, put, withs, setWith, askNew }: Asked) {
     const batches = (s.batches ?? []).map((b) => ({ id: b.id, words: b.name }));
     const animals = (s.animals ?? []).map((a) => ({ id: a.id, words: animalName(a) }));
     switch (q.kind) {
+        case 'known': {
+            // Often hundreds of names: the browser helps to find one while typing.
+            const list = s.known?.[q.of!] ?? [], now = list.find((k) => k.id === v);
+            return (
+                <div className="wide">
+                    <Field title={q.title} hint={now ? tr(`সূত্র: ${now.source}`, `Source: ${now.source}`) : q.hint}>
+                        <select value={text} onChange={(e) => Object.entries(Core.formFill(q.of === 'medicine' ? 'treatment.save' : 'nutrient.save', e.target.value)).forEach(([k, x]) => put(k, x))}>
+                            <option value="">{tr('না দিলেও চলে', 'Optional')}</option>
+                            {list.map((k) => <option key={k.id} value={k.id}>{[k.name, k.maker].filter(Boolean).join(', ')}</option>)}
+                        </select>
+                    </Field>
+                </div>
+            );
+        }
         case 'text': return <div className="wide"><TextField title={q.title} hint={q.hint} value={text} onChange={set} maxLength={300} /></div>;
         case 'long': return <div className="wide"><Field title={q.title} hint={q.hint}><textarea rows={4} maxLength={2000} value={text} onChange={(e) => set(e.target.value)} /></Field></div>;
         case 'number': case 'qty':

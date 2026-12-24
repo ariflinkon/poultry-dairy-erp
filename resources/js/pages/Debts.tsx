@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Core, Say, Units, tr } from '../core';
 import { EntryForm, WriteButton } from '../entryform';
-import { call, url, useFarm, type Party } from '../farm';
+import { call, Trouble, url, useFarm, type Party } from '../farm';
 import { Band, Button, cx, DayField, Drawer, Empty, Failed, Form, Loading, NumberField, Panel, Pick, useOpen, useServer } from '../parts';
 import { Photos } from '../Photos';
 import { Link } from '../route';
@@ -102,11 +102,47 @@ export function PartyPage({ id }: { id: string }) {
                     )}
                 </Panel>
                 <div className="stack">
-                    {owes > 0 && <Panel title={tr('ভদ্রভাবে মনে করিয়ে দিন', 'A polite reminder')} under={tr('আপনার নিজের WhatsApp থেকে আপনি পাঠাবেন', 'You send it from your own WhatsApp')}><SendText text={Core.reminder(p)} tell={tell} /></Panel>}
+                    {owes > 0 && <Panel title={tr('ভদ্রভাবে মনে করিয়ে দিন', 'A polite reminder')} under={tr('আপনার নিজের WhatsApp থেকে আপনি পাঠাবেন', 'You send it from your own WhatsApp')}><SendText text={Core.reminder(p)} tell={tell} />{p.phone && <AutoRemind party={id} name={p.name} />}</Panel>}
                     {owes > 0 && owe > 0 && Core.formMay('debt.offset') && <Panel title={tr('পাওনা ও দেনা দুটোই আছে', 'There are debts on both sides')}><Button icon="ui/arrows-clockwise" onClick={() => open(<EntryForm type="debt.offset" given={{ party_id: id, amount_p: Math.min(owes, owe) }} />)}>{tr('পাওনা দিয়ে দেনা কাটুন', 'Set one against the other')}</Button></Panel>}
                     {s.files && <Photos field="about_id" id={id} />}
                 </div>
             </div>
+        </div>
+    );
+}
+
+/** A reminder that the server sends by itself, in the name of the farm. Only there when the super admin has turned such a channel on. */
+function AutoRemind({ party, name }: { party: string; name: string }) {
+    const { s, tell, reload } = useFarm();
+    const [sure, setSure] = useState<'sms' | 'whatsapp' | null>(null);
+    const [busy, setBusy] = useState(false);
+    // The same press, sent again after a lost answer, is one message.
+    const [id] = useState(() => crypto.randomUUID());
+    const list = (['sms', 'whatsapp'] as const).flatMap((c) => (s.channels?.[c] ? [{ c, ...s.channels[c] }] : []));
+    if (!list.length) return null;
+    const send = async (channel: string) => {
+        setBusy(true);
+        try {
+            const got = await call<{ state: string }>('POST', 'messages', { id, channel, party_id: party });
+            tell(got.state === 'test' ? tr('পরীক্ষা: বার্তা সত্যি যায়নি', 'A test: nothing went out') : tr('পাঠানো হয়েছে', 'Sent'));
+            void reload();
+        } catch (e) {
+            if (!(e instanceof Trouble)) throw e;
+            tell(e.message);
+        }
+        setBusy(false);
+        setSure(null);
+    };
+    const word = (c: string) => (c === 'sms' ? tr('SMS করে মনে করান', 'Remind by SMS') : tr('WhatsApp-এ নিজে পাঠাক', 'Send on WhatsApp by itself'));
+    return (
+        <div className="buttons">
+            {sure === null ? list.map((x) => <Button key={x.c} icon="ui/bell" disabled={x.left === 0} onClick={() => setSure(x.c)}>{word(x.c)}{x.left !== null && ` (${tr('বাকি', 'left')} ${Say.number(x.left)})`}</Button>) : (
+                <>
+                    <p>{tr(`${name}-কে খামারের নামে একটি ছোট বার্তা যাবে: কত টাকা বাকি, সুবিধামতো দিতে অনুরোধ।`, `One short message goes to ${name} in the name of your farm: how much is open, and please pay when it suits.`)}</p>
+                    <Button kind="main" disabled={busy} onClick={() => void send(sure)}>{tr('পাঠান', 'Send')}</Button>
+                    <Button onClick={() => setSure(null)}>{tr('থাক', 'No')}</Button>
+                </>
+            )}
         </div>
     );
 }

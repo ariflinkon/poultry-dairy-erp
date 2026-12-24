@@ -7,7 +7,7 @@
         <meta name="base" content="{{ rtrim(url('/'), '/') }}">
         {{-- For browsers that do not say themselves which site a request comes from. --}}
         <meta name="csrf" content="{{ csrf_token() }}">
-        <title>{{ __('setup.app_name') }}</title>
+        <title>{{ App\Hub\Face::name() }}</title>
         {{-- Before the first paint, so that a dark barn does not flash white. --}}
         <script nonce="{{ Vite::cspNonce() }}">
             (function (d) {
@@ -18,7 +18,7 @@
                 d.dataset.size = c.size || 'normal';
             })(document.documentElement);
         </script>
-        <link rel="icon" href="{{ asset('icon.svg') }}" type="image/svg+xml">
+        <link rel="icon" href="{{ App\Hub\Face::shown()['favicon'] ?? asset('icon.svg') }}">
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx'])
     </head>

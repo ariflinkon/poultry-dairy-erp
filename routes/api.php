@@ -2,9 +2,11 @@
 
 use App\Http\Controllers\BooksController;
 use App\Http\Controllers\EntriesController;
+use App\Http\Controllers\FaceController;
 use App\Http\Controllers\FarmsController;
 use App\Http\Controllers\FilesController;
 use App\Http\Controllers\HistoryController;
+use App\Http\Controllers\MessagesController;
 use App\Http\Controllers\PapersController;
 use App\Http\Controllers\PeopleController;
 use App\Http\Controllers\SensorsController;
@@ -19,6 +21,7 @@ Route::middleware('throttle:20,1,door')->prefix('v1')->group(function () {
     Route::post('phone/link', [PeopleController::class, 'link']);
     Route::get('phone/people', [PeopleController::class, 'onPhone']);
     Route::post('phone/pin', [PeopleController::class, 'pinSignIn']);
+    Route::get('face', [FaceController::class, 'shown']);
 });
 
 // A device in a house, with a key that can only write the air of that house.
@@ -48,5 +51,7 @@ Route::prefix('v1')->middleware(['throttle:farm', EnterFarm::class])->group(func
     Route::post('people/{id}/pin', [PeopleController::class, 'pin'])->whereNumber('id');
     Route::post('people/link-code', [PeopleController::class, 'linkCode']);
     Route::get('phones', [PeopleController::class, 'phones']);
+    Route::post('messages', MessagesController::class)->middleware('throttle:30,1,messages');
+    Route::post('support', [FarmsController::class, 'support']);
     Route::post('phones/remove', [PeopleController::class, 'removePhone']);
 });

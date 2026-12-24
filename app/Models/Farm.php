@@ -11,7 +11,7 @@ class Farm extends Model
 
     protected function casts(): array
     {
-        return ['kinds' => 'array', 'settings' => 'array'];
+        return ['kinds' => 'array', 'settings' => 'array', 'support_until' => 'datetime'];
     }
 
     public function account(): BelongsTo

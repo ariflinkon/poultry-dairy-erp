@@ -449,6 +449,27 @@ test('F092 a device gets its key once, and what it sends stands in the book of t
   assert.match(await page.locator('.page').innerText(), /এখন গরম ৩৪\.৫°C/);
 });
 
+test('T29 no trace of an automatic message while no such channel is on, and the server refuses the call too', async () => {
+  const p = (await state()).parties.find((x) => x.owes_us_p > 0);
+  await go(`/party/${p.id}`);
+  assert.doesNotMatch(await page.locator('.page').innerText(), /SMS|নিজে পাঠাক/);
+  assert.deepEqual(Object.keys((await state()).channels), ['share']);
+  // Beside the page and with its cookie, because a browser writes every refused call into its console.
+  const answer = await page.request.post(`${base}/api/v1/messages`, { headers: { Accept: 'application/json', 'X-CSRF-TOKEN': await page.locator('meta[name=csrf]').getAttribute('content') }, data: { id: crypto.randomUUID(), channel: 'sms', party_id: p.id } });
+  assert.equal(answer.status(), 404);
+  assert.equal((await answer.json()).error.code, 'not_found');
+});
+
+test('F143 the owner lets the support look for a day, and ends it', async () => {
+  await go('/settings');
+  await press('সাপোর্টকে ২৪ ঘণ্টা দেখতে দিন');
+  await page.getByRole('button', { name: 'সাপোর্টের দেখা এখনই বন্ধ করুন' }).waitFor();
+  assert.ok((await state()).support_until > Date.now() / 1000 + 80000);
+  await press('সাপোর্টের দেখা এখনই বন্ধ করুন');
+  await page.getByRole('button', { name: 'সাপোর্টকে ২৪ ঘণ্টা দেখতে দিন' }).waitFor();
+  assert.equal((await state()).support_until, null);
+});
+
 test('F006 the key of the web is nowhere in the page', async () => {
   await go('/');
   const seen = await page.evaluate(() => document.documentElement.outerHTML + document.cookie + JSON.stringify(localStorage));

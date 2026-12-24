@@ -63,4 +63,12 @@ return [
     'shares_over' => 'The shares of all partners together pass 100%. :left% is left.',
     'more_than_mixed' => 'The mixed feed cannot weigh more than its ingredients. Check the weights.',
     'cages_differ' => 'The cages do not add up to the total weight. Look at them again.',
+    'phones_full' => 'This package runs on :most phones, and all are in use. Take an old phone off the list, then try again.',
+    'update_needed' => 'This app is too old. Get the new version from the store.',
+    'suspended' => 'New entries of this farm are stopped for now. Everything written can be read and downloaded. Please write to the support.',
+    'messages_used' => 'All messages of this month are used. You can send it from your own WhatsApp.',
+    'owes_nothing' => 'This person owes nothing now.',
+    'no_phone' => 'There is no proper mobile number. Correct the number first.',
+    'asked_today' => 'This person was reminded today. You can send it again tomorrow.',
+    'not_sent' => 'The message did not go out. Try again in a moment, or send it from your own WhatsApp.',
 ];

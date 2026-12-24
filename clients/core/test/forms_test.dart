@@ -44,9 +44,51 @@ final _view = <String, dynamic>{
   'vaccinations': <dynamic>[],
 };
 
+const _known = {
+  'medicine': [
+    {
+      'id': '7-0',
+      'name': 'টেস্টসিলিন',
+      'maker': 'টেস্ট ফার্মা',
+      'source': 'শুধু টেস্টের জন্য',
+      'values': {'antibiotic': true, 'meat_days': 5, 'milk_days': 0},
+    },
+  ],
+  'nutrient': [
+    {
+      'id': '8-2',
+      'name': 'ভুট্টা',
+      'source': 'শুধু টেস্টের জন্য',
+      'values': {'protein': 90},
+    },
+  ],
+};
+
 void main() {
   setUp(() => Say.inBangla = true);
   tearDown(() => Say.inBangla = true);
+
+  test('F077 a line of the approved list fills the form with its source, and what it does not say stays unknown', () {
+    bool has(Map<String, dynamic> view, String type) => Forms.of(view, type).asks.any((q) => q.kind == 'known');
+    expect(has(_view, 'treatment.save'), isFalse);
+    final view = {..._view, 'known': _known};
+    expect(has(view, 'treatment.save') && has(view, 'nutrient.save'), isTrue);
+
+    final filled = Forms.fill(view, 'treatment.save', '7-0');
+    expect(filled, containsPair('medicine', 'টেস্টসিলিন, টেস্ট ফার্মা'));
+    expect((filled['meat_days'], filled['milk_days'], filled['egg_days']), (5, 0, null));
+    expect(filled['egg_days'], isNull);
+    expect(filled.containsKey('egg_days'), isTrue, reason: 'days of the medicine before are cleared');
+    expect(filled['period_source'], 'শুধু টেস্টের জন্য');
+    final answers = {...Forms.start(view, 'treatment.save', {'batch_id': 'b'}), ...filled}..removeWhere((_, v) => v == null);
+    final data = Forms.data(view, 'treatment.save', answers);
+    expect(data.containsKey('known') || data.containsKey('egg_days'), isFalse);
+    expect((data['meat_days'], data['milk_days']), (5, 0));
+
+    final feed = Forms.fill(view, 'nutrient.save', '8-2');
+    expect((feed['values.protein'], feed['source']), (90, 'শুধু টেস্টের জন্য'));
+    expect(Forms.fill(view, 'treatment.save', ''), {'known': null});
+  });
 
   test('every form has words in both languages and knows what is missing', () {
     for (final type in Forms.types) {

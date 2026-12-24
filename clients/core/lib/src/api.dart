@@ -20,10 +20,13 @@ class ApiError implements Exception {
 }
 
 class Api {
-  Api(this.base, this.key, {http.Client? client}) : _client = client ?? http.Client();
+  Api(this.base, this.key, {http.Client? client, this.app}) : _client = client ?? http.Client();
 
   final Uri base;
   final String key;
+
+  /// Which app this is: platform, build and version.
+  final String? app;
   final http.Client _client;
 
   Future<Map<String, dynamic>> state() => _call('GET', 'state');
@@ -48,7 +51,8 @@ class Api {
   Future<List<int>> fetch(String path) async {
     final http.Response answer;
     try {
-      final request = http.Request('GET', base.resolve('api/v1/$path'))..headers['Authorization'] = 'Bearer $key';
+      final request = http.Request('GET', base.resolve('api/v1/$path'))
+        ..headers.addAll({'Authorization': 'Bearer $key', 'X-App': ?app});
       answer = await http.Response.fromStream(await _client.send(request)).timeout(const Duration(seconds: 60));
     } on Exception {
       throw const ApiError('network');
@@ -68,7 +72,11 @@ class Api {
 
   Future<Map<String, dynamic>> _send(http.BaseRequest request, Duration patience) async {
     // Before signing in there is no key yet.
-    request.headers.addAll({'Accept': 'application/json', if (key.isNotEmpty) 'Authorization': 'Bearer $key'});
+    request.headers.addAll({
+      'Accept': 'application/json',
+      'X-App': ?app,
+      if (key.isNotEmpty) 'Authorization': 'Bearer $key',
+    });
     final http.Response answer;
     try {
       answer = await http.Response.fromStream(await _client.send(request)).timeout(patience);

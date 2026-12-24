@@ -35,9 +35,9 @@ final class Around
             'weather' => Weather::of($farm->district, $today),
             'market' => array_map(fn ($p) => array_diff_key($p, ['own' => 1]), array_values($prices)),
             'farmers' => $farm->setting('share_prices') === true && $farm->district !== null ? self::farmers($farm->district, $today) : [],
-            'alerts' => $near('alert')->filter(fn ($l) => ($l->data['until'] ?? '9999') >= $today && self::concerns($l->data['kinds'] ?? [], $farm->kinds))
+            'alerts' => $near('alert')->unique('code')->filter(fn ($l) => ($l->data['until'] ?? '9999') >= $today && self::concerns($l->data['kinds'] ?? [], $farm->kinds))
                 ->map(fn ($l) => ['id' => $l->id, 'title' => $l->name, 'on' => $l->starts_on, 'source' => $l->source] + $l->data)->values()->all(),
-            'services' => $farm->district === null ? [] : ReferenceList::where('kind', 'service')->whereNotNull('approved_at')->orderBy('name')->get()
+            'services' => $farm->district === null ? [] : Lists::approved('service', $today)->sortBy('name')
                 ->filter(fn ($l) => $l->data['district'] === $farm->district)->sortBy(fn ($l) => ($l->data['upazila'] ?? null) === $farm->upazila ? 0 : 1)
                 ->map(fn ($l) => ['id' => $l->id, 'name' => $l->name, 'source' => $l->source] + $l->data)->values()->all(),
         ];

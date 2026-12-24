@@ -9,7 +9,7 @@ void main() {
     final folder = Directory.systemTemp.createTempSync('forms');
     addTearDown(() => folder.deleteSync(recursive: true));
     final store = Store.open(File('${folder.path}/farm.db'), 'ef' * 32);
-    final sync = Sync(store, Api(Uri.parse(Platform.environment['FARM_URL']!), Platform.environment['FARM_KEY_2']!));
+    final sync = Sync(store, Api(Uri.parse(Platform.environment['FARM_URL']!), Platform.environment['FARM_KEY_3']!));
     expect(await sync.run(), SyncResult.done);
     List<String> untaken() => [
       for (final e in [...store.entries(EntryStatus.refused), ...store.entries(EntryStatus.review)])

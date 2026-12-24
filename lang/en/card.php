@@ -24,4 +24,5 @@ return [
     'vet_what' => 'You can see the condition of the animals and birds, vaccines and treatments, and write advice and prescriptions. The money of the farm is not shown.',
     'vet_enter' => 'Come in',
     'vet_until' => 'The link works until :date. The farmer can close it at any time.',
+    'due' => ':farm: :taka is still open on your side. Please pay when it suits you. Thank you.',
 ];

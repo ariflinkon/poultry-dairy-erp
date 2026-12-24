@@ -30,6 +30,9 @@ class Sync {
   /// False on mobile data when the person wants photos to wait for Wi-Fi. Entries always go.
   bool sendFiles = true;
 
+  /// Why the server takes nothing now, in its own words.
+  String? why;
+
   Future<SyncResult>? _running;
   bool _stopped = false;
 
@@ -95,6 +98,7 @@ class Sync {
         return SyncResult.wiped;
       }
       if (e.status == 401) return SyncResult.signedOut;
+      why = e.message;
       return e.passing ? SyncResult.later : SyncResult.blocked;
     }
   }

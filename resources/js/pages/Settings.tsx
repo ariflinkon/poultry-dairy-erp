@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Core, Say, Units, tr } from '../core';
 import { call, Trouble, useFarm } from '../farm';
-import { Band, Button, cx, Drawer, Failed, Field, Form, Loading, NumberField, Panel, Pick, TextField, useOpen, useServer } from '../parts';
+import { Band, Button, cx, Drawer, Failed, Field, Form, Loading, NumberField, Panel, Pic, Pick, TextField, useOpen, useServer } from '../parts';
 
 function KindsPick({ chosen, onPick }: { chosen: string[]; onPick: (k: string) => void }) {
     const { birds, cattle } = Core.kinds();
@@ -180,9 +180,49 @@ export function SettingsPage() {
                         <Pick title={tr('ভাষা', 'Language')} chosen={[choices.lang]} onPick={(lang) => choose({ lang })} choices={[{ value: 'bn', words: 'বাংলা' }, { value: 'en', words: 'English' }]} />
                     </div>
                 </Panel>
+                <HelpPanel />
                 </div>
             </div>
         </div>
+    );
+}
+
+/** Help (F143) and the 24 hours in which the support may look. The message to the support names the version and nothing of the farm. */
+function HelpPanel() {
+    const { s, tell } = useFarm();
+    const [until, setUntil] = useState(s.support_until ?? null);
+    const [busy, setBusy] = useState(false);
+    const owner = s.me.role === 'owner';
+    if (!owner && !s.help) return null;
+    const let_ = async (on: boolean) => {
+        setBusy(true);
+        try {
+            setUntil((await call<{ until: number | null }>('POST', 'support', { on })).until);
+        } catch (e) {
+            if (!(e instanceof Trouble)) throw e;
+            tell(e.message);
+        }
+        setBusy(false);
+    };
+    const clock = until && Say.clock(new Date((until + 6 * 3600) * 1000).toISOString().slice(11, 16));
+    return (
+        <Panel title={tr('সাহায্য', 'Help')}>
+            <div className="settings">
+                {s.help && (
+                    <div>
+                        <a className="button quiet" href={`https://wa.me/${s.help.replace('+', '')}?text=${encodeURIComponent(tr('সাহায্য দরকার। ওয়েব থেকে লিখছি।', 'I need help. I use the web.'))}`} target="_blank" rel="noreferrer"><Pic name="ui/phone" size={20} />{tr('WhatsApp-এ সাপোর্টকে লিখুন', 'Write to the support on WhatsApp')}</a>
+                        <p className="hint">{tr('বার্তায় খামারের কোনো তথ্য থাকে না।', 'The message holds nothing of your farm.')}</p>
+                    </div>
+                )}
+                {owner && (
+                    <div>
+                        <Button icon="ui/lock-key" disabled={busy} onClick={() => void let_(!until)}>{until ? tr('সাপোর্টের দেখা এখনই বন্ধ করুন', 'End the look of the support now') : tr('সাপোর্টকে ২৪ ঘণ্টা দেখতে দিন', 'Let the support look for 24 hours')}</Button>
+                        {until && <p>{tr(`আগামীকাল ${clock} পর্যন্ত দেখতে পারবে।`, `It may look until ${clock} tomorrow.`)}</p>}
+                        <p className="hint">{tr('সাপোর্ট শুধু দেখতে পারে: শেড, ব্যাচ আর কোন লেখা কেন আটকেছে। টাকা, দর, ক্রেতার নাম ও ফোন নম্বর দেখতে পায় না। কে কখন দেখল তা কাজের ইতিহাসে থাকে।', 'The support can only look: houses, batches and why an entry was stopped. It sees no money, no price, no name of a buyer and no phone number. That it looked stands in the history.')}</p>
+                    </div>
+                )}
+            </div>
+        </Panel>
     );
 }
 

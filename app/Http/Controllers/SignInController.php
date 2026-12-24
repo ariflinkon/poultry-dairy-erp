@@ -3,10 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Hub\Hub;
+use App\Hub\Phones;
 use App\Models\AccessToken;
 use App\Models\Account;
+use App\Models\Farm;
 use App\Models\Membership;
 use App\Models\User;
+use App\Ops\Refused;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -73,6 +76,11 @@ class SignInController extends Controller
             return response()->json(['error' => ['code' => 'sign_in', 'message' => __('refused.sign_in')]], 422);
         }
 
+        try {
+            Phones::enter(Farm::findOrFail($member->farm_id)->account, $data['device'], $data['device_name'] ?? null, $request);
+        } catch (Refused $e) {
+            return response()->json(['error' => ['code' => $e->reason, 'message' => $e->getMessage()]], 403);
+        }
         [$token, $secret] = AccessToken::issue($member, 'app', $data['device']);
         $token->update(['device_name' => $data['device_name'] ?? null]);
 

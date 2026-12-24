@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\AdminController;
+use App\Http\Controllers\FaceController;
 use App\Http\Controllers\HubController;
 use App\Http\Controllers\SharesController;
 use App\Http\Controllers\SignInController;
@@ -24,7 +26,11 @@ Route::prefix('site')->middleware(FromHub::class)->withoutMiddleware([StartSessi
     Route::post('setup/save', [HubController::class, 'saveSetup']);
     Route::post('access-changed', [HubController::class, 'accessChanged']);
     Route::post('sign-out', [HubController::class, 'signOut']);
+    Route::post('face', [FaceController::class, 'told']);
+    Route::post('admin/{what}', AdminController::class)->where('what', '[a-z/-]+');
 });
+
+Route::get('face/{file}', [FaceController::class, 'picture'])->where('file', '[a-f0-9]{40}\.(png|svg)')->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, CheckOriginUnlessBearer::class]);
 
 // Cards for people without an account. The address itself is the key.
 Route::middleware(['throttle:60,1,shown', PageHeaders::class])->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, CheckOriginUnlessBearer::class])->group(function () {
@@ -49,4 +55,4 @@ if (app()->environment('local')) {
 }
 
 // Every other address is a page of the web app, which looks at the address itself.
-Route::get('/{page?}', WebAppController::class)->where('page', '^(?!api/|site/|build/|up$).*$')->middleware(PageHeaders::class);
+Route::get('/{page?}', WebAppController::class)->where('page', '^(?!api/|site/|face/|build/|up$).*$')->middleware(PageHeaders::class);

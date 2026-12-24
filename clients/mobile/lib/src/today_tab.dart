@@ -438,10 +438,14 @@ class SyncLine extends StatelessWidget {
       ),
       SyncResult.blocked => (
         'ui/lock-key',
-        tr(
-          'নতুন লেখা নেওয়া বন্ধ। মালিককে প্যাকেজ দেখতে বলুন। ফোনের লেখা নিরাপদ আছে।',
-          'New entries are not taken. Ask the owner to look at the package. What is on the phone is safe.',
-        ),
+        [
+          here.why ??
+              tr(
+                'নতুন লেখা নেওয়া বন্ধ। মালিককে প্যাকেজ দেখতে বলুন।',
+                'New entries are not taken. Ask the owner to look at the package.',
+              ),
+          tr('ফোনের লেখা নিরাপদ আছে।', 'What is on the phone is safe.'),
+        ].join(' '),
         look.alarm,
       ),
       SyncResult.later || null when unsent > 0 => (

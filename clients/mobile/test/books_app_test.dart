@@ -1,15 +1,19 @@
 // Phase 5 on the phone: health, the store, debts, the small books, reports and what is around the farm.
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:farm_app/src/around.dart';
 import 'package:farm_app/src/books.dart';
 import 'package:farm_app/src/cattle.dart';
 import 'package:farm_app/src/debts.dart';
 import 'package:farm_app/src/entry_page.dart';
+import 'package:farm_app/src/here.dart';
 import 'package:farm_app/src/history.dart';
 import 'package:farm_app/src/parts.dart';
 import 'package:farm_app/src/reports.dart';
 import 'package:farm_app/src/stock.dart';
+import 'package:farm_app/src/support.dart';
+import 'package:farm_app/src/version.dart';
 import 'package:farm_app/src/vet_links.dart';
 import 'package:farm_core/farm_core.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -94,6 +98,84 @@ void main() {
     expect(Holds.on(here.list('holds'), product: 'milk', date: here.today, animalId: cowId(0)), isNotEmpty);
     // Meat was not answered: unknown is held, not free.
     expect(Holds.on(here.list('holds'), product: 'meat', date: '2027-12-31', animalId: cowId(0)), isNotEmpty);
+  });
+
+  testWidgets('F077 a medicine from the approved list brings its days and its source', (tester) async {
+    final server = bookFarm();
+    server.state['known'] = {
+      'medicine': [
+        {'id': '7-0', 'name': 'টেস্টসিলিন', 'maker': 'টেস্ট ফার্মা', 'source': 'শুধু টেস্টের জন্য', 'values': {'antibiotic': true, 'milk_days': 3}},
+        {'id': '7-1', 'name': 'অন্য ওষুধ', 'maker': null, 'source': 'শুধু টেস্টের জন্য', 'values': {'meat_days': 9}},
+      ],
+    };
+    await openApp(tester, phone, server, size: tall);
+    await go(tester, AnimalView(cowId(0)));
+    await tapOn(tester, 'ওষুধ');
+    await tapOn(tester, 'ওষুধ দেওয়া লিখুন');
+    await tapOn(tester, 'অনুমোদিত তালিকা থেকে');
+    await tester.enterText(find.byType(TextField).last, 'টেস্ট');
+    await settle(tester);
+    expect(find.text('অন্য ওষুধ'), findsNothing);
+    await tapOn(tester, 'টেস্টসিলিন');
+    expect(find.text('টেস্টসিলিন, টেস্ট ফার্মা'), findsOneWidget);
+    await tapOn(tester, 'সেভ করুন');
+    final data = sent(server, 'treatment.save').single;
+    expect((data['milk_days'], data['period_source'], data['antibiotic']), (3, 'শুধু টেস্টের জন্য', true));
+    expect(data.containsKey('meat_days') || data.containsKey('known'), isFalse);
+  });
+
+  testWidgets('T29 a reminder by SMS is only there when that channel is on, and asks before it goes out', (tester) async {
+    final server = bookFarm(), asked = <Json>[];
+    server.other['messages'] = (_, body) {
+      asked.add(jsonDecode(body) as Json);
+      return {'id': asked.last['id'], 'state': 'sent'};
+    };
+    await openApp(tester, phone, server, size: tall);
+    await go(tester, PartyPage(party(1)));
+    expect(find.textContaining('SMS'), findsNothing);
+    expect(find.text('WhatsApp-এ নিজে যাবে'), findsNothing);
+
+    server.state['channels'] = {
+      'share': {'mode': 'on', 'left': null},
+      'sms': {'mode': 'on', 'left': 12},
+    };
+    ((server.state['parties'] as List).firstWhere((p) => (p as Map)['id'] == party(1)) as Map)['phone'] = '01700000000';
+    await tester.runAsync(Here.read(tester.element(find.byType(Scaffold).last)).sync);
+    await settle(tester);
+    expect(find.text('WhatsApp-এ নিজে যাবে'), findsNothing);
+    await tapOn(tester, 'SMS করে মনে করান');
+    expect(asked, isEmpty);
+    await tester.runAsync(() async {
+      await tester.tap(find.text('পাঠান'));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await settle(tester);
+    expect((asked.single['channel'], asked.single['party_id']), ('sms', party(1)));
+  });
+
+  testWidgets('F143 the owner lets the support look for a day and ends it', (tester) async {
+    final server = bookFarm(), asked = <Object?>[];
+    server.other['support'] = (_, body) {
+      asked.add((jsonDecode(body) as Json)['on']);
+      return {'until': asked.last == true ? server.now + 86400 : null};
+    };
+    await openApp(tester, phone, server, size: tall);
+    await go(tester, const SupportPage());
+    expect(find.text('WhatsApp-এ সাপোর্টকে লিখুন'), findsNothing);
+    for (final words in const ['সাপোর্টকে ২৪ ঘণ্টা দেখতে দিন', 'সাপোর্ট এখন দেখতে পারে']) {
+      await tester.runAsync(() async {
+        await tester.tap(find.text(words));
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      });
+      await settle(tester);
+    }
+    expect(asked, [true, false]);
+    expect(find.text('সাপোর্টকে ২৪ ঘণ্টা দেখতে দিন'), findsOneWidget);
+  });
+
+  test('the version that the server hears is the one of the package', () {
+    final said = RegExp(r'^version: ([\d.]+)\+(\d+)', multiLine: true).firstMatch(File('pubspec.yaml').readAsStringSync())!;
+    expect((appVersion, '$appBuild'), (said[1], said[2]));
   });
 
   testWidgets('F064 a steroid is stopped at while it is written', (tester) async {

@@ -6,6 +6,7 @@ use App\Farm\CurrentFarm;
 use App\Farm\Ledger;
 use App\Models\Farm;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 class CheckLedgers extends Command
@@ -26,6 +27,8 @@ class CheckLedgers extends Command
                 $this->error("Farm $id: ".count($wrong).' accounts differ');
             }
         }
+
+        Cache::put('ledgers-differ', $bad, 3 * 86400);
 
         return $bad === 0 ? self::SUCCESS : self::FAILURE;
     }

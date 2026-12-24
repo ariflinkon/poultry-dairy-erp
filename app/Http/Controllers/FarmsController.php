@@ -6,12 +6,15 @@ use App\Calc\Calc;
 use App\Farm\CurrentFarm;
 use App\Farm\DayBook;
 use App\Farm\License;
+use App\Hub\Phones;
 use App\Models\AccessToken;
 use App\Models\Batch;
 use App\Models\Farm;
 use App\Models\LedgerBalance;
 use App\Models\Membership;
+use App\Ops\Desk;
 use App\Ops\FarmOps;
+use App\Ops\Refused;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -75,6 +78,13 @@ class FarmsController extends Controller
         if ($token->client === 'app' && $to->pin_hash !== null) {
             return $this->no('not_allowed', 403);
         }
+        if ($token->client === 'app') {
+            try {
+                Phones::enter(Farm::findOrFail($to->farm_id)->account, $token->device, $token->device_name, $request);
+            } catch (Refused $e) {
+                return response()->json(['error' => ['code' => $e->reason, 'message' => $e->getMessage()]], 403);
+            }
+        }
         [$new, $secret] = AccessToken::issue($to, $token->client, $token->device);
         $new->update(['device_name' => $token->device_name]);
         if ($token->client === 'web') {
@@ -85,6 +95,21 @@ class FarmsController extends Controller
         }
 
         return response()->json(['key' => $secret]);
+    }
+
+    /** The owner lets the support look at how the farm is set up, for 24 hours, or ends it before that. */
+    public function support(Request $request): JsonResponse
+    {
+        $mine = app(CurrentFarm::class)->membership();
+        if ($mine->role !== 'owner') {
+            return $this->no('not_allowed', 403);
+        }
+        $on = $request->validate(['on' => 'required|boolean'])['on'];
+        $until = $on ? now()->addDay() : null;
+        Farm::whereKey($mine->farm_id)->update(['support_until' => $until]);
+        Desk::note($on ? 'support.open' : 'support.end', [], $request->attributes->get('token')->client);
+
+        return response()->json(['until' => $until?->timestamp]);
     }
 
     /** @return Collection<int, Membership> */

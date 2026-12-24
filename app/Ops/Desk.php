@@ -83,7 +83,7 @@ final class Desk
         self::unlocked($entry['work_date'], $entry['type']);
         // An entry written before the package ended may arrive later, only from a phone and only by the phone's trusted clock.
         if (! License::mayWrite($client, $entry['device_at'] ?? null)) {
-            throw new Refused('package_ended');
+            throw new Refused(License::suspended() ? 'suspended' : 'package_ended');
         }
 
         return DB::transaction(function () use ($entry, $client, $device, $hash, $class, $method, $op, $member, $checked) {
@@ -101,11 +101,11 @@ final class Desk
     }
 
     /** Notes in the history something that did not come as an entry, such as a linked phone. Never the secret itself. */
-    public static function note(string $type, array $data, string $client, ?string $device = null): Operation
+    public static function note(string $type, array $data, string $client, ?string $device = null, ?int $by = null): Operation
     {
         $entry = ['uuid' => (string) Str::uuid(), 'type' => $type, 'work_date' => Calc::dhakaDate(now()->timestamp), 'data' => $data];
 
-        return self::store($entry, $client, $device, hash('sha256', $entry['uuid']), 'done');
+        return self::store($entry, $client, $device, hash('sha256', $entry['uuid']), 'done', by: $by);
     }
 
     /** Runs an entry that waited: a person has looked at it and said yes. */
@@ -154,11 +154,11 @@ final class Desk
         return self::answer($kept);
     }
 
-    private static function store(array $entry, string $client, ?string $device, string $hash, string $status, ?array $result = null, ?int $aboutId = null, ?string $spot = null): Operation
+    private static function store(array $entry, string $client, ?string $device, string $hash, string $status, ?array $result = null, ?int $aboutId = null, ?string $spot = null, ?int $by = null): Operation
     {
         return Operation::create([
             'uuid' => $entry['uuid'], 'type' => $entry['type'], 'work_date' => $entry['work_date'], 'data' => $entry['data'],
-            'data_hash' => $hash, 'user_id' => app(CurrentFarm::class)->membership()->user_id, 'client' => $client, 'device' => $device,
+            'data_hash' => $hash, 'user_id' => $by ?? app(CurrentFarm::class)->membership()->user_id, 'client' => $client, 'device' => $device,
             'device_at' => isset($entry['device_at']) ? now()->setTimestamp($entry['device_at']) : null, 'received_at' => now(),
             'status' => $status, 'result' => $result, 'about_id' => $aboutId, 'spot' => $spot,
         ]);

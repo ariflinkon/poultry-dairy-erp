@@ -103,6 +103,44 @@ abstract final class Forms {
       Ask(key, title, 'number', unit: taka, places: 2, icon: 'ui/coins', must: must, hint: hint, least: must ? 1 : 0);
   static Ask _source(String key, String title) =>
       Ask(key, title, 'text', must: true, hint: tr('যেমন: ডাক্তারের নাম, লেবেল', 'Such as the vet, the label'));
+
+  /// The approved list of the super admin, when there is one. A line that is chosen fills in the answers below it.
+  static List<Ask> _known(Json view, String of, String title) => [
+    if (((view['known'] as Map?)?[of] as List? ?? const []).isNotEmpty)
+      Ask(
+        'known',
+        title,
+        'known',
+        of: of,
+        hint: tr(
+          'বেছে নিলে নিচের ঘরগুলো সূত্রসহ ভরে যাবে',
+          'Choose one and the fields below fill in, with their source',
+        ),
+      ),
+  ];
+
+  static List<Json> known(Json view, String of) => ((view['known'] as Map?)?[of] as List? ?? const []).cast<Json>();
+
+  /// What a line of the list writes into the form. What the list does not say becomes empty, because unknown is not zero.
+  static Json fill(Json view, String type, String id) {
+    final medicine = type == 'treatment.save',
+        line = known(view, medicine ? 'medicine' : 'nutrient').where((k) => k['id'] == id).firstOrNull;
+    if (line == null) return {'known': null};
+    final values = line['values'] as Map;
+    return {
+      'known': id,
+      if (medicine) ...{
+        'medicine': [line['name'], line['maker']].nonNulls.join(', '),
+        for (final k in const ['antibiotic', 'meat_days', 'milk_days', 'egg_days']) k: values[k],
+        'period_source': ['meat_days', 'milk_days', 'egg_days'].any((k) => values[k] != null) ? line['source'] : null,
+      } else ...{
+        for (final n in nutrients) 'values.$n': values[n],
+        'most_x10': values['most_x10'],
+        'source': line['source'],
+      },
+    };
+  }
+
   static Ask get _account => Ask(
     'account',
     tr('কোন হাতে', 'Which purse'),
@@ -416,13 +454,14 @@ abstract final class Forms {
           Ask('about', tr('কার জন্য', 'For whom'), 'about'),
           Ask('until', tr('কত তারিখ পর্যন্ত', 'Until which day'), 'ahead'),
         ]),
-    'treatment.save': (_) => EntryForm(
+    'treatment.save': (view) => EntryForm(
       'treatment.save',
       'treat',
       'farm/syringe',
       tr('ওষুধ দেওয়া', 'Medicine given'),
       [
         Ask('about', tr('কাকে', 'To whom'), 'about', must: true),
+        ..._known(view, 'medicine', tr('অনুমোদিত তালিকা থেকে', 'From the approved list')),
         Ask('medicine', tr('ওষুধের নাম', 'Name of the medicine'), 'text', must: true),
         Ask('reason', tr('কেন', 'Why'), 'text', hint: _optional),
         Ask('dose', tr('মাত্রা, যেভাবে ডাক্তার লিখেছেন', 'Dose, as the vet wrote it'), 'text', hint: _optional),
@@ -609,13 +648,14 @@ abstract final class Forms {
       _money('extra_p', tr('মেশানোর মজুরি', 'Paid for the mixing')),
       _account,
     ], id: false),
-    'nutrient.save': (_) => EntryForm(
+    'nutrient.save': (view) => EntryForm(
       'nutrient.save',
       'buy',
       'ui/chart-line-up',
       tr('উপকরণের পুষ্টিমান', 'What an ingredient holds'),
       [
         Ask('item_id', tr('কোন উপকরণ', 'Which ingredient'), 'item', of: 'feed', must: true),
+        ..._known(view, 'nutrient', tr('অনুমোদিত তালিকা থেকে', 'From the approved list')),
         for (final n in nutrients)
           Ask(
             'values.$n',
@@ -1199,7 +1239,7 @@ abstract final class Forms {
           if (way != 'all') out['paid_p'] = way == 'none' ? 0 : pay['paid'];
           if (amount > 0) out['account'] = pay['account'] ?? 'cash';
           if (pay['party'] != null) out['party_id'] = pay['party'];
-        case _ when _empty(v):
+        case 'known' || _ when q.kind == 'known' || _empty(v):
           break;
         case 'about':
           out[TaskWords.isBatch(view, v) ? 'batch_id' : 'animal_id'] = v;

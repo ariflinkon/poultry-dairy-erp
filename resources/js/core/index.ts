@@ -82,6 +82,7 @@ export const Core = {
     kinds: () => ask<{ birds: string[]; cattle: string[] }>('kinds'),
     formMay: (type: string) => ask<boolean>('formMay', type),
     formTitle: (type: string) => ask<{ title: string; icon: string; words: string | null }>('formTitle', type),
+    formFill: (type: string, id: string) => ask<Json>('formFill', type, id),
     formStart: (type: string, given: Json) => ask<Json>('formStart', type, given),
     form: (type: string, answers: Json) => ask<FormNow>('form', type, answers),
     formData: (type: string, answers: Json, id: string) => ask<Json>('formData', type, answers, id),

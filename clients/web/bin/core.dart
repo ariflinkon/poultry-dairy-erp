@@ -194,6 +194,7 @@ final _all = <String, Object? Function(List<dynamic> a)>{
     final f = Forms.of(_view, a[0] as String);
     return {'title': f.title, 'icon': f.icon, 'words': f.words};
   },
+  'formFill': (a) => Forms.fill(_view, a[0] as String, a[1] as String),
   'formStart': (a) => Forms.start(_view, a[0] as String, a[1] as Json),
   'form': (a) {
     final type = a[0] as String, answers = a[1] as Json, f = Forms.of(_view, type);

@@ -3,6 +3,7 @@
 namespace App\Farm;
 
 use App\Calc\Calc;
+use App\Models\AppSetting;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -19,7 +20,13 @@ final class Weather
 
     public static function on(): bool
     {
-        return (bool) config('farm.weather.agent');
+        return self::agent() !== null;
+    }
+
+    /** Who asks, as their rules want it. The super admin writes it, else it stands in .env. */
+    public static function agent(): ?string
+    {
+        return AppSetting::read('general')['weather_agent'] ?? (config('farm.weather.agent') ?: null);
     }
 
     /** @return array{days: list<array>, source: string, at: int}|null */
@@ -39,7 +46,7 @@ final class Weather
         if (! $place || ($kept !== null && $kept['until'] > now()->timestamp)) {
             return false;
         }
-        $answer = Http::timeout(10)->withHeaders(['User-Agent' => config('farm.weather.agent')] + (isset($kept['modified']) ? ['If-Modified-Since' => $kept['modified']] : []))
+        $answer = Http::timeout(10)->withHeaders(['User-Agent' => self::agent()] + (isset($kept['modified']) ? ['If-Modified-Since' => $kept['modified']] : []))
             ->get(config('farm.weather.url'), ['lat' => $place['lat'] / 100, 'lon' => $place['lon'] / 100])->throw();
         $until = rescue(fn () => Carbon::parse($answer->header('Expires'))->timestamp, now()->addHour()->timestamp, false);
         $new = $answer->status() === 304 ? $kept : ['days' => self::days($answer->json('properties.timeseries') ?? []), 'at' => now()->timestamp, 'modified' => $answer->header('Last-Modified') ?: null];

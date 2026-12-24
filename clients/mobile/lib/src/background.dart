@@ -7,6 +7,7 @@ import 'package:workmanager/workmanager.dart';
 
 import 'here.dart';
 import 'phone.dart';
+import 'version.dart';
 
 const _task = 'app.farmbook.send';
 
@@ -53,7 +54,8 @@ abstract final class Background {
       var gone = false;
       try {
         if (store.unsent + store.unsentFiles == 0) continue;
-        final sync = Sync(store, Api(farmAddress, mine['key'] as String))..sendFiles = await phone.freeLine();
+        final sync = Sync(store, Api(farmAddress, mine['key'] as String, app: appIs))
+          ..sendFiles = await phone.freeLine();
         // iOS gives about half a minute. The rest goes on the next time.
         final result = await sync.run().timeout(
           Duration(seconds: Platform.isIOS ? 25 : 480),

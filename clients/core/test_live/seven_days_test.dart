@@ -1,4 +1,4 @@
-// Against the real server: FARM_URL=http://127.0.0.1:8123/ FARM_KEY=$(php artisan dev:farm) dart test test_live
+// Against the real server: FARM_URL=http://127.0.0.1:8123/ FARM_KEY=$(php artisan dev:farm) (and FARM_KEY_2, FARM_KEY_3: each file has a farm of its own) dart test test_live
 import 'dart:io';
 import 'dart:math';
 

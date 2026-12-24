@@ -10,6 +10,7 @@ import 'package:flutter/widgets.dart';
 import 'package:http/http.dart' as http;
 
 import 'phone.dart';
+import 'version.dart';
 import 'places.dart';
 
 /// Only a test build goes anywhere else.
@@ -56,6 +57,9 @@ class Here extends ChangeNotifier with WidgetsBindingObserver {
   Json get me => farm['me'] as Json;
   String get today => store.today;
   Units get units => Units((farm['farm'] as Json)['settings']);
+
+  /// Why the server takes nothing now.
+  String? get why => _sync?.why;
 
   bool can(String ability) => (me['can'] as List).contains(ability);
 
@@ -104,6 +108,32 @@ class Here extends ChangeNotifier with WidgetsBindingObserver {
     choose('barn', on);
   }
 
+  /// The name and the logo that the super admin set, also before signing in. The app has its own when there is none.
+  Map<String, dynamic> get face =>
+      (_store?.state?['face'] ?? _choices['face'] as Object? ?? const <String, dynamic>{}) as Map<String, dynamic>;
+
+  Future<void> askFace() async {
+    try {
+      choose('face', await Api(address, '', client: web, app: appIs).get('face'));
+    } on ApiError {
+      // The one from before stays.
+    }
+  }
+
+  /// A picture of the look. Its address changes with what is in it, so it is fetched once and kept.
+  Future<Uint8List?> facePicture(String url) async {
+    final file = File('${_folder.path}/${Uri.parse(url).pathSegments.last}');
+    if (file.existsSync()) return file.readAsBytesSync();
+    try {
+      final got = await (web ?? http.Client()).get(Uri.parse(url)).timeout(const Duration(seconds: 20));
+      if (got.statusCode != 200) return null;
+      file.writeAsBytesSync(got.bodyBytes);
+      return got.bodyBytes;
+    } on Exception {
+      return null;
+    }
+  }
+
   void choose(String name, Object? value) {
     _choices[name] = value;
     _choiceFile.writeAsStringSync(jsonEncode(_choices));
@@ -136,6 +166,7 @@ class Here extends ChangeNotifier with WidgetsBindingObserver {
       stage = Stage.signIn;
     }
     notifyListeners();
+    if (stage == Stage.signIn) unawaited(askFace());
   }
 
   File _fileOf(int person) => File('${_folder.path}/farm-$person.db');
@@ -148,7 +179,7 @@ class Here extends ChangeNotifier with WidgetsBindingObserver {
       stage = Stage.signIn;
       return;
     }
-    _api = Api(address, secrets['key'] as String, client: web);
+    _api = Api(address, secrets['key'] as String, client: web, app: appIs);
     _sync = Sync(store, _api!);
     stage = Stage.ready;
     last = null;
@@ -179,7 +210,7 @@ class Here extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Keeps a new key, opens the farm it belongs to and brings its state. What was not sent before stays.
   Future<void> _enter(String key) async {
-    final state = await Api(address, key, client: web).state();
+    final state = await Api(address, key, client: web, app: appIs).state();
     final person = (state['me'] as Json)['id'] as int, farms = await _secrets('farms');
     final mine = {'db': (farms['$person'] as Map?)?['db'] ?? _random(32), 'key': key};
     farms['$person'] = mine;
@@ -200,7 +231,7 @@ class Here extends ChangeNotifier with WidgetsBindingObserver {
     final back = await phone.browse(address.resolve('login?app=$hash'), 'farmbook');
     final code = back.queryParameters['code'];
     if (code == null) throw const ApiError('sign_in');
-    final answer = await Api(address, '', client: web).post('app-key', {
+    final answer = await Api(address, '', client: web, app: appIs).post('app-key', {
       'code': code,
       'secret': secret,
       'device': await _device(),
@@ -223,6 +254,7 @@ class Here extends ChangeNotifier with WidgetsBindingObserver {
       address,
       '',
       client: web,
+      app: appIs,
     ).post('phone/link', {'code': code, 'device': await _device(), 'name': name});
     await phone.keepSecret('linked', answer['phone_key'] as String);
     choose('people', answer['people']);
@@ -234,7 +266,12 @@ class Here extends ChangeNotifier with WidgetsBindingObserver {
     people = _people(_choices['people']);
     notifyListeners();
     try {
-      final answer = await Api(address, await phone.secret('linked') ?? '', client: web).get('phone/people');
+      final answer = await Api(
+        address,
+        await phone.secret('linked') ?? '',
+        client: web,
+        app: appIs,
+      ).get('phone/people');
       choose('people', answer['people']);
       people = _people(answer['people']);
       notifyListeners();
@@ -278,6 +315,7 @@ class Here extends ChangeNotifier with WidgetsBindingObserver {
         address,
         await phone.secret('linked') ?? '',
         client: web,
+        app: appIs,
       ).post('phone/pin', {'person': person.id, 'pin': pin});
       await _enter(answer['key'] as String);
       final salt = _random(16);
