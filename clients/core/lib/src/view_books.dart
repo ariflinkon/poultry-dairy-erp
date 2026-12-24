@@ -179,6 +179,9 @@ bool _applyBooks(Json s, String type, Json d, String on, String today) {
       final party = FarmView._find(s, 'parties', d['party_id']), p = d['amount_p'] as int, give = d['way'] == 'give';
       if (party != null && party.containsKey('we_owe_p')) _settle(party, give ? 'we_owe_p' : 'owes_us_p', p);
       FarmView._purse(s, {'account': d['account']}, give ? -p : p);
+    case 'debt.open':
+      final party = FarmView._find(s, 'parties', d['party_id']);
+      if (party != null && party.containsKey('we_owe_p')) FarmView._more(party, '${d['way']}_p', d['amount_p'] as int);
     case 'debt.offset':
       final party = FarmView._find(s, 'parties', d['party_id']);
       if (party == null || !party.containsKey('we_owe_p')) break;

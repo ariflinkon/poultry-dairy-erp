@@ -21,6 +21,7 @@ import { AheadPage, BalancePage, BuyersPage, FeedsPage, ProfitPage } from './pag
 import { CalendarPage, OwnerPage, WhatIfPage } from './pages/Owner';
 import { PeoplePage } from './pages/People';
 import { FarmsPage, SettingsPage } from './pages/Settings';
+import { BringPage } from './pages/Bring';
 import { TakePage } from './pages/Take';
 import { TodayPage } from './pages/Today';
 import { Link, usePath } from './route';
@@ -56,6 +57,7 @@ function usePlaces(): Place[][] {
             ...(can('accept') && (s.waiting ?? []).length ? [{ to: '/waiting', words: tr('সিদ্ধান্ত দরকার', 'To decide'), icon: 'ui/question', count: waiting }] : []),
             { to: '/history', words: tr('ইতিহাস', 'History'), icon: 'ui/clock-counter-clockwise' },
             ...(can('people') ? [{ to: '/people', words: tr('কর্মী ও ফোন', 'People'), icon: 'ui/users-three' }] : []),
+            ...(can('farm.manage') && !desk ? [{ to: '/bring', words: tr('Excel থেকে আনা', 'Bring from Excel'), icon: 'ui/upload-simple' }] : []),
             { to: '/farms', words: tr('সব খামার', 'All farms'), icon: 'ui/squares-four' },
             { to: '/settings', words: tr('সেটিংস', 'Settings'), icon: 'ui/gear-six' },
         ],
@@ -81,6 +83,7 @@ function Page({ path }: { path: string }) {
         case 'others': return sees && can('see.money') && !desk ? <OthersPage /> : <Gone />;
         case 'ask': return sees && !desk && setting('ask_own', false) ? <AskPage /> : <Gone />;
         case 'reports': return !desk && Core.reports().kinds.length ? <TakePage key={id} span={id} /> : <Gone />;
+        case 'bring': return can('farm.manage') && !desk ? <BringPage /> : <Gone />;
         case 'plans': return s.plans ? <PlansPage /> : <Gone />;
         case 'unit': return <UnitPage key={id} id={id} />;
         case 'animals': return sees ? <AnimalsPage /> : <Gone />;

@@ -12,7 +12,7 @@
     "src": "node_modules/@fontsource-variable/anek-bangla/files/anek-bangla-latin-wght-normal.woff2"
   },
   "resources/css/app.css": {
-    "file": "assets/app-BI1uZglZ.css",
+    "file": "assets/app-0wtUyY4I.css",
     "name": "app",
     "names": [
       "app.css"
@@ -26,7 +26,7 @@
     ]
   },
   "resources/js/app.tsx": {
-    "file": "assets/app-62lQk3sV.js",
+    "file": "assets/app-DS0diKgz.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true

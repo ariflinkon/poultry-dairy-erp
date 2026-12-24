@@ -44,7 +44,7 @@ class DairyOps
             $old->update($row);
         } else {
             License::fits('cattle', 1);
-            Animal::create($row + ['state_since' => $op->work_date]);
+            Before::make($op, Animal::create($row + ['state_since' => $op->work_date]));
             Pays::cost($op, 'animal', ['animal_id' => $d['id'], 'grade' => 'bought'], $price, $d['paid_p'] ?? $price, $d['account'] ?? 'cash', $d['party_id'] ?? null);
         }
 

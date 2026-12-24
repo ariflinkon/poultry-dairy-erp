@@ -9,6 +9,7 @@ use App\Models\Item;
 use App\Models\Operation;
 use App\Models\Party;
 use App\Models\Unit;
+use Illuminate\Database\Eloquent\Model;
 
 /** The farm itself: its kinds, sheds, things in store and people it trades with. */
 class FarmOps
@@ -92,7 +93,7 @@ class FarmOps
     ])]
     public function item(Operation $op, array $d, bool $accepted = false): array
     {
-        return ['item' => Item::updateOrCreate(['id' => $d['id']], $d)->id];
+        return ['item' => self::kept($op, Item::updateOrCreate(['id' => $d['id']], $d))];
     }
 
     #[Op('party.save', 'buy', [
@@ -101,7 +102,20 @@ class FarmOps
     ])]
     public function party(Operation $op, array $d, bool $accepted = false): array
     {
-        return ['party' => Party::updateOrCreate(['id' => $d['id']], $d)->id];
+        return ['party' => self::kept($op, Party::updateOrCreate(['id' => $d['id']], $d))];
+    }
+
+    /** A name that was only just written down can be taken away again, as long as nothing speaks of it. */
+    private static function kept(Operation $op, Model $row): string
+    {
+        return $row->wasRecentlyCreated ? Before::make($op, $row)->id : $row->id;
+    }
+
+    /** Many lines of an old book or an Excel file (F139). Its lines are entries like any other, and their ids begin like this one. */
+    #[Op('bring.save', 'farm.manage', ['id' => 'required|uuid|ends_with:000000000000', 'what' => 'required|in:animals,parties,items,expenses,days,milk,sales', 'file' => 'nullable|string|max:200', 'count' => 'required|integer|between:1,6000'])]
+    public function bring(Operation $op, array $d, bool $accepted = false): array
+    {
+        return RecordOps::keep($op, 'bring', $d);
     }
 
     /** Stops a worker from writing about a shed that is not theirs. */

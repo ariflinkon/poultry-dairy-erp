@@ -76,7 +76,7 @@ abstract final class FarmView {
 
   /// Money that went out of a purse, or came into it. A purse is only in the state of those who may see it.
   static void _purse(Json s, Json d, int p) {
-    if (s['purses'] == null) return;
+    if (s['purses'] == null || d['account'] == 'opening') return;
     if (s['purses'] is! Map) s['purses'] = <String, dynamic>{};
     final paid = d['paid_p'] as int? ?? p.abs();
     if (paid != 0) _more(s['purses'] as Map, d['account'] as String? ?? 'cash', p < 0 ? -paid : paid);

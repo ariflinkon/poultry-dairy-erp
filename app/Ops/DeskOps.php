@@ -18,7 +18,7 @@ use Illuminate\Support\Str;
 class DeskOps
 {
     /** Types whose whole effect is in the ledgers, the readings and the rows that Before remembers, so that turning those around undoes them. */
-    private const CORRECTABLE = ['batch.daily', 'batch.weigh', 'batch.sell', 'eggs.collect', 'eggs.out', 'milk.record', 'milk.use', 'milk.sell', 'stock.buy', 'expense.add', 'debt.pay', 'purse.move',
+    private const CORRECTABLE = ['batch.daily', 'batch.weigh', 'batch.sell', 'eggs.collect', 'eggs.out', 'milk.record', 'milk.use', 'milk.sell', 'stock.buy', 'expense.add', 'debt.pay', 'debt.open', 'purse.move',
         'herd.feed', 'milk.test', 'animal.weigh', 'animal.score', 'animal.group', 'animal.target', 'animal.sell', 'animal.gone', 'calf.care', 'calf.wean',
         'cow.heat', 'cow.serve', 'cow.check', 'cow.lost', 'cow.calve', 'cow.placenta', 'cow.dry', 'cow.udder',
         'treatment.save', 'treatment.use', 'vaccine.save', 'vaccine.give', 'vaccine.skip', 'herd.care',
@@ -26,6 +26,14 @@ class DeskOps
         'visitor.save', 'safety.save', 'isolate.save', 'power.save', 'air.save', 'waste.save', 'inquiry.save', 'sick.save', 'advice.save', 'plot.save', 'silage.save', 'ration.save',
         'recipe.save', 'nutrient.save', 'order.save', 'statement.save', 'customer.save', 'own.save',
         'contract.save', 'contract.give', 'contract.settle', 'visit.save', 'lift.save', 'hand.save', 'attend.save', 'wage.pay', 'ill.save', 'paper.save'];
+
+    /** Only the entry that wrote the name down first. A later change of it is put right by changing it again. */
+    private const MADE = ['animal.save', 'item.save', 'party.save'];
+
+    private static function correctable(Operation $old): bool
+    {
+        return $old->status === 'done' && (in_array($old->type, self::CORRECTABLE, true) || (in_array($old->type, self::MADE, true) && ! empty($old->undo)));
+    }
 
     #[Op('review.decide', 'accept', ['operation_id' => 'required|integer', 'choice' => 'required|in:same,separate,accept,reject'])]
     public function decide(Operation $op, array $d, bool $accepted = false): array
@@ -85,7 +93,7 @@ class DeskOps
     /** Workers correct their own entry of the same day. Everything else is for those who may accept. */
     public static function mayUndo(Membership $member, Operation $old, string $on): bool
     {
-        return $old->status === 'done' && in_array($old->type, self::CORRECTABLE, true) && $member->can('daily')
+        return self::correctable($old) && $member->can('daily')
             && $member->can(Desk::types()[$old->type][2]->ability)
             && ($member->can('accept') || ($old->user_id === $member->user_id && $old->work_date === $on));
     }
@@ -96,7 +104,7 @@ class DeskOps
         $old = Operation::lockForUpdate()->findOr($d['operation_id'], fn () => throw new Refused('not_found'));
         $member = app(CurrentFarm::class)->membership();
         [$class, $method, $rule] = Desk::types()[$old->type];
-        if ($old->status !== 'done' || ! in_array($old->type, self::CORRECTABLE, true)) {
+        if (! self::correctable($old)) {
             throw new Refused('cannot_correct');
         }
         if (! self::mayUndo($member, $old, $op->work_date)) {

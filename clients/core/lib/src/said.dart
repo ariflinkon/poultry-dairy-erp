@@ -163,6 +163,16 @@ abstract final class EntryWords {
         title: tr('কেনা', 'Bought'),
         under: join([named('items', d['item_id']), if (n('qty') > 0) Units.kg(n('qty')), money('cost_p')]),
       ),
+      'debt.open' => (
+        icon: 'ui/coins',
+        title: d['way'] == 'owes_us' ? tr('আগের পাওনা', 'Owed to us before') : tr('আগের দেনা', 'Owed by us before'),
+        under: join([named('parties', d['party_id']), money('amount_p')]),
+      ),
+      'bring.save' => (
+        icon: 'ui/file-text',
+        title: tr('ফাইল থেকে আনা', 'Brought from a file'),
+        under: d['file'] as String?,
+      ),
       'debt.pay' => (
         icon: 'ui/coins',
         title: tr('বাকির টাকা', 'Debt paid'),
@@ -456,6 +466,7 @@ abstract final class MoneyWords {
     'cash' => tr('হাতে নগদ', 'Cash in hand'),
     'bkash' => tr('বিকাশ', 'bKash'),
     'nagad' => tr('নগদ মোবাইল', 'Nagad mobile'),
+    'opening' => tr('অ্যাপ শুরুর আগের', 'From before the app'),
     _ => tr('ব্যাংক', 'Bank'),
   };
 }

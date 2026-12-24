@@ -353,10 +353,7 @@ abstract final class Answers {
         'বেশি খরচ: ${MoneyWords.line(top.first.key)}',
         'Most goes to: ${MoneyWords.line(top.first.key).toLowerCase()}',
       ),
-      tr(
-        'চলতি সব ব্যাচের শুরু থেকে মোট ${_taka(all)}।',
-        '${_taka(all)} in all running batches since they began.',
-      ),
+      tr('চলতি সব ব্যাচের শুরু থেকে মোট ${_taka(all)}।', '${_taka(all)} in all running batches since they began.'),
       [
         for (final e in top)
           _line(
@@ -382,8 +379,7 @@ abstract final class Answers {
             ),
       [
         if (purses is Map)
-          for (final e in purses.entries)
-            _line('ui/wallet', MoneyWords.purse('${e.key}'), null, _taka(e.value as int)),
+          for (final e in purses.entries) _line('ui/wallet', MoneyWords.purse('${e.key}'), null, _taka(e.value as int)),
       ],
     );
   }

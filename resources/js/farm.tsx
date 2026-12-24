@@ -137,6 +137,11 @@ async function send(entries: Entry[], today: string): Promise<Answer[]> {
     return answers;
 }
 
+/** Many entries whose ids are known beforehand, a part at a time. Sent again after a failure they count once. */
+export async function sendAll(rows: { uuid: string; type: string; work_date: string; data: Record<string, unknown> }[], from: number, took: (answers: Answer[]) => void): Promise<void> {
+    for (let i = from; i < rows.length; i += 50) took((await call<{ answers: Answer[] }>('POST', 'entries', { entries: rows.slice(i, i + 50) })).answers);
+}
+
 // ---- choices of this computer
 
 export type Choices = { lang: Lang; look: 'system' | 'day' | 'night'; size: 'normal' | 'large'; narrow: boolean; feeds: Record<string, string>; prices?: Record<string, number>; groupFeed?: Record<string, number>; weighBy?: 'tape' | 'scale'; inch?: boolean; salePlace?: string; salePhone?: string };

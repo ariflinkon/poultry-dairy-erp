@@ -45,16 +45,22 @@ const saved = () => page.waitForFunction(() => document.querySelector('.note')?.
 test('every page opens at two widths, by day and night and with large letters, and nothing sticks out', async () => {
   const { batches, past: [{ id: past }], animals, parties } = await state();
   const batch = batches.find((b) => b.name === 'ব্যাচ ৭').id;
-  for (const [width, look, size] of [[1366, 'day', 'normal'], [1920, 'night', 'normal'], [1366, 'night', 'large'], [768, 'day', 'normal']]) {
-    await page.setViewportSize({ width, height: 900 });
-    await page.evaluate(([l, s]) => localStorage.setItem('farm-choices', JSON.stringify({ lang: 'bn', look: l, size: s, narrow: false, feeds: {} })), [look, size]);
-    for (const path of ['/', '/owner', '/calendar', '/money/whatif', '/book', '/farm', `/batch/${batch}`, '/animals', `/animal/${animals.find((a) => a.name === 'লালী').id}`, '/herd', '/milk', '/fattening', '/left', `/keep/${batch}`, '/deaths', '/eggs', '/results', `/card/${past}`, '/plans', '/money', '/health', '/health/medicines', '/health/illness', '/health/antibiotics', '/health/vet', '/safety', '/store', '/store/mix', '/store/order', '/debts', '/debts/loan', `/party/${parties[0].id}`, '/money/profit', '/money/ahead', '/money/balance', '/money/buyers', '/money/feeds', '/staff', '/staff/attend', '/staff/ill', '/papers', '/reports', '/others', '/around', '/history', '/people', '/farms', '/settings', '/no-such-page']) {
-      await go(path);
-      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, true, `${path} at ${width}, ${look}, ${size}`);
+  const paths = ['/', '/owner', '/calendar', '/money/whatif', '/book', '/farm', `/batch/${batch}`, '/animals', `/animal/${animals.find((a) => a.name === 'লালী').id}`, '/herd', '/milk', '/fattening', '/left', `/keep/${batch}`, '/deaths', '/eggs', '/results', `/card/${past}`, '/plans', '/money', '/health', '/health/medicines', '/health/illness', '/health/antibiotics', '/health/vet', '/safety', '/store', '/store/mix', '/store/order', '/debts', '/debts/loan', `/party/${parties[0].id}`, '/money/profit', '/money/ahead', '/money/balance', '/money/buyers', '/money/feeds', '/staff', '/staff/attend', '/staff/ill', '/papers', '/reports', '/others', '/bring', '/around', '/history', '/people', '/farms', '/settings', '/no-such-page'];
+  // Each look has its own window, side by side.
+  await Promise.all([[1366, 'day', 'normal'], [1920, 'night', 'normal'], [1366, 'night', 'large'], [768, 'day', 'normal']].map(async ([width, look, size]) => {
+    const own = await browser.newContext({ viewport: { width, height: 900 } });
+    const here = await own.newPage();
+    here.on('pageerror', (e) => slips.push(e.message));
+    here.on('console', (m) => m.type() === 'error' && !m.text().includes('ERR_') && slips.push(m.text()));
+    await here.goto(`${base}/dev/enter?key=${key}`);
+    await here.evaluate(([l, s]) => localStorage.setItem('farm-choices', JSON.stringify({ lang: 'bn', look: l, size: s, narrow: false, feeds: {} })), [look, size]);
+    for (const path of paths) {
+      await here.goto(base + path);
+      await here.waitForSelector('.band h1, .empty h3');
+      assert.equal(await here.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, true, `${path} at ${width}, ${look}, ${size}`);
     }
-  }
-  await page.evaluate(() => localStorage.clear());
-  await page.setViewportSize({ width: 1366, height: 768 });
+    await own.close();
+  }));
 });
 
 test('the side list is made small, also after opening the page again', async () => {
@@ -525,6 +531,26 @@ test('F129 F133 others are seen only after joining, and a question is answered f
   await page.getByLabel('প্রশ্ন').fill('কোন ওষুধ দেব?');
   await press('উত্তর দেখুন');
   assert.match(await page.locator('.page').innerText(), /এটি ডাক্তারকে জিজ্ঞেস করুন/);
+});
+
+test('F139 an old book of expenses comes in, its bad lines stay out, and one press takes it all back', async () => {
+  const cost = async () => (await page.evaluate(async () => (await fetch('/api/v1/books/profit?by=farm')).json())).rows[0]?.cost.power ?? 0;
+  const purse = async () => (await state()).purses.cash;
+  const [was, cash] = [await cost(), await purse()];
+  await go('/bring');
+  await page.getByText('খরচ', { exact: true }).last().click();
+  const day = (await state()).today.split('-').reverse().join('/');
+  await page.locator('input[type=file]').setInputFiles({ name: 'khata.csv', mimeType: 'text/csv', buffer: Buffer.from(`তারিখ,খাত,মোট টাকা,বিবরণ\n${day},কারেন্ট বিল,"১,২৫০",পুরোনো\n${day},বিদ্যুৎ,৭৫০,\n৩২/১/২৬,বিদ্যুৎ,১০০,\n`) });
+  await page.getByText('২টি লাইন আনা যাবে').waitFor();
+  await page.getByText('তারিখ বোঝা যায়নি').waitFor();
+  await press('২টি লাইন আনুন');
+  await page.getByText('২টি লাইন আনা হয়েছে').waitFor();
+  await press('ঠিক আছে');
+  assert.deepEqual([await cost() - was, await purse()], [200000, cash]);
+  await press('সব ফেরান');
+  await page.getByRole('dialog').getByRole('button', { name: 'ফেরান' }).click();
+  await page.getByText('ফেরানো হয়েছে').first().waitFor();
+  assert.equal(await cost(), was);
 });
 
 test('F132 the calendar has the feasts, the seasons and the same time a year ago', async () => {

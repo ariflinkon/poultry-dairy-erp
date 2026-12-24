@@ -11,6 +11,9 @@ final class Pays
 {
     public const ACCOUNTS = 'cash,bkash,nagad,bank';
 
+    /** Also what was paid before the farm began with the app: it counts in the result, and no purse of today changes. */
+    public const FROM = self::ACCOUNTS.',opening';
+
     /** What was sold: income on one side, money and debt on the other. */
     public static function income(Operation $op, string $grade, array $about, int $amountP, int $paidP, string $account, ?string $partyId): void
     {

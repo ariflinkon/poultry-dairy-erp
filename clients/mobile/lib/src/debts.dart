@@ -158,6 +158,13 @@ class PartyPage extends StatelessWidget {
           ])
             if ((age[k] as int? ?? 0) > 0)
               Line(icon: 'ui/clock-counter-clockwise', title: words, value: Say.taka(age[k] as int, short: true)),
+        if (Forms.may(here.farm, 'debt.open'))
+          Line(
+            icon: 'ui/clock-counter-clockwise',
+            title: tr('আগের বাকি লিখুন', 'Write a debt from before'),
+            under: tr('অ্যাপ শুরুর আগে যা বাকি ছিল', 'What was open before the app'),
+            onTap: () => open(context, EntryPage('debt.open', given: {'party_id': id})),
+          ),
         if (phone != null)
           Line(
             icon: 'ui/phone',

@@ -5,20 +5,23 @@ namespace App\Ops;
 use App\Models\Animal;
 use App\Models\AnimalEvent;
 use App\Models\Calving;
+use App\Models\Item;
 use App\Models\LedgerLine;
 use App\Models\Operation;
+use App\Models\Party;
 use App\Models\Record;
 use App\Models\Service;
 use App\Models\StockLot;
 use App\Models\Treatment;
 use App\Models\Vaccination;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\QueryException;
 
 /** Remembers how a row was before an entry changed it, so that a wrong entry can be taken back. */
 final class Before
 {
     private const MODELS = ['animals' => Animal::class, 'services' => Service::class, 'calvings' => Calving::class, 'treatments' => Treatment::class,
-        'vaccinations' => Vaccination::class, 'records' => Record::class, 'stock_lots' => StockLot::class];
+        'vaccinations' => Vaccination::class, 'records' => Record::class, 'stock_lots' => StockLot::class, 'items' => Item::class, 'parties' => Party::class];
 
     public static function change(Operation $op, Model $row, array $new): void
     {
@@ -60,7 +63,19 @@ final class Before
                     throw new Refused('later_entry');
                 }
             }
-            $row->delete();
+            if (($row instanceof Animal || $row instanceof Item || $row instanceof Party)
+                && Operation::where('id', '!=', $op->id)->where('type', '!=', 'entry.correct')->where('status', 'done')->where('data', 'like', "%{$step['id']}%")->exists()) {
+                throw new Refused($row instanceof Animal ? 'later_entry' : 'still_used');
+            }
+            if ($row instanceof Item) {
+                // Deliveries that were taken back themselves.
+                StockLot::where('item_id', $row->id)->where('void', true)->delete();
+            }
+            try {
+                $row->delete();
+            } catch (QueryException) {
+                throw new Refused('still_used');
+            }
         }
         $op->update(['undo' => null]);
     }

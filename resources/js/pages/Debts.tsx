@@ -71,6 +71,7 @@ export function PartyPage({ id }: { id: string }) {
                     <>
                         {p.kind === 'buyer' && <a className="button quiet" href={url(`api/v1/papers/bill/${id}?month=${s.today.slice(0, 7)}`)} target="_blank" rel="noreferrer">{tr('এই মাসের বিল (PDF)', 'Bill of this month (PDF)')}</a>}
                         <WriteButton type="party.save" given={change} icon="ui/pencil-simple-line">{tr('নাম, ফোন ও সীমা', 'Name, phone and limit')}</WriteButton>
+                        <WriteButton type="debt.open" given={{ party_id: id }} icon="ui/clock-counter-clockwise">{tr('আগের বাকি লিখুন', 'A debt from before')}</WriteButton>
                         {(owes > 0 || owe > 0) && <WriteButton type="debt.pay" kind="main" icon="ui/coins" given={{ party_id: id, way: owe > owes ? 'give' : 'receive' }}>{owe > owes ? tr('টাকা দিলাম', 'We paid') : tr('টাকা পেলাম', 'We got money')}</WriteButton>}
                     </>
                 }>

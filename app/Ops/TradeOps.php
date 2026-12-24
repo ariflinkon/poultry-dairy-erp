@@ -17,7 +17,7 @@ class TradeOps
 {
     #[Op('stock.buy', 'buy', [
         'item_id' => 'required|uuid', 'qty' => 'required|integer|min:1', 'cost_p' => 'required|integer|min:0',
-        'paid_p' => 'nullable|integer|min:0', 'account' => 'in:'.Pays::ACCOUNTS, 'party_id' => 'nullable|uuid',
+        'paid_p' => 'nullable|integer|min:0', 'account' => 'in:'.Pays::FROM, 'party_id' => 'nullable|uuid',
         'lot_no' => 'nullable|string|max:40', 'expires_on' => 'nullable|date_format:Y-m-d',
         // What the same would have cost in cash, and after how many days the dealer wants the money.
         'cash_p' => 'nullable|integer|min:1', 'credit_days' => 'nullable|integer|between:1,1000',
@@ -40,7 +40,7 @@ class TradeOps
     #[Op('expense.add', 'expense', [
         'kind' => 'required|in:medicine,litter,labour,transport,power,rent,repair,fuel,vet,other', 'amount_p' => 'required|integer|min:1',
         'batch_id' => 'nullable|uuid|prohibits:animal_id', 'animal_id' => 'nullable|uuid', 'note' => 'nullable|string|max:200',
-        'paid_p' => 'nullable|integer|min:0', 'account' => 'in:'.Pays::ACCOUNTS, 'party_id' => 'nullable|uuid',
+        'paid_p' => 'nullable|integer|min:0', 'account' => 'in:'.Pays::FROM, 'party_id' => 'nullable|uuid',
         // A cost shared by several batches: each gets its part, and the parts add up to the amount. The part without a batch stays with the rest of the farm.
         'shares' => 'array|between:2,50|prohibits:batch_id,animal_id', 'shares.*.batch_id' => 'nullable|uuid|distinct', 'shares.*.weight' => 'required|integer|min:0',
     ])]
@@ -83,7 +83,7 @@ class TradeOps
     #[Op('milk.sell', 'sell', [
         // The slip of the collection centre: its fat, and what it says it will pay.
         'fat_x100' => 'nullable|integer|between:0,2000', 'centre_p' => 'nullable|integer|min:0',
-        'ml' => 'required|integer|min:1', 'price_p' => 'required|integer|min:0', 'paid_p' => 'nullable|integer|min:0', 'account' => 'in:'.Pays::ACCOUNTS, 'party_id' => 'nullable|uuid',
+        'ml' => 'required|integer|min:1', 'price_p' => 'required|integer|min:0', 'paid_p' => 'nullable|integer|min:0', 'account' => 'in:'.Pays::FROM, 'party_id' => 'nullable|uuid',
     ])]
     public function milk(Operation $op, array $d, bool $accepted = false): array
     {
@@ -110,6 +110,19 @@ class TradeOps
             : Ledger::move($op, 'money', ['receivable', $about], [$d['account'] ?? 'cash'], $d['amount_p']);
 
         return ['left_p' => abs($balance) - $d['amount_p']];
+    }
+
+    /** What somebody owed on the day when the farm began with the app. No money moves. */
+    #[Op('debt.open', 'see.money', ['party_id' => 'required|uuid', 'way' => 'required|in:we_owe,owes_us', 'amount_p' => 'required|integer|min:1', 'note' => 'nullable|string|max:200'])]
+    public function oldDebt(Operation $op, array $d, bool $accepted = false): array
+    {
+        Party::findOr($d['party_id'], fn () => throw new Refused('not_found'));
+        $about = ['party_id' => $d['party_id']];
+        $d['way'] === 'owes_us'
+            ? Ledger::move($op, 'money', ['opening'], ['receivable', $about], $d['amount_p'])
+            : Ledger::move($op, 'money', ['payable', $about], ['opening'], $d['amount_p']);
+
+        return [];
     }
 
     private function openBatch(string $id): void

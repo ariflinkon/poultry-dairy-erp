@@ -3670,3 +3670,55 @@ h3.from {
     margin: 0.25rem 0;
     font-size: 0.9375rem;
 }
+.drop {
+    display: grid;
+    justify-items: center;
+    gap: 0.25rem;
+    padding: 1.5rem 1rem;
+    border: 2px dashed var(--rule);
+    border-radius: 1rem;
+    background: var(--hollow);
+    color: inherit;
+    text-align: center;
+    overflow-wrap: anywhere;
+    &:hover {
+        border-color: var(--ink);
+    }
+    & small {
+        color: var(--soft);
+    }
+}
+.match {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+    gap: 1rem;
+}
+.table.lines th.left {
+    text-align: left;
+}
+.table.lines td {
+    max-width: 18rem;
+    overflow-wrap: anywhere;
+}
+.bad-lines {
+    & summary {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        cursor: pointer;
+        font-weight: 600;
+    }
+    & ul {
+        margin: 0.5rem 0;
+        max-height: 18rem;
+        overflow: auto;
+    }
+    & li {
+        padding: 0.25rem 0;
+    }
+}
+progress {
+    width: min(100%, 24rem);
+    height: 0.75rem;
+    accent-color: var(--yolk);
+}

@@ -161,7 +161,7 @@ final class FarmState
     {
         $sees = fn (string $kind) => self::seesBook($member, $kind);
 
-        return (object) Record::with('batch:id,unit_id', 'animal:id,unit_id')->where(fn ($q) => $q->where('open', true)->orWhere('on', '>=', Calc::addDays($today, -120)))->orderByDesc('on')->orderByDesc('created_at')->limit(1500)->get()
+        return (object) Record::with('batch:id,unit_id', 'animal:id,unit_id')->where('kind', '!=', 'bring')->where(fn ($q) => $q->where('open', true)->orWhere('on', '>=', Calc::addDays($today, -120)))->orderByDesc('on')->orderByDesc('created_at')->limit(1500)->get()
             ->filter(fn ($r) => ($sees($r->kind) || ($r->kind === 'ill' && $r->user_id === $member->user_id)) && ($own === null || ($unit = $r->unit_id ?? $r->batch?->unit_id ?? $r->animal?->unit_id) === null || in_array($unit, $own, true)))
             ->map(fn ($r) => ['kind' => $r->kind] + $r->only('id', 'on', 'until', 'open', 'unit_id', 'batch_id', 'animal_id', 'party_id') + ($member->can('see.money') ? $r->data : array_diff_key($r->data, array_flip(self::PRICED[$r->kind] ?? []))))->groupBy('kind')->map->values()->all();
     }

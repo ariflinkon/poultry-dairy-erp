@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\BooksController;
+use App\Http\Controllers\BringController;
 use App\Http\Controllers\EntriesController;
 use App\Http\Controllers\FaceController;
 use App\Http\Controllers\FarmsController;
@@ -50,6 +51,7 @@ Route::prefix('v1')->middleware(['throttle:farm', EnterFarm::class])->group(func
         Route::get('papers/report', [PapersController::class, 'report']);
         Route::get('papers/tags', [PapersController::class, 'tags']);
     });
+    Route::get('brings', BringController::class);
     Route::get('farms', [FarmsController::class, 'list']);
     Route::post('farms', [FarmsController::class, 'add']);
     Route::post('farms/switch', [FarmsController::class, 'switch']);

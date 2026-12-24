@@ -46,6 +46,7 @@ return [
     'phone_not_linked' => 'This phone is no longer linked. Ask the owner to show a new QR code.',
     'pin_wrong' => 'That PIN does not match. Try again.',
     'pin_locked' => 'Five wrong tries. Try again in 15 minutes, or get a new PIN from the owner.',
+    'still_used' => 'Other entries speak of this name. Take those back first.',
     'later_entry' => 'Something was written about this animal after it. Correct the later entry first.',
     'animal_gone' => 'This animal has left the farm (sold, dead or stolen).',
     'still_calf' => 'This is still a calf. Write the weaning first.',

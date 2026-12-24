@@ -98,7 +98,7 @@ class MoneyOps
     }
 
     #[Op('other.sell', 'sell', [
-        'what' => 'required|in:dung,litter,bags,grass,other', 'amount_p' => 'required|integer|min:1', 'paid_p' => 'nullable|integer|min:0', 'account' => 'in:'.Pays::ACCOUNTS, 'party_id' => 'nullable|uuid',
+        'what' => 'required|in:dung,litter,bags,grass,other', 'amount_p' => 'required|integer|min:1', 'paid_p' => 'nullable|integer|min:0', 'account' => 'in:'.Pays::FROM, 'party_id' => 'nullable|uuid',
         'batch_id' => 'nullable|uuid', 'qty' => 'nullable|integer|min:1', 'note' => 'nullable|string|max:200',
     ])]
     public function other(Operation $op, array $d, bool $accepted = false): array

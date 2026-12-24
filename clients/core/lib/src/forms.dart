@@ -901,6 +901,29 @@ abstract final class Forms {
       _money('amount_p', tr('কত টাকা', 'How much'), must: true),
       _account,
     ], id: false),
+    'debt.open': (_) => EntryForm(
+      'debt.open',
+      'see.money',
+      'ui/coins',
+      tr('আগের বাকি', 'A debt from before'),
+      [
+        Ask('party_id', tr('কার সঙ্গে', 'With whom'), 'party', must: true),
+        Ask(
+          'way',
+          tr('কোন দিকে?', 'Which way?'),
+          'pick',
+          must: true,
+          choices: [_c('owes_us', tr('আমরা পাব', 'They owe us')), _c('we_owe', tr('আমরা দেব', 'We owe them'))],
+        ),
+        _money('amount_p', tr('কত টাকা', 'How much'), must: true),
+        _note(),
+      ],
+      id: false,
+      words: tr(
+        'অ্যাপ শুরুর আগের বাকি এখানে লিখুন। হাতের টাকা বদলাবে না।',
+        'Debts from before you began with the app. No purse changes.',
+      ),
+    ),
     'debt.offset': (_) => EntryForm(
       'debt.offset',
       'expense',

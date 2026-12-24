@@ -277,7 +277,7 @@ class FlockOps
 
     #[Op('eggs.out', 'sell', [
         'batch_id' => 'required|uuid', 'grade' => 'required|in:good,cracked,small,dirty', 'pieces' => 'required|integer|min:1', 'way' => 'required|in:sold,home,broken',
-        'price_p' => 'required_if:way,sold|integer|min:0', 'paid_p' => 'nullable|integer|min:0', 'account' => 'in:'.Pays::ACCOUNTS, 'party_id' => 'nullable|uuid',
+        'price_p' => 'required_if:way,sold|integer|min:0', 'paid_p' => 'nullable|integer|min:0', 'account' => 'in:'.Pays::FROM, 'party_id' => 'nullable|uuid',
         'override_reason' => 'nullable|string|min:5|max:300',
     ])]
     public function eggsOut(Operation $op, array $d, bool $accepted = false): array
