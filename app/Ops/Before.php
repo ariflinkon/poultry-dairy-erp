@@ -7,13 +7,18 @@ use App\Models\AnimalEvent;
 use App\Models\Calving;
 use App\Models\LedgerLine;
 use App\Models\Operation;
+use App\Models\Record;
 use App\Models\Service;
+use App\Models\StockLot;
+use App\Models\Treatment;
+use App\Models\Vaccination;
 use Illuminate\Database\Eloquent\Model;
 
 /** Remembers how a row was before an entry changed it, so that a wrong entry can be taken back. */
 final class Before
 {
-    private const MODELS = ['animals' => Animal::class, 'services' => Service::class, 'calvings' => Calving::class];
+    private const MODELS = ['animals' => Animal::class, 'services' => Service::class, 'calvings' => Calving::class, 'treatments' => Treatment::class,
+        'vaccinations' => Vaccination::class, 'records' => Record::class, 'stock_lots' => StockLot::class];
 
     public static function change(Operation $op, Model $row, array $new): void
     {

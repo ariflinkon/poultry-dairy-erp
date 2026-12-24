@@ -24,6 +24,11 @@ final class Today
 
     private const CARE_DAYS = 3;
 
+    /** Days before a vaccine to buy it, and before something in the cupboard spoils. */
+    private const VACCINE_DAYS = 2;
+
+    private const EXPIRY_DAYS = 30;
+
     /** @return list<array{task: string, kind: string, due_on: string, time: ?string, about: ?string, n: ?int, title?: string, what?: list<string>}> */
     public static function tasks(array $s): array
     {
@@ -59,6 +64,10 @@ final class Today
             if ($weigh && $due <= $today) {
                 $add("weigh:{$b['id']}", $due, null, $b['id']);
             }
+            $signal = Signals::flock($b, $today, $set['signal_percent'] ?? 15);
+            if ($signal !== null) {
+                $add("signal:{$b['id']}", $signal['on'], null, $b['id'], null, array_diff_key($signal, ['on' => 1]));
+            }
             // Of the steps of a plan only the latest one counts.
             foreach (['widen' => array_map(fn ($day) => ['day' => $day, 'min' => null], $b['plan']['widen'] ?? []), 'light' => $b['plan']['light'] ?? []] as $what => $steps) {
                 $age = Calc::ageDays($b['placed_on'], $today);
@@ -70,6 +79,11 @@ final class Today
             }
         }
 
+        foreach ($s['vaccinations'] ?? [] as $v) {
+            if ($v['state'] === 'due' && $v['due_on'] <= Calc::addDays($today, self::VACCINE_DAYS)) {
+                $add("vaccine:{$v['id']}", $v['due_on'], null, $v['batch_id'] ?? $v['animal_id'] ?? null, null, ['title' => $v['name'], 'until' => $v['until_on']]);
+            }
+        }
         foreach ($s['units'] ?? [] as $u) {
             if ($u['state'] === 'resting' && ($u['rest_until'] ?? null) !== null && $u['rest_until'] <= $today) {
                 $add("rest:{$u['id']}", $u['rest_until'], null, $u['id']);
@@ -110,6 +124,11 @@ final class Today
             $left = Calc::daysLeft($i['in_store'], $i['use_per_day'] ?? 0);
             if ($i['kind'] === 'feed' && $left !== null && $left <= self::LOW_DAYS) {
                 $add("feed_low:{$i['id']}", $today, null, $i['id'], $left);
+            } elseif (($i['low_qty'] ?? null) !== null && $i['in_store'] < $i['low_qty']) {
+                $add("stock_low:{$i['id']}", $today, null, $i['id'], $i['in_store']);
+            }
+            if (($i['expires_on'] ?? null) !== null && $i['in_store'] > 0 && $i['expires_on'] <= Calc::addDays($today, self::EXPIRY_DAYS)) {
+                $add("expires:{$i['id']}", $i['expires_on'], null, $i['id'], Calc::ageDays($today, $i['expires_on']));
             }
         }
 

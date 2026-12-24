@@ -10,6 +10,7 @@ use App\Models\Batch;
 use App\Models\Item;
 use App\Models\Operation;
 use App\Models\Party;
+use App\Models\StockLot;
 
 /** Buying, selling milk, costs and debts. */
 class TradeOps
@@ -17,6 +18,9 @@ class TradeOps
     #[Op('stock.buy', 'buy', [
         'item_id' => 'required|uuid', 'qty' => 'required|integer|min:1', 'cost_p' => 'required|integer|min:0',
         'paid_p' => 'nullable|integer|min:0', 'account' => 'in:'.Pays::ACCOUNTS, 'party_id' => 'nullable|uuid',
+        'lot_no' => 'nullable|string|max:40', 'expires_on' => 'nullable|date_format:Y-m-d',
+        // What the same would have cost in cash, and after how many days the dealer wants the money.
+        'cash_p' => 'nullable|integer|min:1', 'credit_days' => 'nullable|integer|between:1,1000',
     ])]
     public function buy(Operation $op, array $d, bool $accepted = false): array
     {
@@ -24,6 +28,8 @@ class TradeOps
         // The purchase stands in one account for a moment, so that cash and credit are split in one place.
         Pays::cost($op, 'buying', [], $d['cost_p'], $d['paid_p'] ?? $d['cost_p'], $d['account'] ?? 'cash', $d['party_id'] ?? null);
         Store::buy($op, $item, $d['qty'], $d['cost_p'], ['buying']);
+        StockLot::create(['operation_id' => $op->id, 'item_id' => $item->id, 'party_id' => $d['party_id'] ?? null, 'work_date' => $op->work_date, 'qty' => $d['qty'], 'cost_p' => $d['cost_p']]
+            + array_intersect_key($d, array_flip(['lot_no', 'expires_on', 'cash_p', 'credit_days'])));
 
         return ['in_store' => Ledger::balance('stock', 'store', ['item_id' => $item->id])];
     }
@@ -32,8 +38,8 @@ class TradeOps
         'kind' => 'required|in:medicine,litter,labour,transport,power,rent,repair,fuel,vet,other', 'amount_p' => 'required|integer|min:1',
         'batch_id' => 'nullable|uuid|prohibits:animal_id', 'animal_id' => 'nullable|uuid', 'note' => 'nullable|string|max:200',
         'paid_p' => 'nullable|integer|min:0', 'account' => 'in:'.Pays::ACCOUNTS, 'party_id' => 'nullable|uuid',
-        // A cost shared by several batches: each gets its part, and the parts add up to the amount.
-        'shares' => 'array|between:2,50|prohibits:batch_id,animal_id', 'shares.*.batch_id' => 'required|uuid|distinct', 'shares.*.weight' => 'required|integer|min:0',
+        // A cost shared by several batches: each gets its part, and the parts add up to the amount. The part without a batch stays with the rest of the farm.
+        'shares' => 'array|between:2,50|prohibits:batch_id,animal_id', 'shares.*.batch_id' => 'nullable|uuid|distinct', 'shares.*.weight' => 'required|integer|min:0',
     ])]
     public function expense(Operation $op, array $d, bool $accepted = false): array
     {
@@ -42,6 +48,9 @@ class TradeOps
             $parts = Calc::split($d['amount_p'], array_column($d['shares'], 'weight')) ?? throw new Refused('no_shares');
             Pays::cost($op, 'shared', ['grade' => $d['kind']], ...$paid);
             foreach ($d['shares'] as $i => $share) {
+                if (! isset($share['batch_id'])) {
+                    continue;
+                }
                 $this->openBatch($share['batch_id']);
                 Ledger::move($op, 'money', ['shared', ['grade' => $d['kind']]], ['batch', ['batch_id' => $share['batch_id'], 'grade' => $d['kind']]], $parts[$i]);
             }
@@ -69,6 +78,8 @@ class TradeOps
     }
 
     #[Op('milk.sell', 'sell', [
+        // The slip of the collection centre: its fat, and what it says it will pay.
+        'fat_x100' => 'nullable|integer|between:0,2000', 'centre_p' => 'nullable|integer|min:0',
         'ml' => 'required|integer|min:1', 'price_p' => 'required|integer|min:0', 'paid_p' => 'nullable|integer|min:0', 'account' => 'in:'.Pays::ACCOUNTS, 'party_id' => 'nullable|uuid',
     ])]
     public function milk(Operation $op, array $d, bool $accepted = false): array
@@ -78,7 +89,7 @@ class TradeOps
         Ledger::move($op, 'milk', ['tank'], ['sold'], $d['ml']);
         Pays::income($op, 'milk', [], $amount, $d['paid_p'] ?? $amount, $d['account'] ?? 'cash', $d['party_id'] ?? null);
 
-        return ['amount_p' => $amount, 'left_ml' => Ledger::balance('milk', 'tank')];
+        return ['amount_p' => $amount, 'left_ml' => Ledger::balance('milk', 'tank')] + (isset($d['centre_p']) ? ['short_p' => $amount - $d['centre_p']] : []);
     }
 
     #[Op('debt.pay', 'expense', ['party_id' => 'required|uuid', 'way' => 'required|in:give,receive', 'amount_p' => 'required|integer|min:1', 'account' => 'in:'.Pays::ACCOUNTS])]

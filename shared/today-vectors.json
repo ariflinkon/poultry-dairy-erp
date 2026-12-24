@@ -1,193 +1,1897 @@
 {
-  "about": "One set of examples for app/Farm/Today.php and clients/core/lib/src/today.dart: from the state of a farm to the list of today. Never edit an expected value to make a test pass.",
-  "vectors": [
-    {
-      "id": "nothing to do on an empty farm",
-      "state": {"today": "2027-02-01", "me": {"id": 1, "can": ["daily", "accept"]}, "farm": {"settings": null}, "batches": [], "animals": []},
-      "out": []
+ "about": "One set of examples for app/Farm/Today.php and clients/core/lib/src/today.dart: from the state of a farm to the list of today. Never edit an expected value to make a test pass.",
+ "vectors": [
+  {
+   "id": "nothing to do on an empty farm",
+   "state": {
+    "today": "2027-02-01",
+    "me": {
+     "id": 1,
+     "can": [
+      "daily",
+      "accept"
+     ]
     },
-    {
-      "id": "who may not write the day has no list",
-      "state": {"today": "2027-02-01", "me": {"id": 1, "can": ["treat"]}, "farm": {"settings": null}, "batches": [{"id": "b1", "state": "running", "placed_on": "2027-01-30", "counted_from": "2027-01-30", "days": [], "figures": {"avg_on": null}}]},
-      "out": []
+    "farm": {
+     "settings": null
     },
-    {
-      "id": "F014 two missed days, today not written, first weighing is due after seven days",
-      "state": {"today": "2027-02-01", "me": {"id": 1, "can": ["daily", "accept"]}, "farm": {"settings": {}},
-        "batches": [{"id": "b1", "state": "running", "placed_on": "2027-01-25", "counted_from": "2027-01-28", "figures": {"avg_on": "2027-01-25"},
-          "days": [{"on": "2027-01-25", "written": false, "weight_g": 42}, {"on": "2027-01-28", "written": true}, {"on": "2027-01-30", "written": true, "dead": 2}]}]},
-      "out": [
-        {"task": "missing:b1", "kind": "missing", "due_on": "2027-01-29", "time": null, "about": "b1", "n": 2},
-        {"task": "daily:b1", "kind": "daily", "due_on": "2027-02-01", "time": "07:00", "about": "b1", "n": null},
-        {"task": "weigh:b1", "kind": "weigh", "due_on": "2027-02-01", "time": null, "about": "b1", "n": null}
+    "batches": [],
+    "animals": []
+   },
+   "out": []
+  },
+  {
+   "id": "who may not write the day has no list",
+   "state": {
+    "today": "2027-02-01",
+    "me": {
+     "id": 1,
+     "can": [
+      "treat"
+     ]
+    },
+    "farm": {
+     "settings": null
+    },
+    "batches": [
+     {
+      "id": "b1",
+      "state": "running",
+      "placed_on": "2027-01-30",
+      "counted_from": "2027-01-30",
+      "days": [],
+      "figures": {
+       "avg_on": null
+      }
+     }
+    ]
+   },
+   "out": []
+  },
+  {
+   "id": "F014 two missed days, today not written, first weighing is due after seven days",
+   "state": {
+    "today": "2027-02-01",
+    "me": {
+     "id": 1,
+     "can": [
+      "daily",
+      "accept"
+     ]
+    },
+    "farm": {
+     "settings": {}
+    },
+    "batches": [
+     {
+      "id": "b1",
+      "state": "running",
+      "placed_on": "2027-01-25",
+      "counted_from": "2027-01-28",
+      "figures": {
+       "avg_on": "2027-01-25"
+      },
+      "days": [
+       {
+        "on": "2027-01-25",
+        "written": false,
+        "weight_g": 42
+       },
+       {
+        "on": "2027-01-28",
+        "written": true
+       },
+       {
+        "on": "2027-01-30",
+        "written": true,
+        "dead": 2
+       }
       ]
+     }
+    ]
+   },
+   "out": [
+    {
+     "task": "missing:b1",
+     "kind": "missing",
+     "due_on": "2027-01-29",
+     "time": null,
+     "about": "b1",
+     "n": 2
     },
     {
-      "id": "today is written, and the weighing is put off until tomorrow",
-      "state": {"today": "2027-02-01", "me": {"id": 1, "can": ["daily"]}, "farm": {"settings": {"weigh_days": 3}},
-        "batches": [{"id": "b1", "state": "selling", "placed_on": "2027-01-31", "counted_from": "2027-01-31", "figures": {"avg_on": "2027-01-20"},
-          "days": [{"on": "2027-01-31", "written": true}, {"on": "2027-02-01", "written": true}]}],
-        "marks": [{"task": "weigh:b1", "due_on": "2027-01-23", "state": "later", "until": "2027-02-02"}]},
-      "out": []
+     "task": "daily:b1",
+     "kind": "daily",
+     "due_on": "2027-02-01",
+     "time": "07:00",
+     "about": "b1",
+     "n": null
     },
     {
-      "id": "F006 a farm in the easy mode is not asked to weigh",
-      "state": {"today": "2027-02-01", "me": {"id": 1, "can": ["daily"]}, "farm": {"mode": "easy", "settings": null},
-        "batches": [{"id": "b1", "state": "running", "placed_on": "2027-01-20", "counted_from": "2027-02-01", "figures": {"avg_on": null}, "days": [{"on": "2027-02-01", "written": true}]}]},
-      "out": []
-    },
-    {
-      "id": "F006 unless it turned that on",
-      "state": {"today": "2027-02-01", "me": {"id": 1, "can": ["daily"]}, "farm": {"mode": "easy", "settings": {"extras": ["weigh"]}},
-        "batches": [{"id": "b1", "state": "running", "placed_on": "2027-01-20", "counted_from": "2027-02-01", "figures": {"avg_on": null}, "days": [{"on": "2027-02-01", "written": true}]}]},
-      "out": [{"task": "weigh:b1", "kind": "weigh", "due_on": "2027-01-27", "time": null, "about": "b1", "n": null}]
-    },
-    {
-      "id": "a batch that is sold out asks for nothing",
-      "state": {"today": "2027-02-01", "me": {"id": 1, "can": ["daily"]}, "farm": {"settings": {}},
-        "batches": [{"id": "b1", "state": "sold", "placed_on": "2026-12-31", "counted_from": "2026-12-31", "figures": {"avg_on": null}, "days": []}]},
-      "out": []
-    },
-    {
-      "id": "F020 the brooder is widened on day 5, and day 3 is forgotten",
-      "state": {"today": "2027-02-01", "me": {"id": 1, "can": ["daily"]}, "farm": {"mode": "easy", "settings": {}}, "batches": [{"id": "b1", "state": "running", "placed_on": "2027-01-27", "counted_from": "2027-02-01", "figures": {"avg_on": null}, "days": [{"on": "2027-02-01", "written": true}], "plan": {"widen": [3, 5, 9]}}]},
-      "out": [{"task": "widen:b1", "kind": "widen", "due_on": "2027-02-01", "time": null, "about": "b1", "n": null}]
-    },
-    {
-      "id": "F035 two days ago the light went to 11 hours",
-      "state": {"today": "2027-02-01", "me": {"id": 1, "can": ["daily"]}, "farm": {"mode": "easy", "settings": {}}, "batches": [{"id": "b1", "state": "running", "placed_on": "2027-01-01", "counted_from": "2027-02-01", "figures": {"avg_on": null}, "days": [{"on": "2027-02-01", "written": true}], "plan": {"light": [{"day": 1, "min": 1380}, {"day": 29, "min": 660}, {"day": 36, "min": 690}]}}]},
-      "out": [{"task": "light:b1", "kind": "light", "due_on": "2027-01-30", "time": null, "about": "b1", "n": 660}]
-    },
-    {
-      "id": "F035 a step of long ago is not asked for",
-      "state": {"today": "2027-02-01", "me": {"id": 1, "can": ["daily"]}, "farm": {"mode": "easy", "settings": {}}, "batches": [{"id": "b1", "state": "running", "placed_on": "2027-01-01", "counted_from": "2027-02-01", "figures": {"avg_on": null}, "days": [{"on": "2027-02-01", "written": true}], "plan": {"light": [{"day": 28, "min": 660}]}}]},
-      "out": []
-    },
-    {
-      "id": "F028 the shed has rested",
-      "state": {"today": "2027-02-01", "me": {"id": 1, "can": ["daily"]}, "farm": {"mode": "easy", "settings": {}}, "units": [{"id": "u1", "state": "resting", "rest_until": "2027-01-31"}, {"id": "u2", "state": "resting", "rest_until": "2027-02-02"}, {"id": "u3", "state": "resting", "rest_until": null}, {"id": "u4", "state": "ready", "rest_until": null}]},
-      "out": [{"task": "rest:u1", "kind": "rest", "due_on": "2027-01-31", "time": null, "about": "u1", "n": null}]
-    },
-    {
-      "id": "F029 chicks to book a week before, and chicks to put in",
-      "state": {"today": "2027-02-01", "me": {"id": 1, "can": ["daily"]}, "farm": {"mode": "easy", "settings": {}}, "plans": [{"id": "p1", "unit_id": "u1", "birds": 1000, "place_on": "2027-02-08"}, {"id": "p2", "unit_id": null, "birds": 500, "place_on": "2027-02-01"}, {"id": "p3", "unit_id": null, "birds": 500, "place_on": "2027-02-09"}]},
-      "out": [
-        {"task": "book:p1", "kind": "book", "due_on": "2027-02-01", "time": null, "about": "u1", "n": 1000, "on": "2027-02-08"},
-        {"task": "place:p2", "kind": "place", "due_on": "2027-02-01", "time": null, "about": null, "n": 500}
-      ]
-    },
-    {
-      "id": "F038 eggs to look through, and eggs that hatch today",
-      "state": {"today": "2027-02-01", "me": {"id": 1, "can": ["daily"]}, "farm": {"mode": "easy", "settings": {}}, "hatches": [{"id": "h1", "name": null, "eggs": 60, "set_on": "2027-01-25", "days": 21, "check_day": 7, "checked_on": null, "hatched_on": null}, {"id": "h2", "name": "হাঁস", "eggs": 40, "set_on": "2027-01-04", "days": 28, "check_day": 7, "checked_on": "2027-01-11", "hatched_on": null}, {"id": "h3", "name": null, "eggs": 60, "set_on": "2027-01-24", "days": 21, "check_day": 7, "checked_on": "2027-01-31", "hatched_on": null}, {"id": "h4", "name": null, "eggs": 60, "set_on": "2027-01-01", "days": 21, "check_day": 7, "checked_on": null, "hatched_on": "2027-01-22"}]},
-      "out": [
-        {"task": "candle:h1", "kind": "candle", "due_on": "2027-02-01", "time": null, "about": null, "n": 60, "title": null},
-        {"task": "hatch:h2", "kind": "hatch", "due_on": "2027-02-01", "time": null, "about": null, "n": 40, "title": "হাঁস"}
-      ]
-    },
-    {
-      "id": "morning milk is written, the evening is still to come",
-      "state": {"today": "2027-02-01", "me": {"id": 1, "can": ["daily"]}, "farm": {"settings": {"time_pm": "15:30"}},
-        "animals": [{"id": "c1", "state": "milking"}, {"id": "c2", "state": "milking"}, {"id": "c3", "state": "dry"}],
-        "milk": [{"on": "2027-01-31", "session": "pm", "cows": {}}, {"on": "2027-02-01", "session": "am", "cows": {"c1": 6000}}]},
-      "out": [{"task": "milk:pm", "kind": "milk", "due_on": "2027-02-01", "time": "15:30", "about": null, "n": 2}]
-    },
-    {
-      "id": "feed for three days or less, but not for four",
-      "state": {"today": "2027-02-01", "me": {"id": 1, "can": ["daily"]}, "farm": {"settings": {}},
-        "items": [{"id": "i1", "kind": "feed", "in_store": 390000, "use_per_day": 100000}, {"id": "i2", "kind": "feed", "in_store": 400000, "use_per_day": 100000},
-          {"id": "i3", "kind": "feed", "in_store": -5000, "use_per_day": 100000}, {"id": "i4", "kind": "feed", "in_store": 0, "use_per_day": 0}, {"id": "i5", "kind": "medicine", "in_store": 1, "use_per_day": 5}]},
-      "out": [
-        {"task": "feed_low:i1", "kind": "feed_low", "due_on": "2027-02-01", "time": null, "about": "i1", "n": 3},
-        {"task": "feed_low:i3", "kind": "feed_low", "due_on": "2027-02-01", "time": null, "about": "i3", "n": 0}
-      ]
-    },
-    {
-      "id": "the first day on which meat may be sold again, while eggs stay held",
-      "state": {"today": "2027-02-01", "me": {"id": 1, "can": ["daily"]}, "farm": {"settings": {}},
-        "holds": [{"id": "h1", "batch_id": "b1", "animal_id": null, "last_dose_on": "2027-01-26", "meat_days": 5, "milk_days": null, "egg_days": 9},
-          {"id": "h2", "batch_id": null, "animal_id": "c1", "last_dose_on": "2027-01-31", "meat_days": 0, "milk_days": 0, "egg_days": null}]},
-      "out": [{"task": "hold_ends:h1", "kind": "hold_ends", "due_on": "2027-02-01", "time": null, "about": "b1", "n": null, "what": ["meat"]}]
-    },
-    {
-      "id": "own tasks: a repeated one counts once, a done one is gone, somebody else's is not mine",
-      "state": {"today": "2027-02-01", "me": {"id": 7, "can": ["daily"]}, "farm": {"settings": {}},
-        "tasks": [{"id": "t1", "title": "চুন দেওয়া", "due_on": "2027-01-10", "time": "09:00", "repeat_days": 7, "for_id": null, "unit_id": "u1"},
-          {"id": "t2", "title": "পানির ট্যাংক ধোয়া", "due_on": "2027-01-30", "time": null, "repeat_days": null, "for_id": 7},
-          {"id": "t3", "title": "বিল দেওয়া", "due_on": "2027-01-30", "time": null, "repeat_days": null, "for_id": 9},
-          {"id": "t4", "title": "আগামীকাল", "due_on": "2027-02-02", "time": null, "repeat_days": 2, "for_id": null},
-          {"id": "t5", "title": "হয়ে গেছে", "due_on": "2027-02-01", "time": null, "repeat_days": 1, "for_id": null}],
-        "marks": [{"task": "own:t5", "due_on": "2027-02-01", "state": "done", "until": null}, {"task": "own:t1", "due_on": "2027-01-24", "state": "done", "until": null}]},
-      "out": [
-        {"task": "own:t2", "kind": "own", "due_on": "2027-01-30", "time": null, "about": null, "n": null, "title": "পানির ট্যাংক ধোয়া"},
-        {"task": "own:t1", "kind": "own", "due_on": "2027-01-31", "time": "09:00", "about": "u1", "n": null, "title": "চুন দেওয়া"}
-      ]
-    },
-    {
-      "id": "F051 F053 F055 the turn of the cows: heat tomorrow, came back?, test, dry off, calving",
-      "state": {"today": "2027-02-01", "me": {"id": 1, "can": ["daily"]}, "farm": {"settings": {}},
-        "animals": [
-          {"id": "c1", "species": "cow", "sex": "f", "state": "open", "calved_on": "2026-11-20", "events": [{"on": "2027-01-12", "kind": "heat"}]},
-          {"id": "c2", "species": "cow", "sex": "f", "state": "heifer", "calved_on": null, "events": []},
-          {"id": "c3", "species": "cow", "sex": "f", "state": "dry", "calved_on": null, "events": []},
-          {"id": "c4", "species": "cow", "sex": "f", "state": "dry", "calved_on": "2026-01-10", "events": []},
-          {"id": "c5", "species": "cow", "sex": "f", "state": "open", "calved_on": "2027-01-05", "events": [{"on": "2027-01-11", "kind": "heat"}]},
-          {"id": "c6", "species": "goat", "sex": "f", "state": "open", "calved_on": null, "events": [{"on": "2027-01-11", "kind": "heat"}]}],
-        "services": [
-          {"id": "s2", "animal_id": "c2", "served_on": "2027-01-10", "state": "waiting", "ended_on": null},
-          {"id": "s3", "animal_id": "c3", "served_on": "2026-12-20", "state": "waiting", "ended_on": null},
-          {"id": "s4", "animal_id": "c4", "served_on": "2026-05-01", "state": "pregnant", "ended_on": null},
-          {"id": "s6", "animal_id": "c6", "served_on": "2026-12-20", "state": "waiting", "ended_on": null}]},
-      "out": [
-        {"task": "pregnancy:s3", "kind": "pregnancy", "due_on": "2027-01-24", "time": null, "about": "c3", "n": 43},
-        {"task": "calve:s4", "kind": "calve", "due_on": "2027-01-25", "time": null, "about": "c4", "n": 7, "on": "2027-02-08"},
-        {"task": "return:s2", "kind": "return", "due_on": "2027-01-31", "time": null, "about": "c2", "n": null},
-        {"task": "heat:c1", "kind": "heat", "due_on": "2027-02-01", "time": null, "about": "c1", "n": null, "on": "2027-02-02"}
-      ]
-    },
-    {
-      "id": "F055 a cow in milk is dried off sixty days before, and what an expert wrote for goats counts for goats",
-      "state": {"today": "2027-08-25", "me": {"id": 1, "can": ["daily"]}, "farm": {"settings": {"time_am": "05:30", "species": {"goat": {"gestation_days": 150, "cycle_days": 20}}}},
-        "milk": [{"on": "2027-08-25", "session": "am", "cows": []}, {"on": "2027-08-25", "session": "pm", "cows": []}],
-        "animals": [
-          {"id": "c1", "species": "cow", "sex": "f", "state": "milking", "calved_on": "2026-10-01", "events": []},
-          {"id": "g1", "species": "goat", "sex": "f", "state": "open", "calved_on": null, "events": []}],
-        "services": [
-          {"id": "s1", "animal_id": "c1", "served_on": "2027-01-10", "state": "pregnant", "ended_on": null},
-          {"id": "s2", "animal_id": "g1", "served_on": "2027-04-05", "state": "pregnant", "ended_on": null}]},
-      "out": [
-        {"task": "calve:s2", "kind": "calve", "due_on": "2027-08-19", "time": null, "about": "g1", "n": 8, "on": "2027-09-02"},
-        {"task": "dry:c1", "kind": "dry", "due_on": "2027-08-21", "time": null, "about": "c1", "n": 56}
-      ]
-    },
-    {
-      "id": "F054 F058 afterbirth, a newborn, and a calf old enough by the farmer's own rule",
-      "state": {"today": "2027-02-01", "me": {"id": 1, "can": ["daily"]}, "farm": {"settings": {"wean_days": 60}},
-        "animals": [
-          {"id": "k1", "species": "cow", "sex": "f", "state": "calf", "born_on": "2027-01-31", "care": {"navel_on": "2027-01-31"}},
-          {"id": "k2", "species": "cow", "sex": "m", "state": "calf", "born_on": "2026-12-01", "care": {}},
-          {"id": "k3", "species": "cow", "sex": "m", "state": "bull", "born_on": "2026-01-01", "care": {}}],
-        "calvings": [{"id": "v1", "animal_id": "c1", "calved_on": "2027-01-31", "time": "22:10", "placenta": "waiting"}, {"id": "v2", "animal_id": "c2", "calved_on": "2027-01-31", "time": null, "placenta": "out"}]},
-      "out": [
-        {"task": "wean:k2", "kind": "wean", "due_on": "2027-01-30", "time": null, "about": "k2", "n": 62},
-        {"task": "placenta:v1", "kind": "placenta", "due_on": "2027-01-31", "time": "22:10", "about": "c1", "n": null},
-        {"task": "calf:k1", "kind": "calf", "due_on": "2027-01-31", "time": null, "about": "k1", "n": null, "what": ["colostrum"]}
-      ]
-    },
-    {
-      "id": "F041 her milk fell by a fifth; a day with one milking missing is no fall",
-      "state": {"today": "2027-02-01", "me": {"id": 1, "can": ["daily"]}, "farm": {"settings": null},
-        "animals": [
-          {"id": "c1", "species": "cow", "sex": "f", "state": "milking", "calved_on": "2026-12-01", "events": []},
-          {"id": "c2", "species": "cow", "sex": "f", "state": "milking", "calved_on": "2026-12-01", "events": []}],
-        "milk": [
-          {"on": "2027-01-27", "session": "am", "cows": {"c1": 5000, "c2": 5000}}, {"on": "2027-01-27", "session": "pm", "cows": {"c1": 5000, "c2": 5000}},
-          {"on": "2027-01-28", "session": "am", "cows": {"c1": 5000, "c2": 5000}}, {"on": "2027-01-28", "session": "pm", "cows": {"c1": 5000, "c2": 5000}},
-          {"on": "2027-01-30", "session": "am", "cows": {"c1": 5000, "c2": 5000}}, {"on": "2027-01-30", "session": "pm", "cows": {"c1": 5000, "c2": 5000}},
-          {"on": "2027-01-31", "session": "am", "cows": {"c1": 4000, "c2": 5000}}, {"on": "2027-01-31", "session": "pm", "cows": {"c1": 4000}},
-          {"on": "2027-02-01", "session": "am", "cows": {"c1": 1000}}, {"on": "2027-02-01", "session": "pm", "cows": {"c1": 1000}}]},
-      "out": [
-        {"task": "milk_drop:c1", "kind": "milk_drop", "due_on": "2027-02-01", "time": null, "about": "c1", "n": 20}
-      ]
+     "task": "weigh:b1",
+     "kind": "weigh",
+     "due_on": "2027-02-01",
+     "time": null,
+     "about": "b1",
+     "n": null
     }
-  ]
+   ]
+  },
+  {
+   "id": "today is written, and the weighing is put off until tomorrow",
+   "state": {
+    "today": "2027-02-01",
+    "me": {
+     "id": 1,
+     "can": [
+      "daily"
+     ]
+    },
+    "farm": {
+     "settings": {
+      "weigh_days": 3
+     }
+    },
+    "batches": [
+     {
+      "id": "b1",
+      "state": "selling",
+      "placed_on": "2027-01-31",
+      "counted_from": "2027-01-31",
+      "figures": {
+       "avg_on": "2027-01-20"
+      },
+      "days": [
+       {
+        "on": "2027-01-31",
+        "written": true
+       },
+       {
+        "on": "2027-02-01",
+        "written": true
+       }
+      ]
+     }
+    ],
+    "marks": [
+     {
+      "task": "weigh:b1",
+      "due_on": "2027-01-23",
+      "state": "later",
+      "until": "2027-02-02"
+     }
+    ]
+   },
+   "out": []
+  },
+  {
+   "id": "F006 a farm in the easy mode is not asked to weigh",
+   "state": {
+    "today": "2027-02-01",
+    "me": {
+     "id": 1,
+     "can": [
+      "daily"
+     ]
+    },
+    "farm": {
+     "mode": "easy",
+     "settings": null
+    },
+    "batches": [
+     {
+      "id": "b1",
+      "state": "running",
+      "placed_on": "2027-01-20",
+      "counted_from": "2027-02-01",
+      "figures": {
+       "avg_on": null
+      },
+      "days": [
+       {
+        "on": "2027-02-01",
+        "written": true
+       }
+      ]
+     }
+    ]
+   },
+   "out": []
+  },
+  {
+   "id": "F006 unless it turned that on",
+   "state": {
+    "today": "2027-02-01",
+    "me": {
+     "id": 1,
+     "can": [
+      "daily"
+     ]
+    },
+    "farm": {
+     "mode": "easy",
+     "settings": {
+      "extras": [
+       "weigh"
+      ]
+     }
+    },
+    "batches": [
+     {
+      "id": "b1",
+      "state": "running",
+      "placed_on": "2027-01-20",
+      "counted_from": "2027-02-01",
+      "figures": {
+       "avg_on": null
+      },
+      "days": [
+       {
+        "on": "2027-02-01",
+        "written": true
+       }
+      ]
+     }
+    ]
+   },
+   "out": [
+    {
+     "task": "weigh:b1",
+     "kind": "weigh",
+     "due_on": "2027-01-27",
+     "time": null,
+     "about": "b1",
+     "n": null
+    }
+   ]
+  },
+  {
+   "id": "a batch that is sold out asks for nothing",
+   "state": {
+    "today": "2027-02-01",
+    "me": {
+     "id": 1,
+     "can": [
+      "daily"
+     ]
+    },
+    "farm": {
+     "settings": {}
+    },
+    "batches": [
+     {
+      "id": "b1",
+      "state": "sold",
+      "placed_on": "2026-12-31",
+      "counted_from": "2026-12-31",
+      "figures": {
+       "avg_on": null
+      },
+      "days": []
+     }
+    ]
+   },
+   "out": []
+  },
+  {
+   "id": "F020 the brooder is widened on day 5, and day 3 is forgotten",
+   "state": {
+    "today": "2027-02-01",
+    "me": {
+     "id": 1,
+     "can": [
+      "daily"
+     ]
+    },
+    "farm": {
+     "mode": "easy",
+     "settings": {}
+    },
+    "batches": [
+     {
+      "id": "b1",
+      "state": "running",
+      "placed_on": "2027-01-27",
+      "counted_from": "2027-02-01",
+      "figures": {
+       "avg_on": null
+      },
+      "days": [
+       {
+        "on": "2027-02-01",
+        "written": true
+       }
+      ],
+      "plan": {
+       "widen": [
+        3,
+        5,
+        9
+       ]
+      }
+     }
+    ]
+   },
+   "out": [
+    {
+     "task": "widen:b1",
+     "kind": "widen",
+     "due_on": "2027-02-01",
+     "time": null,
+     "about": "b1",
+     "n": null
+    }
+   ]
+  },
+  {
+   "id": "F035 two days ago the light went to 11 hours",
+   "state": {
+    "today": "2027-02-01",
+    "me": {
+     "id": 1,
+     "can": [
+      "daily"
+     ]
+    },
+    "farm": {
+     "mode": "easy",
+     "settings": {}
+    },
+    "batches": [
+     {
+      "id": "b1",
+      "state": "running",
+      "placed_on": "2027-01-01",
+      "counted_from": "2027-02-01",
+      "figures": {
+       "avg_on": null
+      },
+      "days": [
+       {
+        "on": "2027-02-01",
+        "written": true
+       }
+      ],
+      "plan": {
+       "light": [
+        {
+         "day": 1,
+         "min": 1380
+        },
+        {
+         "day": 29,
+         "min": 660
+        },
+        {
+         "day": 36,
+         "min": 690
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "out": [
+    {
+     "task": "light:b1",
+     "kind": "light",
+     "due_on": "2027-01-30",
+     "time": null,
+     "about": "b1",
+     "n": 660
+    }
+   ]
+  },
+  {
+   "id": "F035 a step of long ago is not asked for",
+   "state": {
+    "today": "2027-02-01",
+    "me": {
+     "id": 1,
+     "can": [
+      "daily"
+     ]
+    },
+    "farm": {
+     "mode": "easy",
+     "settings": {}
+    },
+    "batches": [
+     {
+      "id": "b1",
+      "state": "running",
+      "placed_on": "2027-01-01",
+      "counted_from": "2027-02-01",
+      "figures": {
+       "avg_on": null
+      },
+      "days": [
+       {
+        "on": "2027-02-01",
+        "written": true
+       }
+      ],
+      "plan": {
+       "light": [
+        {
+         "day": 28,
+         "min": 660
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "out": []
+  },
+  {
+   "id": "F028 the shed has rested",
+   "state": {
+    "today": "2027-02-01",
+    "me": {
+     "id": 1,
+     "can": [
+      "daily"
+     ]
+    },
+    "farm": {
+     "mode": "easy",
+     "settings": {}
+    },
+    "units": [
+     {
+      "id": "u1",
+      "state": "resting",
+      "rest_until": "2027-01-31"
+     },
+     {
+      "id": "u2",
+      "state": "resting",
+      "rest_until": "2027-02-02"
+     },
+     {
+      "id": "u3",
+      "state": "resting",
+      "rest_until": null
+     },
+     {
+      "id": "u4",
+      "state": "ready",
+      "rest_until": null
+     }
+    ]
+   },
+   "out": [
+    {
+     "task": "rest:u1",
+     "kind": "rest",
+     "due_on": "2027-01-31",
+     "time": null,
+     "about": "u1",
+     "n": null
+    }
+   ]
+  },
+  {
+   "id": "F029 chicks to book a week before, and chicks to put in",
+   "state": {
+    "today": "2027-02-01",
+    "me": {
+     "id": 1,
+     "can": [
+      "daily"
+     ]
+    },
+    "farm": {
+     "mode": "easy",
+     "settings": {}
+    },
+    "plans": [
+     {
+      "id": "p1",
+      "unit_id": "u1",
+      "birds": 1000,
+      "place_on": "2027-02-08"
+     },
+     {
+      "id": "p2",
+      "unit_id": null,
+      "birds": 500,
+      "place_on": "2027-02-01"
+     },
+     {
+      "id": "p3",
+      "unit_id": null,
+      "birds": 500,
+      "place_on": "2027-02-09"
+     }
+    ]
+   },
+   "out": [
+    {
+     "task": "book:p1",
+     "kind": "book",
+     "due_on": "2027-02-01",
+     "time": null,
+     "about": "u1",
+     "n": 1000,
+     "on": "2027-02-08"
+    },
+    {
+     "task": "place:p2",
+     "kind": "place",
+     "due_on": "2027-02-01",
+     "time": null,
+     "about": null,
+     "n": 500
+    }
+   ]
+  },
+  {
+   "id": "F038 eggs to look through, and eggs that hatch today",
+   "state": {
+    "today": "2027-02-01",
+    "me": {
+     "id": 1,
+     "can": [
+      "daily"
+     ]
+    },
+    "farm": {
+     "mode": "easy",
+     "settings": {}
+    },
+    "hatches": [
+     {
+      "id": "h1",
+      "name": null,
+      "eggs": 60,
+      "set_on": "2027-01-25",
+      "days": 21,
+      "check_day": 7,
+      "checked_on": null,
+      "hatched_on": null
+     },
+     {
+      "id": "h2",
+      "name": "হাঁস",
+      "eggs": 40,
+      "set_on": "2027-01-04",
+      "days": 28,
+      "check_day": 7,
+      "checked_on": "2027-01-11",
+      "hatched_on": null
+     },
+     {
+      "id": "h3",
+      "name": null,
+      "eggs": 60,
+      "set_on": "2027-01-24",
+      "days": 21,
+      "check_day": 7,
+      "checked_on": "2027-01-31",
+      "hatched_on": null
+     },
+     {
+      "id": "h4",
+      "name": null,
+      "eggs": 60,
+      "set_on": "2027-01-01",
+      "days": 21,
+      "check_day": 7,
+      "checked_on": null,
+      "hatched_on": "2027-01-22"
+     }
+    ]
+   },
+   "out": [
+    {
+     "task": "candle:h1",
+     "kind": "candle",
+     "due_on": "2027-02-01",
+     "time": null,
+     "about": null,
+     "n": 60,
+     "title": null
+    },
+    {
+     "task": "hatch:h2",
+     "kind": "hatch",
+     "due_on": "2027-02-01",
+     "time": null,
+     "about": null,
+     "n": 40,
+     "title": "হাঁস"
+    }
+   ]
+  },
+  {
+   "id": "morning milk is written, the evening is still to come",
+   "state": {
+    "today": "2027-02-01",
+    "me": {
+     "id": 1,
+     "can": [
+      "daily"
+     ]
+    },
+    "farm": {
+     "settings": {
+      "time_pm": "15:30"
+     }
+    },
+    "animals": [
+     {
+      "id": "c1",
+      "state": "milking"
+     },
+     {
+      "id": "c2",
+      "state": "milking"
+     },
+     {
+      "id": "c3",
+      "state": "dry"
+     }
+    ],
+    "milk": [
+     {
+      "on": "2027-01-31",
+      "session": "pm",
+      "cows": {}
+     },
+     {
+      "on": "2027-02-01",
+      "session": "am",
+      "cows": {
+       "c1": 6000
+      }
+     }
+    ]
+   },
+   "out": [
+    {
+     "task": "milk:pm",
+     "kind": "milk",
+     "due_on": "2027-02-01",
+     "time": "15:30",
+     "about": null,
+     "n": 2
+    }
+   ]
+  },
+  {
+   "id": "feed for three days or less, but not for four",
+   "state": {
+    "today": "2027-02-01",
+    "me": {
+     "id": 1,
+     "can": [
+      "daily"
+     ]
+    },
+    "farm": {
+     "settings": {}
+    },
+    "items": [
+     {
+      "id": "i1",
+      "kind": "feed",
+      "in_store": 390000,
+      "use_per_day": 100000
+     },
+     {
+      "id": "i2",
+      "kind": "feed",
+      "in_store": 400000,
+      "use_per_day": 100000
+     },
+     {
+      "id": "i3",
+      "kind": "feed",
+      "in_store": -5000,
+      "use_per_day": 100000
+     },
+     {
+      "id": "i4",
+      "kind": "feed",
+      "in_store": 0,
+      "use_per_day": 0
+     },
+     {
+      "id": "i5",
+      "kind": "medicine",
+      "in_store": 1,
+      "use_per_day": 5
+     }
+    ]
+   },
+   "out": [
+    {
+     "task": "feed_low:i1",
+     "kind": "feed_low",
+     "due_on": "2027-02-01",
+     "time": null,
+     "about": "i1",
+     "n": 3
+    },
+    {
+     "task": "feed_low:i3",
+     "kind": "feed_low",
+     "due_on": "2027-02-01",
+     "time": null,
+     "about": "i3",
+     "n": 0
+    }
+   ]
+  },
+  {
+   "id": "the first day on which meat may be sold again, while eggs stay held",
+   "state": {
+    "today": "2027-02-01",
+    "me": {
+     "id": 1,
+     "can": [
+      "daily"
+     ]
+    },
+    "farm": {
+     "settings": {}
+    },
+    "holds": [
+     {
+      "id": "h1",
+      "batch_id": "b1",
+      "animal_id": null,
+      "last_dose_on": "2027-01-26",
+      "meat_days": 5,
+      "milk_days": null,
+      "egg_days": 9
+     },
+     {
+      "id": "h2",
+      "batch_id": null,
+      "animal_id": "c1",
+      "last_dose_on": "2027-01-31",
+      "meat_days": 0,
+      "milk_days": 0,
+      "egg_days": null
+     }
+    ]
+   },
+   "out": [
+    {
+     "task": "hold_ends:h1",
+     "kind": "hold_ends",
+     "due_on": "2027-02-01",
+     "time": null,
+     "about": "b1",
+     "n": null,
+     "what": [
+      "meat"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "own tasks: a repeated one counts once, a done one is gone, somebody else's is not mine",
+   "state": {
+    "today": "2027-02-01",
+    "me": {
+     "id": 7,
+     "can": [
+      "daily"
+     ]
+    },
+    "farm": {
+     "settings": {}
+    },
+    "tasks": [
+     {
+      "id": "t1",
+      "title": "চুন দেওয়া",
+      "due_on": "2027-01-10",
+      "time": "09:00",
+      "repeat_days": 7,
+      "for_id": null,
+      "unit_id": "u1"
+     },
+     {
+      "id": "t2",
+      "title": "পানির ট্যাংক ধোয়া",
+      "due_on": "2027-01-30",
+      "time": null,
+      "repeat_days": null,
+      "for_id": 7
+     },
+     {
+      "id": "t3",
+      "title": "বিল দেওয়া",
+      "due_on": "2027-01-30",
+      "time": null,
+      "repeat_days": null,
+      "for_id": 9
+     },
+     {
+      "id": "t4",
+      "title": "আগামীকাল",
+      "due_on": "2027-02-02",
+      "time": null,
+      "repeat_days": 2,
+      "for_id": null
+     },
+     {
+      "id": "t5",
+      "title": "হয়ে গেছে",
+      "due_on": "2027-02-01",
+      "time": null,
+      "repeat_days": 1,
+      "for_id": null
+     }
+    ],
+    "marks": [
+     {
+      "task": "own:t5",
+      "due_on": "2027-02-01",
+      "state": "done",
+      "until": null
+     },
+     {
+      "task": "own:t1",
+      "due_on": "2027-01-24",
+      "state": "done",
+      "until": null
+     }
+    ]
+   },
+   "out": [
+    {
+     "task": "own:t2",
+     "kind": "own",
+     "due_on": "2027-01-30",
+     "time": null,
+     "about": null,
+     "n": null,
+     "title": "পানির ট্যাংক ধোয়া"
+    },
+    {
+     "task": "own:t1",
+     "kind": "own",
+     "due_on": "2027-01-31",
+     "time": "09:00",
+     "about": "u1",
+     "n": null,
+     "title": "চুন দেওয়া"
+    }
+   ]
+  },
+  {
+   "id": "F051 F053 F055 the turn of the cows: heat tomorrow, came back?, test, dry off, calving",
+   "state": {
+    "today": "2027-02-01",
+    "me": {
+     "id": 1,
+     "can": [
+      "daily"
+     ]
+    },
+    "farm": {
+     "settings": {}
+    },
+    "animals": [
+     {
+      "id": "c1",
+      "species": "cow",
+      "sex": "f",
+      "state": "open",
+      "calved_on": "2026-11-20",
+      "events": [
+       {
+        "on": "2027-01-12",
+        "kind": "heat"
+       }
+      ]
+     },
+     {
+      "id": "c2",
+      "species": "cow",
+      "sex": "f",
+      "state": "heifer",
+      "calved_on": null,
+      "events": []
+     },
+     {
+      "id": "c3",
+      "species": "cow",
+      "sex": "f",
+      "state": "dry",
+      "calved_on": null,
+      "events": []
+     },
+     {
+      "id": "c4",
+      "species": "cow",
+      "sex": "f",
+      "state": "dry",
+      "calved_on": "2026-01-10",
+      "events": []
+     },
+     {
+      "id": "c5",
+      "species": "cow",
+      "sex": "f",
+      "state": "open",
+      "calved_on": "2027-01-05",
+      "events": [
+       {
+        "on": "2027-01-11",
+        "kind": "heat"
+       }
+      ]
+     },
+     {
+      "id": "c6",
+      "species": "goat",
+      "sex": "f",
+      "state": "open",
+      "calved_on": null,
+      "events": [
+       {
+        "on": "2027-01-11",
+        "kind": "heat"
+       }
+      ]
+     }
+    ],
+    "services": [
+     {
+      "id": "s2",
+      "animal_id": "c2",
+      "served_on": "2027-01-10",
+      "state": "waiting",
+      "ended_on": null
+     },
+     {
+      "id": "s3",
+      "animal_id": "c3",
+      "served_on": "2026-12-20",
+      "state": "waiting",
+      "ended_on": null
+     },
+     {
+      "id": "s4",
+      "animal_id": "c4",
+      "served_on": "2026-05-01",
+      "state": "pregnant",
+      "ended_on": null
+     },
+     {
+      "id": "s6",
+      "animal_id": "c6",
+      "served_on": "2026-12-20",
+      "state": "waiting",
+      "ended_on": null
+     }
+    ]
+   },
+   "out": [
+    {
+     "task": "pregnancy:s3",
+     "kind": "pregnancy",
+     "due_on": "2027-01-24",
+     "time": null,
+     "about": "c3",
+     "n": 43
+    },
+    {
+     "task": "calve:s4",
+     "kind": "calve",
+     "due_on": "2027-01-25",
+     "time": null,
+     "about": "c4",
+     "n": 7,
+     "on": "2027-02-08"
+    },
+    {
+     "task": "return:s2",
+     "kind": "return",
+     "due_on": "2027-01-31",
+     "time": null,
+     "about": "c2",
+     "n": null
+    },
+    {
+     "task": "heat:c1",
+     "kind": "heat",
+     "due_on": "2027-02-01",
+     "time": null,
+     "about": "c1",
+     "n": null,
+     "on": "2027-02-02"
+    }
+   ]
+  },
+  {
+   "id": "F055 a cow in milk is dried off sixty days before, and what an expert wrote for goats counts for goats",
+   "state": {
+    "today": "2027-08-25",
+    "me": {
+     "id": 1,
+     "can": [
+      "daily"
+     ]
+    },
+    "farm": {
+     "settings": {
+      "time_am": "05:30",
+      "species": {
+       "goat": {
+        "gestation_days": 150,
+        "cycle_days": 20
+       }
+      }
+     }
+    },
+    "milk": [
+     {
+      "on": "2027-08-25",
+      "session": "am",
+      "cows": []
+     },
+     {
+      "on": "2027-08-25",
+      "session": "pm",
+      "cows": []
+     }
+    ],
+    "animals": [
+     {
+      "id": "c1",
+      "species": "cow",
+      "sex": "f",
+      "state": "milking",
+      "calved_on": "2026-10-01",
+      "events": []
+     },
+     {
+      "id": "g1",
+      "species": "goat",
+      "sex": "f",
+      "state": "open",
+      "calved_on": null,
+      "events": []
+     }
+    ],
+    "services": [
+     {
+      "id": "s1",
+      "animal_id": "c1",
+      "served_on": "2027-01-10",
+      "state": "pregnant",
+      "ended_on": null
+     },
+     {
+      "id": "s2",
+      "animal_id": "g1",
+      "served_on": "2027-04-05",
+      "state": "pregnant",
+      "ended_on": null
+     }
+    ]
+   },
+   "out": [
+    {
+     "task": "calve:s2",
+     "kind": "calve",
+     "due_on": "2027-08-19",
+     "time": null,
+     "about": "g1",
+     "n": 8,
+     "on": "2027-09-02"
+    },
+    {
+     "task": "dry:c1",
+     "kind": "dry",
+     "due_on": "2027-08-21",
+     "time": null,
+     "about": "c1",
+     "n": 56
+    }
+   ]
+  },
+  {
+   "id": "F054 F058 afterbirth, a newborn, and a calf old enough by the farmer's own rule",
+   "state": {
+    "today": "2027-02-01",
+    "me": {
+     "id": 1,
+     "can": [
+      "daily"
+     ]
+    },
+    "farm": {
+     "settings": {
+      "wean_days": 60
+     }
+    },
+    "animals": [
+     {
+      "id": "k1",
+      "species": "cow",
+      "sex": "f",
+      "state": "calf",
+      "born_on": "2027-01-31",
+      "care": {
+       "navel_on": "2027-01-31"
+      }
+     },
+     {
+      "id": "k2",
+      "species": "cow",
+      "sex": "m",
+      "state": "calf",
+      "born_on": "2026-12-01",
+      "care": {}
+     },
+     {
+      "id": "k3",
+      "species": "cow",
+      "sex": "m",
+      "state": "bull",
+      "born_on": "2026-01-01",
+      "care": {}
+     }
+    ],
+    "calvings": [
+     {
+      "id": "v1",
+      "animal_id": "c1",
+      "calved_on": "2027-01-31",
+      "time": "22:10",
+      "placenta": "waiting"
+     },
+     {
+      "id": "v2",
+      "animal_id": "c2",
+      "calved_on": "2027-01-31",
+      "time": null,
+      "placenta": "out"
+     }
+    ]
+   },
+   "out": [
+    {
+     "task": "wean:k2",
+     "kind": "wean",
+     "due_on": "2027-01-30",
+     "time": null,
+     "about": "k2",
+     "n": 62
+    },
+    {
+     "task": "placenta:v1",
+     "kind": "placenta",
+     "due_on": "2027-01-31",
+     "time": "22:10",
+     "about": "c1",
+     "n": null
+    },
+    {
+     "task": "calf:k1",
+     "kind": "calf",
+     "due_on": "2027-01-31",
+     "time": null,
+     "about": "k1",
+     "n": null,
+     "what": [
+      "colostrum"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "F041 her milk fell by a fifth; a day with one milking missing is no fall",
+   "state": {
+    "today": "2027-02-01",
+    "me": {
+     "id": 1,
+     "can": [
+      "daily"
+     ]
+    },
+    "farm": {
+     "settings": null
+    },
+    "animals": [
+     {
+      "id": "c1",
+      "species": "cow",
+      "sex": "f",
+      "state": "milking",
+      "calved_on": "2026-12-01",
+      "events": []
+     },
+     {
+      "id": "c2",
+      "species": "cow",
+      "sex": "f",
+      "state": "milking",
+      "calved_on": "2026-12-01",
+      "events": []
+     }
+    ],
+    "milk": [
+     {
+      "on": "2027-01-27",
+      "session": "am",
+      "cows": {
+       "c1": 5000,
+       "c2": 5000
+      }
+     },
+     {
+      "on": "2027-01-27",
+      "session": "pm",
+      "cows": {
+       "c1": 5000,
+       "c2": 5000
+      }
+     },
+     {
+      "on": "2027-01-28",
+      "session": "am",
+      "cows": {
+       "c1": 5000,
+       "c2": 5000
+      }
+     },
+     {
+      "on": "2027-01-28",
+      "session": "pm",
+      "cows": {
+       "c1": 5000,
+       "c2": 5000
+      }
+     },
+     {
+      "on": "2027-01-30",
+      "session": "am",
+      "cows": {
+       "c1": 5000,
+       "c2": 5000
+      }
+     },
+     {
+      "on": "2027-01-30",
+      "session": "pm",
+      "cows": {
+       "c1": 5000,
+       "c2": 5000
+      }
+     },
+     {
+      "on": "2027-01-31",
+      "session": "am",
+      "cows": {
+       "c1": 4000,
+       "c2": 5000
+      }
+     },
+     {
+      "on": "2027-01-31",
+      "session": "pm",
+      "cows": {
+       "c1": 4000
+      }
+     },
+     {
+      "on": "2027-02-01",
+      "session": "am",
+      "cows": {
+       "c1": 1000
+      }
+     },
+     {
+      "on": "2027-02-01",
+      "session": "pm",
+      "cows": {
+       "c1": 1000
+      }
+     }
+    ]
+   },
+   "out": [
+    {
+     "task": "milk_drop:c1",
+     "kind": "milk_drop",
+     "due_on": "2027-02-01",
+     "time": null,
+     "about": "c1",
+     "n": 20
+    }
+   ]
+  },
+  {
+   "id": "F079 test 18 and 19: feed and water 16% below the week, one day of which nobody wrote",
+   "state": {
+    "today": "2027-02-01",
+    "me": {
+     "id": 1,
+     "can": [
+      "daily",
+      "accept"
+     ]
+    },
+    "farm": {
+     "settings": null
+    },
+    "batches": [
+     {
+      "id": "b",
+      "state": "running",
+      "placed_on": "2027-01-20",
+      "counted_from": "2027-01-31",
+      "days": [
+       {
+        "on": "2027-01-24",
+        "written": true,
+        "feed_g": 100000,
+        "water_ml": 200000
+       },
+       {
+        "on": "2027-01-25",
+        "written": true,
+        "feed_g": 100000,
+        "water_ml": 200000
+       },
+       {
+        "on": "2027-01-26",
+        "written": true,
+        "feed_g": 100000,
+        "water_ml": 200000
+       },
+       {
+        "on": "2027-01-28",
+        "written": true,
+        "feed_g": 100000,
+        "water_ml": 200000
+       },
+       {
+        "on": "2027-01-29",
+        "written": true,
+        "feed_g": 100000,
+        "water_ml": 200000
+       },
+       {
+        "on": "2027-01-30",
+        "written": true,
+        "feed_g": 100000,
+        "water_ml": 200000
+       },
+       {
+        "on": "2027-01-31",
+        "written": true,
+        "feed_g": 84000,
+        "water_ml": 168000
+       }
+      ],
+      "figures": {
+       "left": 1000,
+       "avg_on": "2027-01-31"
+      }
+     }
+    ],
+    "animals": []
+   },
+   "out": [
+    {
+     "task": "signal:b",
+     "kind": "signal",
+     "due_on": "2027-01-31",
+     "time": null,
+     "about": "b",
+     "n": null,
+     "what": [
+      "feed",
+      "water"
+     ],
+     "change": {
+      "feed": -160,
+      "water": -160
+     },
+     "estimated": true
+    },
+    {
+     "task": "daily:b",
+     "kind": "daily",
+     "due_on": "2027-02-01",
+     "time": "07:00",
+     "about": "b",
+     "n": null
+    }
+   ]
+  },
+  {
+   "id": "F079 half of the birds were sold, and the rest eat as before: no signal",
+   "state": {
+    "today": "2027-02-01",
+    "me": {
+     "id": 1,
+     "can": [
+      "daily",
+      "accept"
+     ]
+    },
+    "farm": {
+     "settings": null
+    },
+    "batches": [
+     {
+      "id": "b",
+      "state": "running",
+      "placed_on": "2027-01-20",
+      "counted_from": "2027-01-31",
+      "days": [
+       {
+        "on": "2027-01-24",
+        "written": true,
+        "feed_g": 100000,
+        "water_ml": 200000
+       },
+       {
+        "on": "2027-01-25",
+        "written": true,
+        "feed_g": 100000,
+        "water_ml": 200000
+       },
+       {
+        "on": "2027-01-26",
+        "written": true,
+        "feed_g": 100000,
+        "water_ml": 200000
+       },
+       {
+        "on": "2027-01-27",
+        "written": true,
+        "feed_g": 100000,
+        "water_ml": 200000
+       },
+       {
+        "on": "2027-01-28",
+        "written": true,
+        "feed_g": 100000,
+        "water_ml": 200000
+       },
+       {
+        "on": "2027-01-29",
+        "written": true,
+        "feed_g": 100000,
+        "water_ml": 200000
+       },
+       {
+        "on": "2027-01-30",
+        "written": true,
+        "feed_g": 100000,
+        "water_ml": 200000,
+        "sold": 500
+       },
+       {
+        "on": "2027-01-31",
+        "written": true,
+        "feed_g": 50000,
+        "water_ml": 100000
+       }
+      ],
+      "figures": {
+       "left": 500,
+       "avg_on": "2027-01-31"
+      }
+     }
+    ],
+    "animals": []
+   },
+   "out": [
+    {
+     "task": "daily:b",
+     "kind": "daily",
+     "due_on": "2027-02-01",
+     "time": "07:00",
+     "about": "b",
+     "n": null
+    }
+   ]
+  },
+  {
+   "id": "F072 they eat as always and drink half as much again",
+   "state": {
+    "today": "2027-02-01",
+    "me": {
+     "id": 1,
+     "can": [
+      "daily",
+      "accept"
+     ]
+    },
+    "farm": {
+     "settings": null
+    },
+    "batches": [
+     {
+      "id": "b",
+      "state": "running",
+      "placed_on": "2027-01-20",
+      "counted_from": "2027-01-31",
+      "days": [
+       {
+        "on": "2027-01-24",
+        "written": true,
+        "feed_g": 100000,
+        "water_ml": 200000
+       },
+       {
+        "on": "2027-01-25",
+        "written": true,
+        "feed_g": 100000,
+        "water_ml": 200000
+       },
+       {
+        "on": "2027-01-26",
+        "written": true,
+        "feed_g": 100000,
+        "water_ml": 200000
+       },
+       {
+        "on": "2027-01-27",
+        "written": true,
+        "feed_g": 100000,
+        "water_ml": 200000
+       },
+       {
+        "on": "2027-01-28",
+        "written": true,
+        "feed_g": 100000,
+        "water_ml": 200000
+       },
+       {
+        "on": "2027-01-29",
+        "written": true,
+        "feed_g": 100000,
+        "water_ml": 200000
+       },
+       {
+        "on": "2027-01-30",
+        "written": true,
+        "feed_g": 100000,
+        "water_ml": 200000
+       },
+       {
+        "on": "2027-01-31",
+        "written": true,
+        "feed_g": 100000,
+        "water_ml": 300000
+       }
+      ],
+      "figures": {
+       "left": 1000,
+       "avg_on": "2027-01-31"
+      }
+     }
+    ],
+    "animals": []
+   },
+   "out": [
+    {
+     "task": "signal:b",
+     "kind": "signal",
+     "due_on": "2027-01-31",
+     "time": null,
+     "about": "b",
+     "n": null,
+     "what": [
+      "water_high"
+     ],
+     "change": {
+      "water_high": 500
+     },
+     "estimated": false
+    },
+    {
+     "task": "daily:b",
+     "kind": "daily",
+     "due_on": "2027-02-01",
+     "time": "07:00",
+     "about": "b",
+     "n": null
+    }
+   ]
+  },
+  {
+   "id": "F079 nine dead after one a day; the day of today counts when it is written",
+   "state": {
+    "today": "2027-02-01",
+    "me": {
+     "id": 1,
+     "can": [
+      "daily",
+      "accept"
+     ]
+    },
+    "farm": {
+     "settings": null
+    },
+    "batches": [
+     {
+      "id": "b",
+      "state": "running",
+      "placed_on": "2027-01-20",
+      "counted_from": "2027-01-31",
+      "days": [
+       {
+        "on": "2027-01-24",
+        "written": true,
+        "dead": 1
+       },
+       {
+        "on": "2027-01-25",
+        "written": true,
+        "dead": 1
+       },
+       {
+        "on": "2027-01-26",
+        "written": true,
+        "dead": 1
+       },
+       {
+        "on": "2027-01-27",
+        "written": true,
+        "dead": 1
+       },
+       {
+        "on": "2027-01-28",
+        "written": true,
+        "dead": 1
+       },
+       {
+        "on": "2027-01-29",
+        "written": true,
+        "dead": 1
+       },
+       {
+        "on": "2027-01-30",
+        "written": true,
+        "dead": 1
+       },
+       {
+        "on": "2027-01-31",
+        "written": true,
+        "dead": 1
+       },
+       {
+        "on": "2027-02-01",
+        "written": true,
+        "dead": 9
+       }
+      ],
+      "figures": {
+       "left": 990,
+       "avg_on": "2027-01-31"
+      }
+     }
+    ],
+    "animals": []
+   },
+   "out": [
+    {
+     "task": "signal:b",
+     "kind": "signal",
+     "due_on": "2027-02-01",
+     "time": null,
+     "about": "b",
+     "n": null,
+     "what": [
+      "dead"
+     ],
+     "change": {
+      "dead": 9
+     },
+     "estimated": false
+    }
+   ]
+  },
+  {
+   "id": "F079 four dead are few, and two known days are too little to compare with",
+   "state": {
+    "today": "2027-02-01",
+    "me": {
+     "id": 1,
+     "can": [
+      "daily",
+      "accept"
+     ]
+    },
+    "farm": {
+     "settings": null
+    },
+    "batches": [
+     {
+      "id": "b",
+      "state": "running",
+      "placed_on": "2027-01-20",
+      "counted_from": "2027-01-31",
+      "days": [
+       {
+        "on": "2027-01-29",
+        "written": true,
+        "feed_g": 100000
+       },
+       {
+        "on": "2027-01-30",
+        "written": true,
+        "feed_g": 100000
+       },
+       {
+        "on": "2027-01-31",
+        "written": true,
+        "feed_g": 50000,
+        "dead": 4
+       }
+      ],
+      "figures": {
+       "left": 1000,
+       "avg_on": "2027-01-31"
+      }
+     }
+    ],
+    "animals": []
+   },
+   "out": [
+    {
+     "task": "daily:b",
+     "kind": "daily",
+     "due_on": "2027-02-01",
+     "time": "07:00",
+     "about": "b",
+     "n": null
+    }
+   ]
+  },
+  {
+   "id": "F074 a vaccine two days before its day, a late one, one that is given, and one that is still far",
+   "state": {
+    "today": "2027-02-01",
+    "me": {
+     "id": 1,
+     "can": [
+      "daily"
+     ]
+    },
+    "farm": {
+     "settings": null
+    },
+    "batches": [],
+    "animals": [],
+    "vaccinations": [
+     {
+      "id": "v1",
+      "batch_id": "b",
+      "animal_id": null,
+      "name": "A",
+      "due_on": "2027-02-03",
+      "until_on": "2027-02-05",
+      "state": "due"
+     },
+     {
+      "id": "v2",
+      "batch_id": null,
+      "animal_id": "c",
+      "name": "B",
+      "due_on": "2027-01-20",
+      "until_on": null,
+      "state": "due"
+     },
+     {
+      "id": "v3",
+      "batch_id": null,
+      "animal_id": null,
+      "name": "C",
+      "due_on": "2027-01-20",
+      "until_on": null,
+      "state": "done"
+     },
+     {
+      "id": "v4",
+      "batch_id": null,
+      "animal_id": null,
+      "name": "D",
+      "due_on": "2027-02-04",
+      "until_on": null,
+      "state": "due"
+     }
+    ]
+   },
+   "out": [
+    {
+     "task": "vaccine:v2",
+     "kind": "vaccine",
+     "due_on": "2027-01-20",
+     "time": null,
+     "about": "c",
+     "n": null,
+     "title": "B",
+     "until": null
+    },
+    {
+     "task": "vaccine:v1",
+     "kind": "vaccine",
+     "due_on": "2027-02-03",
+     "time": null,
+     "about": "b",
+     "n": null,
+     "title": "A",
+     "until": "2027-02-05"
+    }
+   ]
+  },
+  {
+   "id": "F084 less than wanted in the cupboard, one that spoils in ten days, and an empty one that says nothing",
+   "state": {
+    "today": "2027-02-01",
+    "me": {
+     "id": 1,
+     "can": [
+      "daily"
+     ]
+    },
+    "farm": {
+     "settings": null
+    },
+    "batches": [],
+    "animals": [],
+    "items": [
+     {
+      "id": "i1",
+      "kind": "medicine",
+      "in_store": 40,
+      "use_per_day": 0,
+      "low_qty": 100,
+      "expires_on": null
+     },
+     {
+      "id": "i2",
+      "kind": "vaccine",
+      "in_store": 1000,
+      "use_per_day": 0,
+      "low_qty": null,
+      "expires_on": "2027-02-11"
+     },
+     {
+      "id": "i3",
+      "kind": "vaccine",
+      "in_store": 0,
+      "use_per_day": 0,
+      "low_qty": null,
+      "expires_on": "2027-02-02"
+     }
+    ]
+   },
+   "out": [
+    {
+     "task": "stock_low:i1",
+     "kind": "stock_low",
+     "due_on": "2027-02-01",
+     "time": null,
+     "about": "i1",
+     "n": 40
+    },
+    {
+     "task": "expires:i2",
+     "kind": "expires",
+     "due_on": "2027-02-11",
+     "time": null,
+     "about": "i2",
+     "n": 10
+    }
+   ]
+  }
+ ]
 }

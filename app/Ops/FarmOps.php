@@ -75,7 +75,7 @@ class FarmOps
 
     #[Op('item.save', 'buy', [
         'id' => 'required|uuid', 'kind' => 'required|in:feed,medicine,vaccine,semen,other', 'name' => 'required|string|max:120', 'maker' => 'nullable|string|max:80',
-        'stage' => 'nullable|in:starter,grower,finisher,layer,milk,other', 'pack' => 'nullable|integer|min:1', 'price_p' => 'nullable|integer|min:0',
+        'stage' => 'nullable|in:starter,grower,finisher,layer,milk,other', 'pack' => 'nullable|integer|min:1', 'price_p' => 'nullable|integer|min:0', 'cold' => 'boolean', 'low_qty' => 'nullable|integer|between:1,1000000000',
     ])]
     public function item(Operation $op, array $d, bool $accepted = false): array
     {

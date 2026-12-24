@@ -9,6 +9,7 @@ use App\Farm\Holds;
 use App\Farm\Ledger;
 use App\Farm\Standards;
 use App\Farm\Store;
+use App\Farm\Vaccines;
 use App\Models\Batch;
 use App\Models\BatchPlan;
 use App\Models\Farm;
@@ -44,6 +45,7 @@ class FlockOps
             'placed_on' => $op->work_date, 'counted_from' => empty($d['so_far']) ? $op->work_date : max($op->work_date, Calc::dhakaDate($op->received_at->timestamp)),
             'standard_id' => Standards::pick($d['kind'], $d['breed'] ?? null, $op->work_date), 'placed' => $placed, 'chick_g' => $d['chick_g'] ?? null, 'hatchery_id' => $d['party_id'] ?? null, 'state' => 'running']);
         $unit->update(['state' => 'running', 'state_since' => $op->work_date, 'rest_until' => null]);
+        Vaccines::plan($op, $batch);
         $about = ['batch_id' => $batch->id];
         Ledger::move($op, 'birds', ['outside', $about], ['shed', $about], $placed);
 
@@ -133,7 +135,9 @@ class FlockOps
 
     /** What the farmer decided for this batch. Only what is sent changes. */
     #[Op('batch.set', 'batch.open', [
-        'batch_id' => 'required|uuid', 'plan' => 'required|array:widen,light,light_source,lay_months,end_p,rear_p',
+        'batch_id' => 'required|uuid', 'plan' => 'required|array:widen,light,light_source,lay_months,end_p,rear_p,feed',
+        // From which day the next kind of feed is given.
+        'plan.feed' => 'nullable|array|max:6', 'plan.feed.*' => 'array:day,stage', 'plan.feed.*.day' => 'required|integer|between:1,900|distinct', 'plan.feed.*.stage' => 'required|in:starter,grower,finisher,layer',
         'plan.widen' => 'nullable|array|max:20', 'plan.widen.*' => 'integer|between:1,60|distinct',
         'plan.light' => 'nullable|array|max:60', 'plan.light.*' => 'array:day,min', 'plan.light.*.day' => 'required|integer|between:0,900|distinct', 'plan.light.*.min' => 'required|integer|between:0,1440',
         'plan.light_source' => 'nullable|string|max:200',
@@ -191,12 +195,17 @@ class FlockOps
 
     #[Op('batch.sell', 'sell', [
         'batch_id' => 'required|uuid', 'birds' => 'required|integer|min:1', 'weight_g' => 'required|integer|min:1', 'price_p' => 'required|integer|min:0',
+        // Cage by cage: the full weight and the weight of the empty cage. Together they must be the weight that is paid for.
+        'cages' => 'array|max:400', 'cages.*.gross_g' => 'required|integer|between:1,1000000', 'cages.*.empty_g' => 'required|integer|min:0|lt:cages.*.gross_g', 'cages.*.birds' => 'nullable|integer|between:1,500',
         'paid_p' => 'nullable|integer|min:0', 'account' => 'in:'.Pays::ACCOUNTS, 'party_id' => 'nullable|uuid', 'override_reason' => 'nullable|string|min:5|max:300',
     ])]
     public function sell(Operation $op, array $d, bool $accepted = false): array
     {
         $batch = $this->open($op, $d['batch_id']);
         $passed = Holds::check('meat', $op->work_date, 'batch_id', $batch->id, $d['override_reason'] ?? null);
+        if (isset($d['cages']) && array_sum(array_map(fn ($c) => $c['gross_g'] - $c['empty_g'], $d['cages'])) !== $d['weight_g']) {
+            throw new Refused('cages_differ');
+        }
         $amount = Calc::amount($d['weight_g'], $d['price_p']);
         self::managerLimit($amount);
         $about = ['batch_id' => $batch->id];

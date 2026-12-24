@@ -9,6 +9,7 @@ use App\Models\Batch;
 use App\Models\MilkTest;
 use App\Models\Operation;
 use App\Models\Reading;
+use App\Models\StockLot;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
@@ -18,7 +19,11 @@ class DeskOps
     /** Types whose whole effect is in the ledgers, the readings and the rows that Before remembers, so that turning those around undoes them. */
     private const CORRECTABLE = ['batch.daily', 'batch.weigh', 'batch.sell', 'eggs.collect', 'eggs.out', 'milk.record', 'milk.use', 'milk.sell', 'stock.buy', 'expense.add', 'debt.pay', 'purse.move',
         'herd.feed', 'milk.test', 'animal.weigh', 'animal.score', 'animal.group', 'animal.target', 'animal.sell', 'animal.gone', 'calf.care', 'calf.wean',
-        'cow.heat', 'cow.serve', 'cow.check', 'cow.lost', 'cow.calve', 'cow.placenta', 'cow.dry', 'cow.udder'];
+        'cow.heat', 'cow.serve', 'cow.check', 'cow.lost', 'cow.calve', 'cow.placenta', 'cow.dry', 'cow.udder',
+        'treatment.save', 'treatment.use', 'vaccine.save', 'vaccine.give', 'vaccine.skip', 'herd.care',
+        'loan.save', 'loan.pay', 'machine.save', 'partner.move', 'purse.count', 'other.sell', 'debt.offset', 'milk.round', 'feed.mix', 'stock.count', 'plot.cut', 'record.end',
+        'visitor.save', 'safety.save', 'isolate.save', 'power.save', 'air.save', 'waste.save', 'inquiry.save', 'sick.save', 'advice.save', 'plot.save', 'silage.save', 'ration.save',
+        'recipe.save', 'nutrient.save', 'order.save', 'statement.save', 'customer.save', 'own.save'];
 
     #[Op('review.decide', 'accept', ['operation_id' => 'required|integer', 'choice' => 'required|in:same,separate,accept,reject'])]
     public function decide(Operation $op, array $d, bool $accepted = false): array
@@ -88,6 +93,7 @@ class DeskOps
         if (! $member->can($rule->ability) || (! $member->can('accept') && ($old->user_id !== $member->user_id || $old->work_date !== $op->work_date))) {
             throw new Refused('not_allowed');
         }
+        Desk::unlocked($old->work_date);
         $batch = isset($old->data['batch_id']) ? Batch::lockForUpdate()->find($old->data['batch_id']) : null;
         if ($batch?->state === 'closed') {
             throw new Refused('batch_locked');
@@ -98,7 +104,7 @@ class DeskOps
 
         Ledger::reverse($old, $op);
         Before::restore($old);
-        foreach ([Reading::class, AnimalEvent::class, MilkTest::class] as $seen) {
+        foreach ([Reading::class, AnimalEvent::class, MilkTest::class, StockLot::class] as $seen) {
             $seen::where('operation_id', $old->id)->update(['void' => true]);
         }
         $new = null;

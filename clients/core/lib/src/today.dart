@@ -1,5 +1,6 @@
 import 'calc.dart';
 import 'herd.dart';
+import 'signals.dart';
 
 typedef Json = Map<String, dynamic>;
 
@@ -13,6 +14,9 @@ abstract final class Today {
 
   /// Days before the calving to make things ready, and days in which a newborn is looked after.
   static const _readyDays = 14, _careDays = 3;
+
+  /// Days before a vaccine to buy it, and before something in the cupboard spoils.
+  static const _vaccineDays = 2, _expiryDays = 30;
 
   static List<Json> _list(Object? v) => (v as List? ?? const []).cast<Json>();
 
@@ -56,6 +60,10 @@ abstract final class Today {
         set['weigh_days'] as int? ?? 7,
       );
       if (weigh && due.compareTo(today) <= 0) add('weigh:$id', due, about: id);
+      final signal = Signals.flock(b, today, set['signal_percent'] as int? ?? 15);
+      if (signal != null) {
+        add('signal:$id', signal['on'] as String, about: id, more: {...signal}..remove('on'));
+      }
       // Of the steps of a plan only the latest one counts.
       final plan = b['plan'] is Map ? b['plan'] as Map : const {}, placed = b['placed_on'] as String;
       final age = Calc.ageDays(placedOn: placed, on: today);
@@ -74,6 +82,17 @@ abstract final class Today {
       }
     }
 
+    for (final v in _list(s['vaccinations'])) {
+      final due = v['due_on'] as String;
+      if (v['state'] == 'due' && due.compareTo(Calc.addDays(today, _vaccineDays)) <= 0) {
+        add(
+          'vaccine:${v['id']}',
+          due,
+          about: (v['batch_id'] ?? v['animal_id']) as String?,
+          more: {'title': v['name'], 'until': v['until_on']},
+        );
+      }
+    }
     for (final u in _list(s['units'])) {
       final until = u['rest_until'] as String?;
       if (u['state'] == 'resting' && until != null && until.compareTo(today) <= 0) {
@@ -114,6 +133,17 @@ abstract final class Today {
       final left = Calc.daysLeft(stock: i['in_store'] as int, perDay: i['use_per_day'] as int? ?? 0);
       if (i['kind'] == 'feed' && left != null && left <= _lowDays) {
         add('feed_low:${i['id']}', today, about: i['id'] as String, n: left);
+      } else if (i['low_qty'] != null && (i['in_store'] as int) < (i['low_qty'] as int)) {
+        add('stock_low:${i['id']}', today, about: i['id'] as String, n: i['in_store'] as int);
+      }
+      final spoils = i['expires_on'] as String?;
+      if (spoils != null && (i['in_store'] as int) > 0 && spoils.compareTo(Calc.addDays(today, _expiryDays)) <= 0) {
+        add(
+          'expires:${i['id']}',
+          spoils,
+          about: i['id'] as String,
+          n: Calc.ageDays(placedOn: today, on: spoils),
+        );
       }
     }
 

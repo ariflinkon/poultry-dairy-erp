@@ -5,6 +5,7 @@ namespace App\Ops;
 use App\Calc\Calc;
 use App\Farm\CurrentFarm;
 use App\Farm\License;
+use App\Models\Farm;
 use App\Models\Operation;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +19,7 @@ use ReflectionClass;
  */
 final class Desk
 {
-    private const HANDLERS = [FarmOps::class, FlockOps::class, HatchOps::class, DairyOps::class, CattleOps::class, HealthOps::class, TradeOps::class, WorkOps::class, PeopleOps::class, DeskOps::class];
+    private const HANDLERS = [FarmOps::class, FlockOps::class, HatchOps::class, DairyOps::class, CattleOps::class, HealthOps::class, TradeOps::class, MoneyOps::class, RecordOps::class, WorkOps::class, PeopleOps::class, DeskOps::class];
 
     /** @var array<string, array{0: class-string, 1: string, 2: Op}>|null */
     private static ?array $types = null;
@@ -79,6 +80,7 @@ final class Desk
         if ($entry['work_date'] > Calc::dhakaDate(now()->timestamp)) {
             throw new Refused('future_day');
         }
+        self::unlocked($entry['work_date'], $entry['type']);
         // An entry written before the package ended may arrive later, only from a phone and only by the phone's trusted clock.
         if (! License::mayWrite($client, $entry['device_at'] ?? null)) {
             throw new Refused('package_ended');
@@ -111,10 +113,20 @@ final class Desk
     {
         [$class, $method, $op] = self::types()[$waiting->type];
         $data = Validator::make($waiting->data, $op->rules)->validate();
+        self::unlocked($waiting->work_date, $waiting->type);
         $result = app($class)->{$method}($waiting, $data, accepted: true);
         $waiting->update(['status' => 'done', 'result' => $result]);
 
         return $result;
+    }
+
+    /** A closed month stays as it is. */
+    public static function unlocked(string $day, string $type = ''): void
+    {
+        $until = Farm::whereKey(app(CurrentFarm::class)->id())->value('locked_until');
+        if ($until !== null && $day <= $until && ! str_starts_with($type, 'month.')) {
+            throw new Refused('month_locked', ['until' => $until]);
+        }
     }
 
     private static function again(Operation $old, string $hash): array

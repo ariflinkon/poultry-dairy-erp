@@ -15,11 +15,14 @@ use App\Models\LedgerLine;
 use App\Models\Membership;
 use App\Models\Operation;
 use App\Models\Party;
+use App\Models\StockLot;
 use App\Models\Task;
 use App\Models\TaskMark;
 use App\Models\Treatment;
 use App\Models\Unit;
 use App\Models\User;
+use App\Models\Vaccination;
+use Illuminate\Support\Collection;
 
 /** What this person may see of the farm, as one answer. What they may not see is not in it, not even as an empty field. */
 final class FarmState
@@ -66,6 +69,8 @@ final class FarmState
             'files' => $here(File::where('removed', false)->whereNull('part')->where(fn ($q) => $q->where('work_date', '>=', Calc::addDays($today, -30))->orWhereIn('animal_id', $animals->pluck('id'))))->orderByDesc('created_at')->limit(500)->get()
                 ->concat(File::where('removed', false)->whereNotNull('part')->whereIn('animal_id', $animals->pluck('id'))->orderByDesc('created_at')->get()->unique(fn ($f) => $f->animal_id.$f->part))
                 ->map->only('id', 'kind', 'part', 'unit_id', 'batch_id', 'animal_id', 'work_date', 'mime', 'bytes', 'note'),
+            'vaccinations' => self::vaccinations($batches->pluck('id')->all(), $animals, $own === null, $today),
+            'vaccine_plans' => Vaccines::lists($farm->kinds),
             // Everybody who writes or sells needs the lock, also without a network. Why the medicine was given is for health only.
             'holds' => Treatment::where('state', '!=', 'void')->where(fn ($q) => $q->whereIn('batch_id', $batches->pluck('id'))->orWhereIn('animal_id', $animals->pluck('id')))
                 ->get()->map(fn ($t) => $t->only('id', 'batch_id', 'animal_id', 'starts_on', 'last_dose_on', 'meat_days', 'milk_days', 'egg_days', ...($member->can('see.health') ? ['medicine', 'reason', 'dose', 'antibiotic', 'advised_by', 'period_source', 'state'] : []))
@@ -108,6 +113,13 @@ final class FarmState
         return $state;
     }
 
+    private static function vaccinations(array $batches, Collection $animals, bool $all, string $today): array
+    {
+        return Vaccination::where(fn ($q) => $q->whereIn('batch_id', $batches)->orWhereIn('animal_id', $animals->pluck('id'))->when($all, fn ($q) => $q->orWhereNotNull('species')))
+            ->where(fn ($q) => $q->where('state', 'due')->orWhereNotNull('batch_id')->orWhere('done_on', '>=', Calc::addDays($today, -400)))->orderBy('due_on')->orderBy('id')->get()
+            ->map->only('id', 'batch_id', 'animal_id', 'species', 'name', 'way', 'due_on', 'until_on', 'repeat_days', 'source', 'state', 'done_on', 'count', 'vials', 'item_id', 'lot_no', 'expires_on', 'cold', 'given_by', 'reason')->all();
+    }
+
     private static function layWeeks(Batch $batch, string $today): array
     {
         $from = LedgerLine::where('ledger', 'eggs')->where('account', 'laid')->where('batch_id', $batch->id)->min('work_date');
@@ -121,12 +133,28 @@ final class FarmState
         return array_values(array_filter(array_unique(array_merge(...array_values(config('roles')))), fn ($a) => $member->can($a)));
     }
 
+    /** The first day on which something that is still in store spoils. What came first is used first, so the newest deliveries are left. */
+    private static function spoils(?Collection $lots, int $left): ?string
+    {
+        $first = null;
+        foreach ($lots ?? [] as $lot) {
+            if ($left <= 0) {
+                break;
+            }
+            $left -= $lot->qty;
+            $first = $lot->expires_on === null ? $first : min($first ?? $lot->expires_on, $lot->expires_on);
+        }
+
+        return $first;
+    }
+
     private static function items(bool $money, string $today): array
     {
         $stock = LedgerBalance::where('ledger', 'stock')->where('account', 'store')->pluck('qty', 'item_id');
 
         $used = DayBook::usePerDay($today);
+        $lots = StockLot::where('void', false)->orderByDesc('work_date')->orderByDesc('id')->get()->groupBy('item_id');
 
-        return Item::orderBy('name')->get()->map(fn ($i) => $i->only('id', 'kind', 'name', 'maker', 'stage', 'pack', ...($money ? ['price_p'] : [])) + ['in_store' => (int) ($stock[$i->id] ?? 0), 'use_per_day' => $used[$i->id] ?? 0])->all();
+        return Item::orderBy('name')->get()->map(fn ($i) => $i->only('id', 'kind', 'name', 'maker', 'stage', 'pack', 'cold', 'low_qty', ...($money ? ['price_p'] : [])) + ['in_store' => (int) ($stock[$i->id] ?? 0), 'use_per_day' => $used[$i->id] ?? 0, 'expires_on' => self::spoils($lots->get($i->id), (int) ($stock[$i->id] ?? 0))])->all();
     }
 }

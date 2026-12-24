@@ -55,4 +55,9 @@ return [
     'wipe' => 'The owner has removed this phone.',
     'app_not_in_package' => 'Your package does not include the mobile app. Use it on a computer.',
     'web_not_in_package' => 'Your package does not include the web. Use the mobile app.',
+    'month_locked' => 'The books are closed up to :until. The owner can open them again.',
+    'already_locked' => 'Already closed up to :until. Choose a later day.',
+    'shares_over' => 'The shares of all partners together pass 100%. :left% is left.',
+    'more_than_mixed' => 'The mixed feed cannot weigh more than its ingredients. Check the weights.',
+    'cages_differ' => 'The cages do not add up to the total weight. Look at them again.',
 ];
