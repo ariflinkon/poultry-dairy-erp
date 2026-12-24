@@ -10,6 +10,7 @@ import 'look.dart';
 import 'notes.dart';
 import 'parts.dart';
 import 'reports.dart';
+import 'sensors.dart';
 import 'stock.dart';
 import 'work.dart';
 
@@ -116,6 +117,7 @@ class BookPage extends StatelessWidget {
             under: tr('যে বাড়িতে আলাদা, শুধু সেটি বদলান', 'Change only the house that is different'),
             onTap: () => open(context, const MilkRoundPage()),
           ),
+        if (kind == 'air') const SensorLines(),
         for (final r in [...open_, ...over]) RecordLine(r),
         if (all.isEmpty)
           Empty(

@@ -267,6 +267,20 @@ abstract final class EntryWords {
       ),
       'share.add' => (icon: 'ui/share-network', title: tr('লিংক বানানো', 'Link made'), under: where),
       'share.end' => (icon: 'ui/share-network', title: tr('লিংক বন্ধ', 'Link ended'), under: null),
+      'vet.link' || 'vet.end' => (
+        icon: 'ui/stethoscope',
+        title: type == 'vet.link'
+            ? tr('ডাক্তারকে লিঙ্ক দেওয়া', 'Link given to a vet')
+            : tr('ডাক্তারের লিঙ্ক বন্ধ', 'Link of a vet ended'),
+        under: d['name'] as String?,
+      ),
+      'sensor.add' || 'sensor.end' => (
+        icon: 'ui/thermometer-simple',
+        title: type == 'sensor.add'
+            ? tr('তাপমাত্রার যন্ত্র যোগ', 'Device added')
+            : tr('তাপমাত্রার যন্ত্র বন্ধ', 'Device ended'),
+        under: d['name'] as String?,
+      ),
       'treatment.save' => (
         icon: 'farm/syringe',
         title: tr('চিকিৎসা', 'Treatment'),

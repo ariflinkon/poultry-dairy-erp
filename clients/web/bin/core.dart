@@ -298,6 +298,20 @@ final _all = <String, Object? Function(List<dynamic> a)>{
     };
   },
   'moneyLine': (a) => MoneyWords.line(a[0] as String),
+  'sensor': (a) {
+    final r = a[0] as Json;
+    return _row(
+      Shelf.sensor(
+        r,
+        where: [
+          for (final u in _view['units'] as List)
+            if ((u as Map)['id'] == r['unit_id']) '${u['name']}',
+        ].join(),
+        today: _view['today'] as String,
+      ),
+    );
+  },
+  'sensorSetup': (a) => Shelf.sensorSetup(url: a[0] as String, key: a[1] as String),
   'around': (a) {
     final p = a[0] as Json;
     return {

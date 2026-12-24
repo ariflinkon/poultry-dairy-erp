@@ -106,6 +106,9 @@ export const Core = {
     mix: (limits: unknown) => ask<{ grams: Record<string, number>; kg_p: number; holds: Record<string, number>; fails: (string | null)[]; unknown: string[] } | null>('mix', limits),
     moneyLine: (grade: string) => ask<string>('moneyLine', grade),
     around: (price: unknown) => ask<{ what: string; each: string; price: string; old: boolean }>('around', price),
+    sensor: (s: unknown) => ask<Row>('sensor', s),
+    /** What the device has to send, to pass on to the one who sets it up. */
+    sensorSetup: (url: string, key: string) => ask<string>('sensorSetup', url, key),
     qr: (text: string) => ask<string[]>('qr', text),
 };
 

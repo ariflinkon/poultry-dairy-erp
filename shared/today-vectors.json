@@ -2236,6 +2236,97 @@
     }
    },
    "out": []
+  },
+  {
+   "id": "F092 a device that reads too hot, too much ammonia or nothing at all is a task of its house",
+   "state": {
+    "today": "2027-02-01",
+    "me": {
+     "id": 1,
+     "can": [
+      "daily"
+     ]
+    },
+    "batches": [],
+    "sensors": [
+     {
+      "id": "s1",
+      "name": "T1",
+      "unit_id": "u1",
+      "wrong": "hot",
+      "last": {
+       "temp_c10": 341
+      }
+     },
+     {
+      "id": "s2",
+      "name": "T2",
+      "unit_id": "u1",
+      "wrong": "ammonia",
+      "last": {
+       "temp_c10": 300,
+       "ammonia_x10": 260
+      }
+     },
+     {
+      "id": "s3",
+      "name": "T3",
+      "unit_id": "u1",
+      "wrong": "silent",
+      "last": {}
+     },
+     {
+      "id": "s4",
+      "name": "T4",
+      "unit_id": "u1",
+      "wrong": null,
+      "last": {
+       "temp_c10": 300
+      }
+     }
+    ],
+    "farm": {
+     "settings": null
+    }
+   },
+   "out": [
+    {
+     "task": "sensor:s1",
+     "kind": "sensor",
+     "due_on": "2027-02-01",
+     "time": null,
+     "about": "u1",
+     "n": 341,
+     "title": "T1",
+     "what": [
+      "hot"
+     ]
+    },
+    {
+     "task": "sensor:s2",
+     "kind": "sensor",
+     "due_on": "2027-02-01",
+     "time": null,
+     "about": "u1",
+     "n": 260,
+     "title": "T2",
+     "what": [
+      "ammonia"
+     ]
+    },
+    {
+     "task": "sensor:s3",
+     "kind": "sensor",
+     "due_on": "2027-02-01",
+     "time": null,
+     "about": "u1",
+     "n": null,
+     "title": "T3",
+     "what": [
+      "silent"
+     ]
+    }
+   ]
   }
  ]
 }

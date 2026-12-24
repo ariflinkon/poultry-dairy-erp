@@ -264,6 +264,28 @@ abstract final class TaskWords {
         title: tr('সপ্তাহের নিরাপত্তা তালিকা', 'Safety list of the week'),
         under: null,
       ),
+      'sensor' => switch ((task['what'] as List).first) {
+        'silent' => (
+          icon: 'ui/thermometer-simple',
+          title: tr('${task['title']} থেকে খবর আসছে না', 'No word from ${task['title']}'),
+          under: joined(tr('যন্ত্রের বিদ্যুৎ ও ইন্টারনেট দেখুন', 'see to its power and network'), where),
+        ),
+        'ammonia' => (
+          icon: 'ui/wind',
+          title: joined(tr('অ্যামোনিয়া ${Say.fixed(n!, 1)} ppm', 'ammonia ${Say.fixed(n, 1)} ppm'), where),
+          under: tr('বাতাস চলাচল ও ভেজা লিটার দেখুন', 'see to the air and to wet litter'),
+        ),
+        final what => (
+          icon: 'ui/thermometer-simple',
+          title: joined(
+            what == 'hot'
+                ? tr('এখন গরম ${Say.fixed(n!, 1)}°C', 'now ${Say.fixed(n, 1)}°C, too hot')
+                : tr('এখন ঠান্ডা ${Say.fixed(n!, 1)}°C', 'now ${Say.fixed(n, 1)}°C, too cold'),
+            where,
+          ),
+          under: tr('আপনার দেওয়া সীমার বাইরে', 'outside the limits you gave'),
+        ),
+      },
       'hot' => (
         icon: 'ui/sun',
         title: tr(

@@ -199,9 +199,7 @@ class _MilkRoundPageState extends State<MilkRoundPage> {
     final sum = houses.fold(0, (a, h) => a + ml(h));
     final held = here
         .list('animals')
-        .any(
-          (a) => Holds.on(here.list('holds'), product: 'milk', date: _day, animalId: a['id'] as String).isNotEmpty,
-        );
+        .any((a) => Holds.on(here.list('holds'), product: 'milk', date: _day, animalId: a['id'] as String).isNotEmpty);
     return Sheet(
       title: tr('বাড়ি বাড়ি দুধ', 'Milk round'),
       under: tr('মোট ${Units.litre(sum)}', '${Units.litre(sum)} in all'),

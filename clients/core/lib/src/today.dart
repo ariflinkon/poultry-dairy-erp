@@ -229,6 +229,26 @@ abstract final class Today {
         break;
       }
     }
+    for (final r in _list(s['sensors'])) {
+      if (r['wrong'] case final String wrong) {
+        final last = r['last'] is Map ? r['last'] as Map : const {};
+        final n = switch (wrong) {
+          'hot' || 'cold' => last['temp_c10'] as int?,
+          'ammonia' => last['ammonia_x10'] as int?,
+          _ => null,
+        };
+        add(
+          'sensor:${r['id']}',
+          today,
+          about: r['unit_id'] as String?,
+          n: n,
+          more: {
+            'title': r['name'],
+            'what': [wrong],
+          },
+        );
+      }
+    }
     // The forecast against the farmer's own marks, for today and tomorrow. Without a mark nothing is said.
     final around = s['around'], weather = around is Map ? around['weather'] : null;
     final settings = (s['farm'] as Json)['settings'], set = settings is Map ? settings : const {};

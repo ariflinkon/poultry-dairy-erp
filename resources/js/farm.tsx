@@ -62,12 +62,13 @@ export type Milking = { on: string; session: 'am' | 'pm'; cows: Record<string, n
 export type Person = { id: number; name: string; role: string; phone: string | null; unit_ids: string[] | null; extra: string[] | null; pin: boolean };
 export type Waiting = { id: number; type: string; work_date: string; data: Record<string, unknown>; status: string; who: string | null; code: string | null; message: string };
 export type FileRow = { id: string; kind: string; unit_id: string | null; batch_id: string | null; animal_id: string | null; about_id?: string | null; work_date: string; note: string | null; part?: 'face' | 'left' | 'right' | null };
+export type Sensor = { id: string; name: string; unit_id: string; at: number | null; wrong: 'hot' | 'cold' | 'ammonia' | 'silent' | null; until: string };
 export type State = {
     today: string;
     me: { id: number; name: string; role: string; can: string[] };
     farm: { name: string; district?: string | null; upazila?: string | null; kinds: string[]; mode: string; settings: Record<string, unknown> | unknown[] | null };
     breeds: { kind: string; code: string; name: string }[];
-    units?: Unit[]; batches?: Batch[]; animals?: Animal[]; items?: Item[]; milk?: Milking[]; people?: Person[]; past?: Past[]; plans?: BatchPlan[]; hatches?: Hatch[]; vaccinations?: Vaccination[]; vaccine_plans?: { id: number; name: string; source: string; kinds: string[] }[]; holds?: Hold[]; books?: Record<string, Record<string, unknown>[]>; around?: Around; links?: { id: string; name: string; until: string }[]; parties?: Party[]; services?: Service[]; calvings?: { id: string; animal_id: string; placenta: string }[]; gone?: Left[]; shares?: Share[]; milk_days?: { on: string }[]; tank_ml?: number; milk_price_p?: number | null; waiting?: Waiting[]; files?: FileRow[];
+    units?: Unit[]; batches?: Batch[]; animals?: Animal[]; items?: Item[]; milk?: Milking[]; people?: Person[]; past?: Past[]; plans?: BatchPlan[]; hatches?: Hatch[]; vaccinations?: Vaccination[]; vaccine_plans?: { id: number; name: string; source: string; kinds: string[] }[]; holds?: Hold[]; books?: Record<string, Record<string, unknown>[]>; around?: Around; links?: { id: string; name: string; until: string }[]; sensors?: Sensor[]; parties?: Party[]; services?: Service[]; calvings?: { id: string; animal_id: string; placenta: string }[]; gone?: Left[]; shares?: Share[]; milk_days?: { on: string }[]; tank_ml?: number; milk_price_p?: number | null; waiting?: Waiting[]; files?: FileRow[];
     standards?: Record<string, { days?: { day: number; weight_g?: number | null; temp_c10?: number | null; light_min?: number | null }[]; source?: string }>;
     purses?: Record<string, number>;
     day?: { on: string; dead: number; culled: number; feed_g: number; eggs: number; milk_ml: number; cost_p?: number; income_p?: number };

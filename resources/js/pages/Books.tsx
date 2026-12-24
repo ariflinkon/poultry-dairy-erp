@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { Core, Say, Units, tr, type BookRecord, type Json, type ShelfBook } from '../core';
-import { animalIcon, animalName, call, useFarm } from '../farm';
+import { animalIcon, animalName, call, useFarm, type Sensor } from '../farm';
 import { EntryForm, WriteButton } from '../entryform';
-import { Ask, Band, Button, cx, Drawer, Empty, Failed, Line, Loading, Panel, Pic, useOpen, useServer } from '../parts';
+import { Ask, Band, Button, cx, Drawer, Empty, Failed, Form, Line, Loading, NumberField, Panel, Pic, Pick, TextField, useOpen, useServer } from '../parts';
 import { Photos } from '../Photos';
 import { Link, usePath } from '../route';
 import { MilkRoundForm, PartiesPart } from './Debts';
@@ -68,7 +68,61 @@ function RoundButton() {
 }
 
 const bookPart = (b: ShelfBook): ReactNode =>
-    ({ vaccines: <VaccinesPart />, medicines: <MedicinesPart />, stock: <StockPart />, parties: <PartiesPart /> })[b.book] ?? <RecordsPart book={b} />;
+    ({ vaccines: <VaccinesPart />, medicines: <MedicinesPart />, stock: <StockPart />, parties: <PartiesPart />, air: <><SensorsPart /><RecordsPart book={b} /></> })[b.book] ?? <RecordsPart book={b} />;
+
+/** Devices that send the air of a house by themselves (F092). Without one it is written by hand. */
+function SensorsPart() {
+    const { s, can, reload } = useFarm();
+    const open = useOpen();
+    const all = s.sensors ?? [], manage = can('farm.manage');
+    if (!all.length && !manage) return null;
+    const end = (x: Sensor) =>
+        open(<Ask alarm title={tr(`${x.name}: যন্ত্রটি বন্ধ করবেন?`, `End ${x.name}?`)} words={tr('এর চাবি আর চলবে না। আগের মাপ খাতায় থাকবে।', 'Its key stops working. What it measured stays in the book.')} yes={tr('বন্ধ করুন', 'End it')} onClose={() => open(null)}
+            onYes={async () => { await call('POST', 'shares/end', { id: x.id }); await reload(); }} />);
+    return (
+        <Panel title={tr('নিজে মাপে এমন যন্ত্র', 'Devices that measure by themselves')} under={all.length ? undefined : tr('তাপমাত্রা, আর্দ্রতা বা অ্যামোনিয়ার যন্ত্র থাকলে যোগ করুন। না থাকলে নিচে হাতে লিখুন।', 'Add one if you have it. If not, write by hand below.')}
+            action={manage && s.units?.length ? <Button icon="ui/plus" onClick={() => open(<SensorForm />)}>{tr('যন্ত্র যোগ করুন', 'Add a device')}</Button> : undefined}>
+            {all.length > 0 && <ul className="list">{all.map((x) => { const r = Core.sensor(x); return <Line key={x.id} icon={r.icon} title={r.title} under={r.under} value={r.value} tone={x.wrong ? 'watch' : undefined} after={manage ? <span className="row-buttons"><Button onClick={() => end(x)}>{tr('বন্ধ করুন', 'End it')}</Button></span> : undefined} />; })}</ul>}
+        </Panel>
+    );
+}
+
+function SensorForm() {
+    const { s, tell, reload } = useFarm();
+    const open = useOpen();
+    const [name, setName] = useState('');
+    const [unit, setUnit] = useState(s.units!.length === 1 ? s.units![0].id : '');
+    const [low, setLow] = useState<number | null>(null);
+    const [high, setHigh] = useState<number | null>(null);
+    const [ammonia, setAmmonia] = useState<number | null>(null);
+    const [made, setMade] = useState<string | null>(null);
+    const close = () => { open(null); if (made) void reload(); };
+    const crossed = low !== null && high !== null && low >= high;
+    const save = async () => {
+        const got = await call<{ url: string; key: string }>('POST', 'sensors', { id: crypto.randomUUID(), name: name.trim(), unit_id: unit, low_c10: low, high_c10: high, ammonia_x10: ammonia });
+        setMade(Core.sensorSetup(got.url, got.key));
+    };
+    const title = tr('যন্ত্র যোগ করুন', 'Add a device');
+    if (made) {
+        return (
+            <Drawer title={title} icon="ui/thermometer-simple" onClose={close}>
+                <div className="form-fields made"><p className="hint">{tr('চাবিটি আর দেখানো হবে না। যিনি যন্ত্র বসাবেন তাঁকে এখনই পাঠিয়ে দিন।', 'The key is not shown again. Send it now to the one who sets up the device.')}</p><SendText text={made} tell={tell} /></div>
+            </Drawer>
+        );
+    }
+    return (
+        <Drawer title={title} icon="ui/thermometer-simple" onClose={close}><Form save={save} onDone={() => {}} ready={!!name.trim() && !!unit} lacks={crossed ? tr('নিচের সীমা উপরের সীমার কম হবে', 'The lower limit must be below the upper one') : null}>
+            <TextField title={tr('যন্ত্রের নাম', 'Name of the device')} value={name} onChange={setName} maxLength={60} />
+            <Pick<string> title={tr('কোন ঘরে', 'In which house')} chosen={[unit]} onPick={setUnit} choices={s.units!.map((u) => ({ value: u.id, words: u.name }))} />
+            <p className="hint">{tr('কোন সীমার বাইরে গেলে আজকের কাজে জানাবে, তা আপনি ঠিক করুন। খালি রাখলে শুধু মাপ লেখা হবে।', 'Choose the limits outside which it stands in the work of today. Left empty, it only measures.')}</p>
+            <div className="pair">
+                <NumberField title={tr('এর নিচে হলে', 'Colder than')} unit="°C" places={1} value={low} onChange={setLow} />
+                <NumberField title={tr('এর বেশি হলে', 'Hotter than')} unit="°C" places={1} value={high} onChange={setHigh} />
+            </div>
+            <NumberField title={tr('অ্যামোনিয়া এর বেশি হলে', 'Ammonia above')} unit="ppm" places={1} value={ammonia} onChange={setAmmonia} />
+        </Form></Drawer>
+    );
+}
 
 /** The lines of one book, what is still open first. */
 function RecordsPart({ book }: { book: ShelfBook }) {

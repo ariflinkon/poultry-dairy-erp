@@ -283,6 +283,7 @@ class _TaskLine extends StatelessWidget {
     'hold_ends' => MedicinePage(_id),
     'feed_step' => BatchScreen(task['about'] as String),
     'hot' || 'cold' => const AroundPage(),
+    'sensor' => const BookPage('air'),
     'own' when task['group'] is String => GroupPage(task['group'] as String),
     _ => null,
   };

@@ -7,6 +7,7 @@ use App\Http\Controllers\FilesController;
 use App\Http\Controllers\HistoryController;
 use App\Http\Controllers\PapersController;
 use App\Http\Controllers\PeopleController;
+use App\Http\Controllers\SensorsController;
 use App\Http\Controllers\SharesController;
 use App\Http\Controllers\SignInController;
 use App\Http\Controllers\VetLinkController;
@@ -20,6 +21,9 @@ Route::middleware('throttle:20,1,door')->prefix('v1')->group(function () {
     Route::post('phone/pin', [PeopleController::class, 'pinSignIn']);
 });
 
+// A device in a house, with a key that can only write the air of that house.
+Route::post('v1/sensor', [SensorsController::class, 'take'])->middleware('throttle:60,1,sensor');
+
 Route::prefix('v1')->middleware(['throttle:farm', EnterFarm::class])->group(function () {
     Route::get('state', [EntriesController::class, 'state']);
     Route::post('entries', [EntriesController::class, 'store']);
@@ -28,6 +32,7 @@ Route::prefix('v1')->middleware(['throttle:farm', EnterFarm::class])->group(func
     Route::get('files/{id}', [FilesController::class, 'show'])->whereUuid('id');
     Route::post('shares', [SharesController::class, 'store']);
     Route::post('shares/end', [SharesController::class, 'end']);
+    Route::post('sensors', [SensorsController::class, 'store']);
     Route::post('vet-links', [VetLinkController::class, 'store']);
     Route::get('books/{what}', BooksController::class)->whereIn('what', ['profit', 'balance', 'buyers', 'feeds', 'party', 'antibiotics', 'excel']);
     Route::middleware('throttle:20,1,papers')->group(function () {

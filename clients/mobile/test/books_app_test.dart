@@ -34,7 +34,10 @@ void main() {
   }
 
   bool ready(WidgetTester tester) => tester.widget<Go>(find.widgetWithText(Go, 'সেভ করুন').last).onTap != null;
-  List<Json> sent(FakeServer s, String type) => [for (final e in s.got) if (e['type'] == type) e['data'] as Json];
+  List<Json> sent(FakeServer s, String type) => [
+    for (final e in s.got)
+      if (e['type'] == type) e['data'] as Json,
+  ];
 
   testWidgets('every book of every shelf opens with what is in it, and each line too', (tester) async {
     final here = await openApp(tester, phone, bookFarm(), size: tall);
@@ -84,7 +87,10 @@ void main() {
     await settle(tester);
     await tapOn(tester, 'সেভ করুন');
     final data = sent(server, 'treatment.save').single;
-    expect((data['animal_id'], data['medicine'], data['milk_days'], data['period_source']), (cowId(0), 'টেস্টসিলিন', 3, 'বোতলের লেবেল'));
+    expect(
+      (data['animal_id'], data['medicine'], data['milk_days'], data['period_source']),
+      (cowId(0), 'টেস্টসিলিন', 3, 'বোতলের লেবেল'),
+    );
     expect(Holds.on(here.list('holds'), product: 'milk', date: here.today, animalId: cowId(0)), isNotEmpty);
     // Meat was not answered: unknown is held, not free.
     expect(Holds.on(here.list('holds'), product: 'meat', date: '2027-12-31', animalId: cowId(0)), isNotEmpty);
@@ -102,7 +108,10 @@ void main() {
   testWidgets('F074 a vaccine that is due is done only by writing it, with the vials that are needed', (tester) async {
     final server = bookFarm();
     final here = await openApp(tester, phone, server, size: tall);
-    await tapOn(tester, TaskWords.of(here.farm, Today.tasks(here.farm).firstWhere((t) => t['kind'] == 'vaccine')).title);
+    await tapOn(
+      tester,
+      TaskWords.of(here.farm, Today.tasks(here.farm).firstWhere((t) => t['kind'] == 'vaccine')).title,
+    );
     expect(find.text('রানীক্ষেত টিকা'), findsOneWidget);
     expect(find.text('২টি ভায়াল'), findsOneWidget);
     await tapOn(tester, 'দেওয়া হয়েছে, লিখুন');
@@ -114,12 +123,20 @@ void main() {
   testWidgets('F096 buying on credit shows what it really costs', (tester) async {
     final server = bookFarm();
     await openApp(tester, phone, server, size: tall);
-    await go(tester, const EntryPage('stock.buy', given: {'item_id': maizeId, 'qty': 1000000, 'cost_p': 5400000, 'cash_p': 5000000, 'credit_days': 60}));
+    await go(
+      tester,
+      const EntryPage(
+        'stock.buy',
+        given: {'item_id': maizeId, 'qty': 1000000, 'cost_p': 5400000, 'cash_p': 5000000, 'credit_days': 60},
+      ),
+    );
     expect(find.textContaining('৪,০০০ বেশি'), findsOneWidget);
     expect(find.textContaining('৪৯%'), findsOneWidget);
   });
 
-  testWidgets('F103 the milk round writes the usual to all houses, and only the other house is touched', (tester) async {
+  testWidgets('F103 the milk round writes the usual to all houses, and only the other house is touched', (
+    tester,
+  ) async {
     final server = bookFarm();
     await openApp(tester, phone, server, size: tall);
     await go(tester, const MilkRoundPage());
@@ -138,7 +155,9 @@ void main() {
     expect(find.text('৳১,০০০'), findsOneWidget);
   });
 
-  testWidgets('F106 a debt is reminded of politely from one’s own phone, and money that came lowers it', (tester) async {
+  testWidgets('F106 a debt is reminded of politely from one’s own phone, and money that came lowers it', (
+    tester,
+  ) async {
     final server = bookFarm();
     final here = await openApp(tester, phone, server, size: tall);
     await go(tester, const PartiesPage());
@@ -209,7 +228,9 @@ void main() {
     final server = bookFarm();
     server.other['vet-links'] = (_, body) {
       final d = jsonDecode(body) as Json;
-      server.state['links'] = [{'id': d['id'], 'name': d['name'], 'until': '2027-02-08'}];
+      server.state['links'] = [
+        {'id': d['id'], 'name': d['name'], 'until': '2027-02-08'},
+      ];
       return {'id': d['id'], 'url': 'http://farm.test/farm/d/secret'};
     };
     server.other['shares/end'] = (_, _) {
@@ -235,9 +256,55 @@ void main() {
     expect(find.text('চলছে'), findsNothing);
   });
 
+  testWidgets('F092 a device for the air is added, its key goes out once, and what it reads stands in the book', (
+    tester,
+  ) async {
+    final server = bookFarm();
+    late Json sent;
+    server.other['sensors'] = (_, body) {
+      sent = jsonDecode(body) as Json;
+      server.state['sensors'] = [
+        {
+          'id': sent['id'],
+          'name': sent['name'],
+          'unit_id': sent['unit_id'],
+          'at': 1801476000,
+          'wrong': 'hot',
+          'last': {'temp_c10': 341},
+        },
+      ];
+      return {'id': sent['id'], 'url': 'http://farm.test/farm/api/v1/sensor', 'key': 'secret-key'};
+    };
+    await openApp(tester, phone, server, size: tall);
+    await go(tester, const BookPage('air'));
+    await tapOn(tester, 'নিজে মাপে এমন যন্ত্র যোগ করুন');
+    await tester.enterText(find.byType(TextField).first, 'থার্মোমিটার');
+    await settle(tester);
+    final units = (server.state['units'] as List).cast<Json>();
+    if (units.length > 1) await tapOn(tester, '${units.first['name']}');
+    await tester.runAsync(() async {
+      await tester.tap(find.text('চাবি বানিয়ে পাঠান'));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await settle(tester);
+    expect(sent['unit_id'], units.first['id']);
+    expect(phone.shared.last, contains('Bearer secret-key'));
+    expect(find.textContaining('৩৪.১°C'), findsOneWidget);
+  });
+
   testWidgets('F079 signals: what to look at, the vet, and no name of a disease', (tester) async {
     await openApp(tester, phone, bookFarm(), size: tall);
-    await go(tester, const SignalPage({'task': 'signal:$batchId', 'kind': 'signal', 'about': batchId, 'due_on': '2027-02-01', 'what': ['feed', 'water'], 'change': {'feed': -220, 'water': -180}}));
+    await go(
+      tester,
+      const SignalPage({
+        'task': 'signal:$batchId',
+        'kind': 'signal',
+        'about': batchId,
+        'due_on': '2027-02-01',
+        'what': ['feed', 'water'],
+        'change': {'feed': -220, 'water': -180},
+      }),
+    );
     expect(find.text('কী কী দেখবেন'), findsOneWidget);
     expect(find.textContaining('এর মানে রোগ নয়'), findsOneWidget);
   });
@@ -258,8 +325,26 @@ void main() {
 
   testWidgets('a worker finds no price, no debt and no report', (tester) async {
     final server = bookFarm();
-    server.state['me'] = {'id': 2, 'name': 'করিম', 'role': 'worker', 'can': ['daily', 'weigh', 'see.production', 'ask.treat']};
-    server.state.removeWhere((k, _) => const {'purses', 'parties', 'people', 'links', 'waiting', 'day', 'past', 'plans', 'hatches', 'holds'}.contains(k));
+    server.state['me'] = {
+      'id': 2,
+      'name': 'করিম',
+      'role': 'worker',
+      'can': ['daily', 'weigh', 'see.production', 'ask.treat'],
+    };
+    server.state.removeWhere(
+      (k, _) => const {
+        'purses',
+        'parties',
+        'people',
+        'links',
+        'waiting',
+        'day',
+        'past',
+        'plans',
+        'hatches',
+        'holds',
+      }.contains(k),
+    );
     for (final i in (server.state['items'] as List).cast<Json>()) {
       i.removeWhere((k, _) => k.endsWith('_p'));
     }
@@ -280,7 +365,17 @@ void main() {
     server.other['history'] = (_, _) => {
       'more': false,
       'rows': [
-        {'id': 88, 'type': 'milk.sell', 'work_date': '2027-02-01', 'status': 'done', 'may_undo': false, 'who': 'রহমান', 'at': server.now, 'written_at': server.now, 'data': {'ml': 5000, 'price_p': 8000}},
+        {
+          'id': 88,
+          'type': 'milk.sell',
+          'work_date': '2027-02-01',
+          'status': 'done',
+          'may_undo': false,
+          'who': 'রহমান',
+          'at': server.now,
+          'written_at': server.now,
+          'data': {'ml': 5000, 'price_p': 8000},
+        },
       ],
     };
     server.other['papers/sale/88'] = (_, _) => 'pdf';

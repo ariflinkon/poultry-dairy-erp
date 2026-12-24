@@ -4,6 +4,7 @@ namespace App\Farm;
 
 use App\Calc\Calc;
 use App\Http\Controllers\FilesController;
+use App\Http\Controllers\SensorsController;
 use App\Http\Controllers\VetLinkController;
 use App\Models\Animal;
 use App\Models\Batch;
@@ -117,6 +118,7 @@ final class FarmState
             $state['links'] = Share::where('kind', VetLinkController::KIND)->whereNull('revoked_at')->where('expires_at', '>', now())->orderBy('expires_at')->get()
                 ->map(fn ($l) => ['id' => $l->id, 'name' => $l->data['name'], 'until' => Calc::dhakaDate($l->expires_at->timestamp)]);
         }
+        $state['sensors'] = SensorsController::state($own);
         if ($own === null) {
             $state['day'] = DayBook::day($today, $money);
         }

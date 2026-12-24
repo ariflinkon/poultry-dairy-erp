@@ -189,6 +189,14 @@ final class Today
                 }
             }
         }
+        foreach ($s['sensors'] ?? [] as $r) {
+            if ($r['wrong'] !== null) {
+                $n = match ($r['wrong']) {
+                    'hot', 'cold' => $r['last']['temp_c10'], 'ammonia' => $r['last']['ammonia_x10'], default => null
+                };
+                $add("sensor:{$r['id']}", $today, null, $r['unit_id'], $n, ['title' => $r['name'], 'what' => [$r['wrong']]]);
+            }
+        }
         // The forecast against the farmer's own marks, for today and tomorrow. Without a mark nothing is said.
         foreach ($s['around']['weather']['days'] ?? [] as $d) {
             if ($d['on'] >= $today && $d['on'] <= Calc::addDays($today, 1)) {

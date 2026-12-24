@@ -187,6 +187,45 @@ abstract final class Shelf {
     ),
   };
 
+  /// The figures of the air of a house, whoever read them.
+  static List<String> air(Map r) => [
+    if (r['temp_c10'] != null) '${Say.fixed(r['temp_c10'] as int, 1)}°C',
+    if (r['humid'] != null) tr('আর্দ্রতা ${Say.number(r['humid'] as int)}%', 'humidity ${r['humid']}%'),
+    if (r['ammonia_x10'] != null)
+      tr(
+        'অ্যামোনিয়া ${Say.fixed(r['ammonia_x10'] as int, 1)} ppm',
+        'ammonia ${Say.fixed(r['ammonia_x10'] as int, 1)} ppm',
+      ),
+  ];
+
+  /// A device that sends the air of a house by itself (F092).
+  static ShelfRow sensor(Json r, {required String where, required String today}) => (
+    icon: 'ui/thermometer-simple',
+    title: '${r['name']}',
+    under: [
+      where,
+      if (r['at'] == null)
+        tr('এখনও কিছু পাঠায়নি', 'has sent nothing yet')
+      else if (r['wrong'] == 'silent')
+        tr('৩ ঘণ্টার বেশি খবর নেই', 'no word for more than 3 hours')
+      else
+        ...air(r['last'] as Map),
+    ].join(', '),
+    value: r['at'] == null ? null : _moment(r['at'] as int, today),
+  );
+
+  static String _moment(int at, String today) {
+    final day = Calc.dhakaDate(utcSeconds: at), minute = (at ~/ 60 + 360) % 1440;
+    final clock = Say.clock('${'${minute ~/ 60}'.padLeft(2, '0')}:${'${minute % 60}'.padLeft(2, '0')}');
+    return day == today ? clock : '${Say.date(day)}, $clock';
+  }
+
+  /// What the one who sets up the device needs, to be sent on.
+  static String sensorSetup({required String url, required String key}) => tr(
+    'যন্ত্রটি এই ঠিকানায় POST করবে:\n$url\n\nHeader:\nAuthorization: Bearer $key\nContent-Type: application/json\n\nতথ্য, যেটি মাপে শুধু সেটি:\n{"temp_c": 30.5, "humidity": 65, "ammonia_ppm": 12}\n\n৫ থেকে ১৫ মিনিট পর পর পাঠালেই হবে।',
+    'The device sends a POST to this address:\n$url\n\nHeader:\nAuthorization: Bearer $key\nContent-Type: application/json\n\nWhat it measures, and only that:\n{"temp_c": 30.5, "humidity": 65, "ammonia_ppm": 12}\n\nOnce in 5 to 15 minutes is enough.',
+  );
+
   static bool _reads(Json view, String b) => switch (b) {
     'vaccines' => view['vaccinations'] != null,
     'medicines' => _can(view, 'see.health'),
@@ -265,13 +304,13 @@ abstract final class Shelf {
         on,
       ),
       'air' => row(where ?? '', [
-        if (r['temp_c10'] != null) '${Say.fixed(r['temp_c10'] as int, 1)}°C',
-        if (r['humid'] != null) tr('আর্দ্রতা ${Say.number(r['humid'] as int)}%', 'humidity ${r['humid']}%'),
-        if (r['ammonia_x10'] != null)
+        ...air(r),
+        if (r['temp_low'] is int && r['temp_low'] != r['temp_high'])
           tr(
-            'অ্যামোনিয়া ${Say.fixed(r['ammonia_x10'] as int, 1)} ppm',
-            'ammonia ${Say.fixed(r['ammonia_x10'] as int, 1)} ppm',
+            'সারা দিনে ${Say.fixed(r['temp_low'] as int, 1)} থেকে ${Say.fixed(r['temp_high'] as int, 1)}°C',
+            '${Say.fixed(r['temp_low'] as int, 1)} to ${Say.fixed(r['temp_high'] as int, 1)}°C that day',
           ),
+        r['sensor'] as String?,
       ], on),
       'waste' => row('${Forms.word('waste', '${r['what']}')}, ${Forms.word('way', '${r['way']}')}', [
         where,

@@ -60,7 +60,10 @@ class SharesController extends Controller
     {
         $me = app(CurrentFarm::class)->membership();
         $share = Share::find($request->validate(['id' => 'required|uuid'])['id']);
-        if (! $me->can($share?->kind === VetLinkController::KIND ? 'people' : 'sell') || ! $share) {
+        $ability = match ($share?->kind) {
+            VetLinkController::KIND => 'people', SensorsController::KIND => 'farm.manage', default => 'sell'
+        };
+        if (! $me->can($ability) || ! $share) {
             return $this->no($share ? 'not_allowed' : 'not_found', $share ? 403 : 404);
         }
         $token = $request->attributes->get('token');
@@ -71,7 +74,7 @@ class SharesController extends Controller
             return response()->json(['ok' => true]);
         }
         $share->update(['revoked_at' => now()]);
-        Desk::note('share.end', ['id' => $share->id, 'animal_id' => $share->about_id], $token->client, $token->device);
+        Desk::note($share->kind === SensorsController::KIND ? 'sensor.end' : 'share.end', ['id' => $share->id] + ($share->kind === SensorsController::KIND ? ['name' => $share->data['name']] : ['animal_id' => $share->about_id]), $token->client, $token->device);
 
         return response()->json(['ok' => true]);
     }

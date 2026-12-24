@@ -430,6 +430,25 @@ test('F110 and F114 profit opens to the lines under it', async () => {
   assert.match(await page.locator('.inside').innerText(), /আয়[\s\S]*খরচ[\s\S]*খাদ্য/);
 });
 
+test('F092 a device gets its key once, and what it sends stands in the book of the air', async () => {
+  await go('/safety/air');
+  await press('যন্ত্র যোগ করুন');
+  await page.getByLabel('যন্ত্রের নাম').fill('শেডের থার্মোমিটার');
+  await page.getByText('শেড ২', { exact: true }).last().click();
+  await page.getByLabel(/^এর বেশি হলে/).fill('33');
+  await page.locator('.form-foot button').click();
+  await page.waitForSelector('.made');
+  const secret = (await page.locator('.made').innerText()).match(/Bearer (\w{40})/)[1];
+  await page.keyboard.press('Escape');
+  const sent = await fetch(`${base}/api/v1/sensor`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${secret}` }, body: '{"temp_c": 34.5}' });
+  assert.equal(sent.status, 200);
+  await go('/safety/air');
+  assert.match(await page.locator('.page').innerText(), /শেডের থার্মোমিটার[\s\S]*৩৪\.৫°C/);
+  assert.equal((await page.content()).includes(secret), false, 'the key is told once');
+  await go('/');
+  assert.match(await page.locator('.page').innerText(), /এখন গরম ৩৪\.৫°C/);
+});
+
 test('F006 the key of the web is nowhere in the page', async () => {
   await go('/');
   const seen = await page.evaluate(() => document.documentElement.outerHTML + document.cookie + JSON.stringify(localStorage));
