@@ -89,7 +89,7 @@ return new class extends Migration
 
         // The starting plan that the owner's brief gives for broilers, with its source. The app asks to compare it with one's own vet.
         DB::table('reference_lists')->insert([
-            'kind' => 'vaccine_plan', 'code' => 'broiler', 'version' => 1, 'name' => 'ব্রয়লার', 'starts_on' => '2026-12-24',
+            'kind' => 'vaccine_plan', 'code' => 'broiler', 'version' => 1, 'name' => 'ব্রয়লার', 'starts_on' => '2021-09-16',
             'source' => 'শেরেবাংলা কৃষি বিশ্ববিদ্যালয়ের পাঠ, https://sau.edu.bd/public/uploads/pdf/dept/class_lecture/27_2021-09-16_6143238e9bdff.pdf',
             'data' => json_encode(['kinds' => ['broiler'], 'rows' => [
                 ['from' => 6, 'to' => 7, 'name' => 'রানীক্ষেত', 'way' => 'চোখ বা নাকে ফোঁটা'],

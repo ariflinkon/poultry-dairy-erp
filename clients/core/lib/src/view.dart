@@ -1,8 +1,12 @@
+import 'package:uuid/uuid.dart';
+
 import 'calc.dart';
 import 'herd.dart';
 import 'holds.dart';
 import 'store.dart';
 import 'today.dart';
+
+part 'view_books.dart';
 
 /// The farm as this phone knows it: the last state of the server, and on top of it what was written here since.
 /// So a number is on the screen at once, also in a shed without a network. The server's answer replaces it later.
@@ -108,6 +112,7 @@ abstract final class FarmView {
     final day = on == today ? s['day'] as Map? : null;
     final batch = _find(s, 'batches', d['batch_id']);
     final f = batch?['figures'] as Json?;
+    if (_applyBooks(s, type, d, on, today)) return;
     switch (type) {
       case 'farm.save':
         final farm = s['farm'] as Json, old = farm['settings'];
@@ -124,9 +129,14 @@ abstract final class FarmView {
               : null,
         });
       case 'item.save':
-        _put(s, 'items', {...d}, {'in_store': 0, 'use_per_day': 0});
+        _put(
+          s,
+          'items',
+          {...d},
+          {'in_store': 0, 'value_p': 0, 'use_per_day': 0, 'cold': false, 'low_qty': null, 'expires_on': null},
+        );
       case 'party.save':
-        if (s['parties'] != null) _put(s, 'parties', {...d}, {'we_owe_p': 0, 'owes_us_p': 0});
+        if (s['parties'] != null) _put(s, 'parties', {...d}, {'we_owe_p': 0, 'owes_us_p': 0, 'age': null});
       case 'batch.place':
         final before = d['so_far'] as Map? ?? const {};
         int gone(String k) => before[k] as int? ?? 0;
@@ -161,6 +171,7 @@ abstract final class FarmView {
         _cost(b, 'chick', bought * (d['price_p'] as int? ?? 0), on);
         _cost(b, 'before', gone('cost_p'), on);
         _list(s, 'batches').add(b);
+        _vaccines(s, b, on);
         _find(s, 'units', d['unit_id'])?.addAll({'state': 'running', 'state_since': on, 'rest_until': null});
         if (money) _more(day, 'cost_p', bought * (d['price_p'] as int? ?? 0));
         _purse(s, d, -bought * (d['price_p'] as int? ?? 0));
@@ -180,8 +191,7 @@ abstract final class FarmView {
           _more(at, 'feed_g', g);
           _more(f, 'feed_g', g);
           _more(day, 'feed_g', g);
-          _more(item, 'in_store', -g);
-          final worth = Calc.amount(qty: g, priceP: item?['price_p'] as int? ?? 0);
+          final worth = _out(item, g);
           _cost(batch, 'feed', worth, on);
           if (money) _more(day, 'cost_p', worth);
         }
@@ -317,7 +327,10 @@ abstract final class FarmView {
         }
       case 'stock.buy':
         final item = _find(s, 'items', d['item_id']), qty = d['qty'] as int;
-        _more(item, 'in_store', qty);
+        // Of what is in store the first day on which some of it spoils.
+        final spoils = d['expires_on'] as String?, old = item?['expires_on'] as String?;
+        if (spoils != null && (old == null || spoils.compareTo(old) < 0)) item?['expires_on'] = spoils;
+        _in(item, qty, d['cost_p'] as int);
         _purse(s, d, -(d['cost_p'] as int));
         _owe(s, d, d['cost_p'] as int, us: false);
         if (money && qty > 0) item?['price_p'] = Calc.ratio([d['cost_p'] as int, 1000], [qty]);
@@ -389,9 +402,8 @@ abstract final class FarmView {
         var sum = 0;
         for (final x in (d['feed'] as List).cast<Map>()) {
           final g = x['g'] as int, item = _find(s, 'items', x['item_id']);
-          _more(item, 'in_store', -g);
           _more(day, 'feed_g', g);
-          sum += Calc.amount(qty: g, priceP: item?['price_p'] as int? ?? 0);
+          sum += _out(item, g);
         }
         if (!money) break;
         _more(day, 'cost_p', sum);
@@ -411,13 +423,6 @@ abstract final class FarmView {
         }
       case _ when type.startsWith('cow.') || type.startsWith('calf.') || type.startsWith('animal.'):
         _cattle(s, type, d, on, day, money);
-      case 'treatment.save':
-        _put(
-          s,
-          'holds',
-          {...d},
-          {'batch_id': null, 'animal_id': null, 'meat_days': null, 'milk_days': null, 'egg_days': null},
-        );
       case 'task.save':
         _put(s, 'tasks', {...d}, {'for_id': null, 'time': null, 'repeat_days': null});
       case 'task.end':

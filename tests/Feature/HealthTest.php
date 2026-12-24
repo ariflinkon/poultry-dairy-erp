@@ -99,6 +99,7 @@ class HealthTest extends FarmTestCase
         $this->assertSame(10000, $saved['result']['cost_p']);
         $this->done($key, 'treatment.use', ['treatment_id' => $id, 'item_id' => $item, 'used' => 100]);
         $this->assertSame(15000, $this->figures($key, $batch)['costs_p']['medicine']);
+        $this->assertSame(0, $this->figures($key, $batch)['feed_g'], 'medicine is no feed');
         // Taken back, the medicine is in the cupboard again and holds nothing.
         $this->done($key, 'entry.correct', ['operation_id' => $saved['id'], 'reason' => 'ভুল লেখা']);
         $this->assertSame(900, collect($this->state($key)['items'])->firstWhere('id', $item)['in_store']);

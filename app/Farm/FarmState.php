@@ -178,9 +178,10 @@ final class FarmState
     {
         $stock = LedgerBalance::where('ledger', 'stock')->where('account', 'store')->pluck('qty', 'item_id');
 
+        $worth = $money ? LedgerBalance::where('ledger', 'money')->where('account', 'store')->pluck('qty', 'item_id') : [];
         $used = DayBook::usePerDay($today);
         $lots = StockLot::where('void', false)->orderByDesc('work_date')->orderByDesc('id')->get()->groupBy('item_id');
 
-        return Item::orderBy('name')->get()->map(fn ($i) => $i->only('id', 'kind', 'name', 'maker', 'stage', 'pack', 'cold', 'low_qty', ...($money ? ['price_p'] : [])) + ['in_store' => (int) ($stock[$i->id] ?? 0), 'use_per_day' => $used[$i->id] ?? 0, 'expires_on' => self::spoils($lots->get($i->id), (int) ($stock[$i->id] ?? 0))])->all();
+        return Item::orderBy('name')->get()->map(fn ($i) => $i->only('id', 'kind', 'name', 'maker', 'stage', 'pack', 'cold', 'low_qty', ...($money ? ['price_p'] : [])) + ($money ? ['value_p' => (int) ($worth[$i->id] ?? 0)] : []) + ['in_store' => (int) ($stock[$i->id] ?? 0), 'use_per_day' => $used[$i->id] ?? 0, 'expires_on' => self::spoils($lots->get($i->id), (int) ($stock[$i->id] ?? 0))])->all();
     }
 }

@@ -28,7 +28,8 @@ final class Store
     {
         $about = ['item_id' => $item->id];
 
-        return self::take($op, $item, $qty, ['used', $about + $for], [$account, $about + $for]);
+        // What an animal ate counts for its feed conversion; medicine, vaccines and semen must not.
+        return self::take($op, $item, $qty, [($for['grade'] ?? 'feed') === 'feed' ? 'used' : 'given', $about + $for], [$account, $about + $for]);
     }
 
     /**
