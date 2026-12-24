@@ -190,7 +190,9 @@ class CattleTest extends FarmTestCase
     public function test_f045_f046_the_vet_may_look_but_not_milk(): void
     {
         $farm = $this->farm();
-        [$me, $vet, $worker] = [$this->signIn($farm), $this->signIn($farm, 'vet'), $this->signIn($farm, 'worker')];
+        [$me, $vet] = [$this->signIn($farm), $this->signIn($farm, 'vet')];
+        $this->done($me, 'unit.save', ['id' => $barn = $this->id(), 'name' => 'Barn', 'type' => 'barn']);
+        $worker = $this->signIn($farm, 'worker', member: ['unit_ids' => [$barn]]);
         $barn = $this->shed($me, ['type' => 'barn']);
         $cow = $this->cow($me, ['unit_id' => $barn]);
         $this->done($vet, 'cow.udder', ['animal_id' => $cow, 'quarters' => ['lf' => 0, 'rf' => 3, 'lr' => null, 'rr' => 0]]);
@@ -292,5 +294,88 @@ class CattleTest extends FarmTestCase
             $this->assertSame([1, 0, 0], [Ledger::balance('stock', 'store', ['item_id' => $straw]), Ledger::total('money', 'herd'), Ledger::balance('money', 'store', ['item_id' => $feed])]);
             $this->assertSame(100_001 + 9_999 + 777 + 66_667, Ledger::total('money', 'animal'));
         });
+    }
+
+    /** The text of a PDF, as a reader copies it. */
+    private function words(string $pdf): string
+    {
+        $file = tempnam(sys_get_temp_dir(), 'pdf');
+        file_put_contents($file, $pdf);
+        if ($copy = getenv('KEEP_PDF')) {
+            copy($file, $copy.'-'.substr(md5($pdf), 0, 6).'.pdf');
+        }
+        $text = (string) shell_exec('pdftotext -layout '.escapeshellarg($file).' - 2>/dev/null');
+        unlink($file);
+
+        return $text;
+    }
+
+    public function test_f049_files_for_the_bank_show_the_vet_apart_and_only_what_their_maker_may_see(): void
+    {
+        Storage::fake('local');
+        $farm = $this->farm();
+        [$me, $vet] = [$this->signIn($farm), $this->signIn($farm, 'vet')];
+        $this->done($me, 'unit.save', ['id' => $barn = $this->id(), 'name' => 'Barn', 'type' => 'barn']);
+        $worker = $this->signIn($farm, 'worker', member: ['unit_ids' => [$barn]]);
+        $cow = $this->cow($me, ['unit_id' => $barn, 'name' => 'Lakshmi', 'tag' => 'A-11', 'breed' => 'Friesian', 'born_on' => '2022-01-15', 'calved_on' => '2027-01-01', 'lactation' => 2]);
+        $this->done($me, 'milk.record', ['session' => 'am', 'cows' => [['animal_id' => $cow, 'ml' => 8000]]], '2027-01-31');
+        $this->done($me, 'milk.sell', ['ml' => 8000, 'price_p' => 7000, 'paid_p' => 56000, 'account' => 'cash'], '2027-01-31');
+        $this->done($me, 'treatment.save', ['id' => $this->id(), 'animal_id' => $cow, 'medicine' => 'FarmMed', 'reason' => 'fever', 'starts_on' => '2027-01-05', 'last_dose_on' => '2027-01-06'], '2027-01-06');
+        $this->done($vet, 'treatment.save', ['id' => $this->id(), 'animal_id' => $cow, 'medicine' => 'VetMed', 'reason' => 'udder', 'starts_on' => '2027-01-10', 'last_dose_on' => '2027-01-12',
+            'meat_days' => 5, 'milk_days' => 3, 'advised_by' => 'Dr. Rahman', 'period_source' => 'label'], '2027-01-12');
+        $this->withHeader('Authorization', 'Bearer '.$me['secret'])->post('/api/v1/files', ['id' => $this->id(), 'file' => UploadedFile::fake()->image('a.jpg', 1600, 1200), 'work_date' => '2027-02-01', 'animal_id' => $cow, 'part' => 'left'])->assertOk();
+
+        $paper = $this->ask($me, 'GET', "papers/animal/$cow?lang=en")->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $text = $this->words($paper->getContent());
+        $this->assertMatchesRegularExpression('/Written by the vet.*VetMed.*Written by the farm.*FarmMed/s', $text);
+        foreach (['Lakshmi', 'A-11', 'Friesian', '5 years', '8 litres', '৳560', 'period not known', 'withheld 3 days'] as $word) {
+            $this->assertStringContainsString($word, $text);
+        }
+        $this->assertStringNotContainsStringIgnoringCase('gecko', $paper->getContent());
+
+        $seen = $this->words($this->ask($worker, 'GET', "papers/animal/$cow?lang=en")->assertOk()->getContent());
+        $this->assertStringContainsString('Lakshmi', $seen);
+        foreach (['VetMed', 'FarmMed', '৳'] as $word) {
+            $this->assertStringNotContainsString($word, $seen);
+        }
+        $this->ask($worker, 'GET', 'papers/farm')->assertForbidden();
+        $this->ask($this->signIn($this->farm()), 'GET', "papers/animal/$cow")->assertNotFound();
+
+        $whole = $this->words($this->ask($me, 'GET', 'papers/farm?lang=en')->assertOk()->getContent());
+        $this->assertMatchesRegularExpression('/January 2027\s+৳560\s/', $whole);
+        $bangla = $this->ask($me, 'GET', "papers/animal/$cow?lang=bn")->assertOk()->getContent();
+        $this->assertStringContainsString('HindSiliguri', $bangla);
+        $this->words($bangla);
+        $this->words($this->ask($me, 'GET', 'papers/farm?lang=bn')->getContent());
+    }
+
+    public function test_f040_tags_to_print_are_of_the_own_farm_only(): void
+    {
+        $me = $this->signIn($this->farm());
+        foreach (range(1, 23) as $i) {
+            $ids[] = $this->cow($me, ['name' => "Cow $i", 'tag' => "T-$i"]);
+        }
+        $pdf = $this->ask($me, 'GET', 'papers/tags')->assertOk()->getContent();
+        $text = $this->words($pdf);
+        $this->assertSame(23, preg_match_all('/T-\d+/', $text));
+        $this->assertSame(1, preg_match_all('/T-\d+/', $this->words($this->ask($me, 'GET', 'papers/tags?ids='.$ids[4])->getContent())));
+        $this->ask($this->signIn($this->farm()), 'GET', 'papers/tags?ids='.$ids[4])->assertNotFound();
+    }
+
+    public function test_history_of_one_animal_and_its_newest_portraits(): void
+    {
+        Storage::fake('local');
+        $me = $this->signIn($this->farm());
+        [$cow, $other] = [$this->cow($me), $this->cow($me)];
+        $this->done($me, 'cow.heat', ['animal_id' => $cow, 'time' => '06:30', 'signs' => ['stands']]);
+        $this->done($me, 'cow.heat', ['animal_id' => $other, 'time' => '07:30', 'signs' => ['stands']]);
+        $rows = $this->ask($me, 'GET', "history?about=$cow")->assertOk()->getContent();
+        $this->assertStringContainsString($cow, $rows);
+        $this->assertStringNotContainsString($other, $rows);
+        foreach ([$old = $this->id(), $new = $this->id()] as $i => $id) {
+            $this->travel($i)->minutes();
+            $this->withHeader('Authorization', 'Bearer '.$me['secret'])->post('/api/v1/files', ['id' => $id, 'file' => UploadedFile::fake()->image('a.jpg'), 'work_date' => '2026-01-01', 'animal_id' => $cow, 'part' => 'face'])->assertOk();
+        }
+        $this->assertSame([$new], array_column($this->state($me)['files'], 'id'));
     }
 }

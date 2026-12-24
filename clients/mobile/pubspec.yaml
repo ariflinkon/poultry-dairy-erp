@@ -27,6 +27,7 @@ dependencies:
   just_audio: ^0.10.6
   material_ui: ^1.1.0
   mobile_scanner: ^7.5.1
+  nfc_manager: ^4.4.0
   path: ^1.9.1
   path_provider: ^2.1.7
   qr: ^4.0.1

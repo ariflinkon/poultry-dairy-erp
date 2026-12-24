@@ -62,7 +62,9 @@ final class FarmState
             'tasks' => $here(Task::where('ended', false)->where(fn ($q) => $q->whereNull('animal_id')->orWhereIn('animal_id', $animals->pluck('id')))->when($own !== null, fn ($q) => $q->where(fn ($q) => $q->whereNull('for_id')->orWhere('for_id', $member->id))))->orderBy('due_on')->get()
                 ->map->only('id', 'title', 'unit_id', 'batch_id', 'animal_id', 'group', 'for_id', 'due_on', 'time', 'repeat_days'),
             'marks' => TaskMark::where('updated_at', '>', now()->subDays(60))->get()->map->only('task', 'due_on', 'state', 'until'),
-            'files' => $here(File::where('removed', false)->where(fn ($q) => $q->where('work_date', '>=', Calc::addDays($today, -30))->orWhereIn('animal_id', $animals->pluck('id'))))->orderByDesc('created_at')->limit(500)->get()
+            // The portraits of the animals always, of the other photos and notes the newest.
+            'files' => $here(File::where('removed', false)->whereNull('part')->where(fn ($q) => $q->where('work_date', '>=', Calc::addDays($today, -30))->orWhereIn('animal_id', $animals->pluck('id'))))->orderByDesc('created_at')->limit(500)->get()
+                ->concat(File::where('removed', false)->whereNotNull('part')->whereIn('animal_id', $animals->pluck('id'))->orderByDesc('created_at')->get()->unique(fn ($f) => $f->animal_id.$f->part))
                 ->map->only('id', 'kind', 'part', 'unit_id', 'batch_id', 'animal_id', 'work_date', 'mime', 'bytes', 'note'),
             // Everybody who writes or sells needs the lock, also without a network. Why the medicine was given is for health only.
             'holds' => Treatment::where('state', '!=', 'void')->where(fn ($q) => $q->whereIn('batch_id', $batches->pluck('id'))->orWhereIn('animal_id', $animals->pluck('id')))

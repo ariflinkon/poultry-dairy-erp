@@ -50,6 +50,14 @@ class FakePhone implements Phone {
   Future<void> play(Uint8List sound) async {}
   @override
   Future<void> shareText(String text) async => shared.add(text);
+  final files = <String>[];
+  @override
+  Future<void> shareFile(String name, String mime, Uint8List body) async => files.add(name);
+
+  /// Tags that are held to the phone. Null when it cannot read them.
+  Stream<String>? onTags;
+  @override
+  Future<Stream<String>?> tags({required String words}) async => onTags;
   /// What the person says next. Null when the phone cannot listen.
   String? says;
   @override
@@ -141,7 +149,7 @@ class FakeServer {
 
 const everything = [
   'farm.manage', 'daily', 'batch.open', 'batch.close', 'treat', 'hold.override', 'vaccine.plan', 'sell', 'weigh', 'expense', 'buy', //
-  'see.money', 'see.debts', 'see.production', 'see.health', 'month.lock', 'people', 'accept',
+  'see.money', 'see.debts', 'see.production', 'see.health', 'month.lock', 'people', 'accept', 'look',
 ];
 
 /// The answer of the server for a farm that has just begun.
@@ -298,6 +306,64 @@ FakeServer _birds() {
   ];
   before(s, 'hatch.save', {'id': hatch, 'species': 'duck', 'eggs': 120, 'days': 28, 'check_day': 7}, Calc.addDays(t, -8));
   before(s, 'plan.save', {'id': hatch.replaceAll('8', 'b'), 'kind': 'broiler', 'birds': 1000, 'title': 'ঈদুল ফিতর', 'place_on': '2027-02-04', 'sell_on': '2027-03-10', 'unit_id': shed});
+  return s;
+}
+
+const calfId = 'dddddddd-dddd-7ddd-8ddd-dddddddddddd', bullId = 'eeeeeeee-eeee-7eee-8eee-eeeeeeeeeeee', goatId = 'ffffffff-ffff-7fff-8fff-ffffffffffff';
+
+/// A barn with cows at every place of their turn, a calf, a fattening bull and a goat.
+FakeServer cattleFarm({List<String> can = everything, String role = 'owner'}) {
+  final s = FakeServer(jsonDecode(_made['cattle'] ??= jsonEncode(_cattle().state)) as Json);
+  if (role != 'owner') s.state['me'] = {'id': 2, 'name': 'করিম', 'role': role, 'can': can};
+  return s;
+}
+
+FakeServer _cattle() {
+  const t = '2027-02-01';
+  String day(int back) => Calc.addDays(t, -back);
+  final s = FakeServer({
+    ...emptyFarm(kinds: const ['dairy', 'fattening', 'goat'], settings: {'vet_phone': '01700000000', 'high_ml': 6500}),
+    'services': <Json>[], 'calvings': <Json>[], 'gone': <Json>[], 'milk_days': <Json>[], 'tank_ml': 0, 'milk_tests': <Json>[], 'shares': <Json>[], 'milk_price_p': 7000, //
+  });
+  before(s, 'unit.save', {'id': barn, 'name': 'বড় গোয়াল', 'type': 'barn'});
+  before(s, 'item.save', {'id': feed, 'kind': 'feed', 'name': 'দুধের দানাদার', 'pack': 40000});
+  before(s, 'stock.buy', {'item_id': feed, 'qty': 800000, 'cost_p': 4000000}, day(30));
+  before(s, 'purse.move', {'from': 'owner', 'to': 'cash', 'amount_p': 30000000}, day(31));
+  before(s, 'party.save', {'id': party(0), 'kind': 'technician', 'name': 'হাসান টেকনিশিয়ান'});
+  before(s, 'party.save', {'id': party(1), 'kind': 'buyer', 'name': 'জামাল পাইকার'});
+  for (final (i, name, calved, state) in [(0, 'লক্ষ্মী', day(152), 'milking'), (1, 'কাজলী', day(134), 'milking'), (2, 'ধলী', day(20), 'milking'), (3, 'মায়া', day(330), 'milking')]) {
+    before(s, 'animal.save', {
+      'id': cowId(i), 'species': 'cow', 'sex': 'f', 'name': name, 'tag': '${i + 11}', 'unit_id': barn, 'state': state, 'milk_order': i, 'breed': 'ফ্রিজিয়ান', 'born_on': day(1600 + i * 90), //
+      'calved_on': calved, 'lactation': 2, if (i == 1) 'father': 'রাজা',
+    });
+  }
+  before(s, 'cow.heat', {'animal_id': cowId(0), 'time': '06:00', 'signs': ['stands']}, day(57));
+  before(s, 'cow.serve', {'id': oldId(0), 'animal_id': cowId(0), 'time': '17:00', 'way': 'straw', 'sire': 'HF-204', 'technician_id': party(0)}, day(56));
+  before(s, 'cow.check', {'service_id': oldId(0), 'result': 'pregnant'}, day(18));
+  before(s, 'cow.serve', {'id': oldId(3), 'animal_id': cowId(3), 'way': 'straw', 'sire': 'HF-310'}, day(230));
+  before(s, 'cow.check', {'service_id': oldId(3), 'result': 'pregnant'}, day(190));
+  before(s, 'cow.serve', {'id': oldId(1), 'animal_id': cowId(1), 'way': 'straw', 'sire': 'HF-204'}, day(40));
+  for (var back = 20; back >= 1; back--) {
+    before(s, 'milk.record', {
+      'session': 'am',
+      'cows': [for (var i = 0; i < 4; i++) {'animal_id': cowId(i), 'ml': 5600 + i * 500 + back % 3 * 200}],
+    }, day(back));
+  }
+  before(s, 'milk.sell', {'ml': 110000, 'price_p': 7000}, day(1));
+  before(s, 'milk.use', {'way': 'calf', 'ml': 21000}, day(1));
+  before(s, 'animal.save', {'id': calfId, 'species': 'cow', 'sex': 'f', 'name': 'টুনি', 'unit_id': barn, 'state': 'calf', 'born_on': day(2), 'mother_id': cowId(2)});
+  before(s, 'animal.save', {'id': bullId, 'species': 'cow', 'sex': 'm', 'name': 'রাজা', 'unit_id': barn, 'state': 'bull', 'born_on': day(900)});
+  before(s, 'animal.save', {'id': goatId, 'species': 'goat', 'sex': 'f', 'name': 'মিনি', 'unit_id': barn, 'state': 'open', 'calved_on': day(200), 'lactation': 1});
+  before(s, 'animal.weigh', {'animal_id': bullId, 'weight_g': 240000}, day(40));
+  before(s, 'animal.weigh', {'animal_id': bullId, 'weight_g': 264000}, day(10));
+  before(s, 'animal.target', {'animals': [bullId], 'lot': 'কোরবানি ২০২৭', 'target_g': 340000, 'target_on': '2027-05-16'}, day(9));
+  before(s, 'cow.udder', {'animal_id': cowId(0), 'quarters': {'lf': 0, 'rf': 0, 'lr': 3, 'rr': null}}, day(5));
+  before(s, 'animal.score', {'animal_id': cowId(0), 'score_x100': 275}, day(5));
+  before(s, 'herd.feed', {'animals': [for (var i = 0; i < 4; i++) cowId(i)], 'group': 'high', 'feed': [{'item_id': feed, 'g': 20000}]}, day(3));
+  (s.state['animals'] as List).cast<Json>().first['laps'] = [
+    {'from': day(152), 'weeks': [for (var w = 0; w < 21; w++) [w, 9000 + (w < 6 ? w * 900 : 5400 - (w - 6) * 260)]]},
+    {'from': day(520), 'weeks': [for (var w = 0; w < 40; w++) [w, 8000 + (w < 7 ? w * 700 : 4900 - (w - 7) * 180)]]},
+  ];
   return s;
 }
 

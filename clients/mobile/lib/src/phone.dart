@@ -21,6 +21,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 import 'background.dart';
 import 'scale.dart';
+import 'tag.dart';
 
 /// The person closed the browser without signing in.
 class Stopped implements Exception {}
@@ -42,6 +43,7 @@ abstract class Phone {
   Future<Uint8List?> stopRecording();
   Future<void> play(Uint8List sound);
   Future<void> shareText(String text);
+  Future<void> shareFile(String name, String mime, Uint8List body);
 
   /// Turns speech into words with the service of the phone. False when it cannot. [heard] comes again and again while
   /// the person speaks, [ended] when nothing more comes.
@@ -54,6 +56,9 @@ abstract class Phone {
 
   /// The weights of a Bluetooth scale nearby, in grams, as long as somebody listens. Ends with a [ScaleTrouble].
   Stream<int> scale();
+
+  /// The numbers of NFC ear tags held to the phone, as long as somebody listens. Null when this phone cannot read them.
+  Future<Stream<String>?> tags({required String words});
 
   /// Reads the words aloud with the voice of the phone.
   Future<void> speak(String text, {required bool bangla});
@@ -201,6 +206,9 @@ class RealPhone implements Phone {
   @override
   Stream<int> scale() => bluetoothScale();
 
+  @override
+  Future<Stream<String>?> tags({required String words}) => nfcTags(words);
+
   final _voice = FlutterTts();
 
   @override
@@ -212,6 +220,14 @@ class RealPhone implements Phone {
 
   @override
   Future<void> shareText(String text) => SharePlus.instance.share(ShareParams(text: text));
+
+  @override
+  Future<void> shareFile(String name, String mime, Uint8List body) => SharePlus.instance.share(
+    ShareParams(
+      files: [XFile.fromData(body, mimeType: mime, name: name)],
+      fileNameOverrides: [name],
+    ),
+  );
 
   @override
   Future<void> remind(List<Reminder> list, {required String channel}) async {

@@ -411,6 +411,7 @@ class KeepBars extends StatelessWidget {
 void showHow(BuildContext context, Json batch, String key) => showModalBottomSheet<void>(
   context: context,
   isScrollControlled: true,
+  constraints: roomAbove(context),
   backgroundColor: Look.of(context).sheet,
   builder: (context) {
     final look = Look.of(context), how = How.of(batch, key), v = how['value'] as int?;

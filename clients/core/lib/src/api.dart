@@ -42,10 +42,13 @@ class Api {
     await _send(request, const Duration(minutes: 3));
   }
 
-  Future<List<int>> download(String id) async {
+  Future<List<int>> download(String id) => fetch('files/$id');
+
+  /// The bytes of a photo or a paper.
+  Future<List<int>> fetch(String path) async {
     final http.Response answer;
     try {
-      final request = http.Request('GET', base.resolve('api/v1/files/$id'))..headers['Authorization'] = 'Bearer $key';
+      final request = http.Request('GET', base.resolve('api/v1/$path'))..headers['Authorization'] = 'Bearer $key';
       answer = await http.Response.fromStream(await _client.send(request)).timeout(const Duration(seconds: 60));
     } on Exception {
       throw const ApiError('network');

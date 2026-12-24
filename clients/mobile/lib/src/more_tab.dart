@@ -6,6 +6,8 @@ import 'hear.dart';
 import 'here.dart';
 import 'history.dart';
 import 'look.dart';
+import 'herd_rules.dart';
+import 'papers.dart';
 import 'parts.dart';
 import 'people.dart';
 import 'sign_in.dart';
@@ -65,6 +67,13 @@ class MoreTab extends StatelessWidget {
             under: [Units.feedName(here.units.feedUnit), if (here.birds) Units.eggName(here.units.eggUnit)].join(', '),
             onTap: () => open(context, const UnitsPage()),
           ),
+          if (here.cattle)
+            Line(
+              icon: 'farm/cow',
+              title: tr('গোয়ালের নিয়ম', 'Rules of the herd'),
+              under: tr('চক্র, গর্ভকাল, দুধ শুকানো, দুধের দাম', 'Cycle, pregnancy, drying off, price of milk'),
+              onTap: () => open(context, const HerdRulesPage()),
+            ),
           Line(
             icon: 'ui/bell',
             title: tr('মনে করানোর সময়', 'Times of the reminders'),
@@ -77,6 +86,16 @@ class MoreTab extends StatelessWidget {
             onTap: () => open(context, const ModePage()),
           ),
         ],
+        if (here.can('see.production') && here.can('see.money'))
+          Line(
+            icon: 'ui/file-pdf',
+            title: tr('খামারের ফাইল (PDF)', 'File of the farm (PDF)'),
+            under: tr(
+              'বিমা বা ঋণের জন্য: পশু, ব্যাচ, আয় ও খরচ',
+              'For insurance or a loan: animals, batches, income and costs',
+            ),
+            onTap: () => sharePaper(context, 'farm', 'farm.pdf'),
+          ),
         Over(tr('এই ফোন', 'This phone')),
         Line(
           icon: 'ui/moon-stars',

@@ -60,6 +60,7 @@ Future<({int? value})?> askNumber(
 }) => showModalBottomSheet<({int? value})>(
   context: context,
   isScrollControlled: true,
+  constraints: roomAbove(context),
   backgroundColor: Look.of(context).sheet,
   builder: (_) => _NumberSheet(title, under, unit, value, places),
 );
@@ -324,11 +325,15 @@ class DayRow extends StatelessWidget {
     required this.today,
     required this.onChanged,
     this.first,
+    this.under,
     this.ahead = false,
   });
 
-  final String title, day, today;
-  final String? first;
+  final String title, today;
+
+  /// Null when it is not known; then it says so instead of showing a day.
+  final String? day;
+  final String? first, under;
   final ValueChanged<String> onChanged;
 
   /// For plans, which lie in the days to come.
@@ -338,12 +343,14 @@ class DayRow extends StatelessWidget {
   Widget build(BuildContext context) => Line(
     icon: 'ui/calendar-blank',
     title: title,
-    value: Say.when(day, today),
+    under: under,
+    value: day == null ? tr('না দিলেও চলে', 'Optional') : Say.when(day!, today),
+    valueColor: day == null ? Look.of(context).soft : null,
     onTap: () async {
       final now = DateTime.parse(today);
       final picked = await showDatePicker(
         context: context,
-        initialDate: DateTime.parse(day),
+        initialDate: DateTime.parse(day ?? today),
         firstDate: ahead ? now : DateTime.parse(first ?? '${now.year - 3}-01-01'),
         lastDate: ahead ? now.add(const Duration(days: 730)) : now,
       );

@@ -15,13 +15,15 @@ class HistoryController extends Controller
 
     public function __invoke(Request $request): JsonResponse
     {
-        $d = $request->validate(['before' => 'integer', 'user_id' => 'integer', 'on' => 'date_format:Y-m-d', 'type' => 'string|max:40']);
+        $d = $request->validate(['before' => 'integer', 'user_id' => 'integer', 'on' => 'date_format:Y-m-d', 'type' => 'string|max:40', 'about' => 'uuid']);
         $me = app(CurrentFarm::class)->membership();
         $rows = Operation::when(isset($d['before']), fn ($q) => $q->where('id', '<', $d['before']))
             // Workers and vets see what they wrote themselves.
             ->when(in_array($me->role, ['worker', 'vet'], true), fn ($q) => $q->where('user_id', $me->user_id))
             ->when(isset($d['user_id']), fn ($q) => $q->where('user_id', $d['user_id']))
             ->when(isset($d['on']), fn ($q) => $q->where('work_date', $d['on']))
+            // An animal is named in the entry itself, also among many.
+            ->when(isset($d['about']), fn ($q) => $q->where('data', 'like', '%'.$d['about'].'%'))
             ->when(isset($d['type']), fn ($q) => $q->where('type', $d['type']))
             ->when(! $me->can('people'), fn ($q) => $q->where('type', 'not like', 'person.%')->where('type', 'not like', 'phone.%'))
             ->orderByDesc('id')->limit(self::MOST + 1)->get();

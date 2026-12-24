@@ -1,11 +1,11 @@
 import 'package:farm_core/farm_core.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:qr/qr.dart';
 
 import 'form.dart';
 import 'here.dart';
 import 'history.dart';
 import 'look.dart';
+import 'papers.dart';
 import 'parts.dart';
 import 'sign_in.dart';
 
@@ -253,18 +253,7 @@ class LinkPage extends StatelessWidget {
           padding: const EdgeInsets.all(28),
           child: Column(
             children: [
-              // Dark on white, also at night, or a camera cannot read it.
-              Container(
-                color: Colors.white,
-                padding: const EdgeInsets.all(18),
-                child: Semantics(
-                  label: tr('যুক্ত করার QR', 'QR code for linking'),
-                  child: AspectRatio(
-                    aspectRatio: 1,
-                    child: CustomPaint(painter: _QrPainter(QrImage(QrCode(payload: QrPayload.fromString(code))))),
-                  ),
-                ),
-              ),
+              QrPicture(code, label: tr('যুক্ত করার QR', 'QR code for linking')),
               const SizedBox(height: 20),
               Quiet(tr('নতুন QR', 'New code'), again, icon: 'ui/arrows-clockwise'),
             ],
@@ -273,25 +262,6 @@ class LinkPage extends StatelessWidget {
       ),
     ],
   );
-}
-
-class _QrPainter extends CustomPainter {
-  const _QrPainter(this.image);
-
-  final QrImage image;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final n = image.moduleCount, one = size.width / n, ink = Paint()..color = Colors.black;
-    for (var row = 0; row < n; row++) {
-      for (var col = 0; col < n; col++) {
-        if (image.isDark(row, col)) canvas.drawRect(Rect.fromLTWH(col * one, row * one, one + .4, one + .4), ink);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_QrPainter old) => old.image != image;
 }
 
 class PhonesPage extends StatelessWidget {

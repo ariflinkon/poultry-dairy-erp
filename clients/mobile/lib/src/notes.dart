@@ -12,9 +12,31 @@ import 'parts.dart';
 Future<void> addNote(BuildContext context, Map<String, String> about) => showModalBottomSheet<void>(
   context: context,
   isScrollControlled: true,
+  constraints: roomAbove(context),
   backgroundColor: Look.of(context).sheet,
   builder: (_) => _NoteSheet(about),
 );
+
+/// One photo with the camera, kept at once.
+Future<void> takePhoto(BuildContext context, Map<String, String> about) async {
+  final here = Here.read(context);
+  try {
+    final body = await here.phone.photo(camera: true);
+    if (body == null) return;
+    here.addFile('image/jpeg', body, about);
+    if (context.mounted) tell(context, tr('ছবি রাখা হয়েছে', 'The photo is kept'));
+  } on Exception {
+    if (context.mounted) {
+      tell(
+        context,
+        tr(
+          'ক্যামেরা খোলা গেল না। ফোনের সেটিংসে অনুমতি দেখুন।',
+          'The camera did not open. Look at the permission in the settings of the phone.',
+        ),
+      );
+    }
+  }
+}
 
 class _NoteSheet extends StatefulWidget {
   const _NoteSheet(this.about);
@@ -158,11 +180,11 @@ class Notes extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final here = Here.of(context), look = Look.of(context);
-    final known = here.list('files').where((f) => f[field] == id).toList();
+    final known = here.list('files').where((f) => f[field] == id && f['part'] == null).toList();
     final seen = {for (final f in known) f['id']};
     final waiting = [
       for (final f in here.store.files())
-        if (f.about[field] == id && !seen.contains(f.id)) f,
+        if (f.about[field] == id && f.about['part'] == null && !seen.contains(f.id)) f,
     ];
     final all = [
       for (final f in waiting)
@@ -196,7 +218,7 @@ class Notes extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
             child: Text(
               tr(
-                'অসুস্থ পাখি, ঘা বা বিলের ছবি রাখলে পরে ডাক্তার বা হিসাবে কাজে লাগে।',
+                'অসুস্থ পশুপাখি, ঘা বা বিলের ছবি রাখলে পরে ডাক্তার বা হিসাবে কাজে লাগে।',
                 'A photo of a sick animal, a wound or a bill helps the vet and the books later.',
               ),
               style: Words.body.copyWith(color: look.soft),
@@ -216,7 +238,7 @@ class Notes extends StatelessWidget {
                   button: true,
                   label: tr('${Say.when(f.day, here.today)}-এর ছবি', 'Photo of ${Say.when(f.day, here.today)}'),
                   child: InkWell(
-                    onTap: () => open(context, _PhotoPage(f.id, f.day)),
+                    onTap: () => open(context, PhotoPage(f.id, Say.when(f.day, here.today))),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(10),
                       child: SizedBox(
@@ -345,10 +367,13 @@ class _FarmPhotoState extends State<FarmPhoto> {
   }
 }
 
-class _PhotoPage extends StatelessWidget {
-  const _PhotoPage(this.id, this.day);
+class PhotoPage extends StatelessWidget {
+  const PhotoPage(this.id, this.title, {super.key, this.onAgain});
 
-  final String id, day;
+  final String id, title;
+
+  /// Takes a new one in its place.
+  final VoidCallback? onAgain;
 
   @override
   Widget build(BuildContext context) {
@@ -362,7 +387,7 @@ class _PhotoPage extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: PageHead(
-                title: Say.when(day, here.today),
+                title: title,
                 icon: 'ui/camera',
                 onBack: () => Navigator.pop(context),
                 action: here.can('daily')
@@ -390,6 +415,17 @@ class _PhotoPage extends StatelessWidget {
           Expanded(
             child: InteractiveViewer(maxScale: 6, child: Center(child: FarmPhoto(id))),
           ),
+          if (onAgain != null)
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                child: Go(tr('নতুন ছবি তুলুন', 'Take a new one'), () {
+                  Navigator.pop(context);
+                  onAgain!();
+                }, icon: 'ui/camera'),
+              ),
+            ),
         ],
       ),
     );

@@ -78,8 +78,8 @@ CowPage cow() => CowPage(
   turn: const CowTurn(today: 152, servedDay: 96),
   milkMl: 11400,
   next: const [
-    (icon: 'farm/milk-can', title: 'দুধ শুকানো', day: '১৬ জুন', watch: false),
-    (icon: 'farm/calf', title: 'সম্ভাব্য প্রসব', day: '১৫ আগস্ট', watch: false),
+    (icon: 'farm/milk-can', title: 'দুধ শুকানো', day: '১৬ জুন', watch: false, go: null),
+    (icon: 'farm/calf', title: 'সম্ভাব্য প্রসব', day: '১৫ আগস্ট', watch: false, go: null),
   ],
   onWrite: () {},
   onBack: () {},
@@ -90,7 +90,7 @@ CowPage lateCow() => CowPage(
   under: 'ট্যাগ ৪, দুধে ১৩৪ দিন',
   turn: const CowTurn(today: 134),
   milkMl: 8200,
-  next: const [(icon: 'ui/warning', title: 'গরম হয়েছে কি না দেখুন', day: 'আজ', watch: true)],
+  next: const [(icon: 'ui/warning', title: 'গরম হয়েছে কি না দেখুন', day: 'আজ', watch: true, go: null)],
   onWrite: () {},
   onBack: () {},
 );
@@ -101,9 +101,9 @@ HerdPage herd() {
     onCow: (_) {},
     onBack: () {},
     first: const [
-      (icon: 'ui/warning', title: '৪ নম্বর: গরম দেখুন', day: '৪৯ দিন দেরি', watch: true),
-      (icon: 'farm/semen-straw', title: '৯ নম্বর: ফেরার দিন', day: 'কাল', watch: false),
-      (icon: 'farm/calf', title: '১৭ নম্বর: প্রসব', day: '৬ দিন পরে', watch: false),
+      (icon: 'ui/warning', title: '৪ নম্বর: গরম দেখুন', day: '৪৯ দিন দেরি', watch: true, go: null),
+      (icon: 'farm/semen-straw', title: '৯ নম্বর: ফেরার দিন', day: 'কাল', watch: false, go: null),
+      (icon: 'farm/calf', title: '১৭ নম্বর: প্রসব', day: '৬ দিন পরে', watch: false, go: null),
     ],
     cows: [
       for (var i = 1; i <= 24; i++)

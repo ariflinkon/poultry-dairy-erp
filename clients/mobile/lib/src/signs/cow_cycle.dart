@@ -15,6 +15,7 @@ class CowTurn {
     this.openGoal = 85,
     this.gestation = 283,
     this.dryDays = 60,
+    this.sure = true,
   });
 
   /// Days since the last calving.
@@ -27,6 +28,9 @@ class CowTurn {
   final int restDays, openGoal;
   final int gestation, dryDays;
 
+  /// The service is known to have taken. Until then her days may still be empty ones.
+  final bool sure;
+
   /// The day she was, or at the earliest can be, served.
   int get served => servedDay ?? max(openGoal, today);
   int get calving => served + gestation;
@@ -35,6 +39,7 @@ class CowTurn {
   /// Days that brought nothing: open longer than the goal.
   int get lost => max(0, served - openGoal);
   bool get late => servedDay == null && today > openGoal;
+  bool get losing => (servedDay == null || !sure) && lost > 0;
 
   double part(num day) => (day / calving).clamp(0, 1).toDouble();
 }
@@ -235,7 +240,7 @@ class HerdWheel extends StatelessWidget {
         }
       }
       taken.add(o);
-      final late = cow.turn.late;
+      final late = cow.turn.losing;
       spots.add(
         Positioned(
           left: size / 2 + o.dx - dot / 2,
@@ -265,7 +270,7 @@ class HerdWheel extends StatelessWidget {
         ),
       );
     }
-    final late = cows.where((c) => c.turn.late).length;
+    final late = cows.where((c) => c.turn.losing).length;
     final wheel = SizedBox.square(
       dimension: size,
       child: Stack(

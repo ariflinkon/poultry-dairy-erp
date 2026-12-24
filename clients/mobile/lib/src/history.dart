@@ -95,9 +95,10 @@ class _FromServerState<T> extends State<FromServer<T>> {
 
 /// Who wrote or changed what, and when (F137). Nothing here can be deleted; a mistake is corrected by a new line.
 class HistoryPage extends StatefulWidget {
-  const HistoryPage({super.key, this.type});
+  const HistoryPage({super.key, this.type, this.about});
 
-  final String? type;
+  /// Only one type of entry, or only what names this animal.
+  final String? type, about;
 
   @override
   State<HistoryPage> createState() => _HistoryPageState();
@@ -116,6 +117,7 @@ class _HistoryPageState extends State<HistoryPage> {
   Future<void> _next(Api api) async {
     final query = [
       if (widget.type != null) 'type=${widget.type}',
+      if (widget.about != null) 'about=${widget.about}',
       if (_rows.isNotEmpty) 'before=${_rows.last['id']}',
     ].join('&');
     final got = await api.get('history?$query');
@@ -128,7 +130,11 @@ class _HistoryPageState extends State<HistoryPage> {
     final here = Here.of(context),
         waiting = here.store
             .entries(EntryStatus.waiting)
-            .where((e) => widget.type == null || e.type == widget.type)
+            .where(
+              (e) =>
+                  (widget.type == null || e.type == widget.type) &&
+                  (widget.about == null || '${e.data}'.contains(widget.about!)),
+            )
             .toList();
     return Sheet(
       title: widget.type == null ? tr('কাজের ইতিহাস', 'History') : tr('খরচের খাতা', 'Book of expenses'),
@@ -289,6 +295,7 @@ class _OnePage extends StatelessWidget {
     final yes = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
+      constraints: roomAbove(context),
       backgroundColor: Look.of(context).sheet,
       builder: (sheet) => StatefulBuilder(
         builder: (_, change) => SafeArea(

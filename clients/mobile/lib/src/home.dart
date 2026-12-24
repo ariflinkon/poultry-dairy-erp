@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:farm_core/farm_core.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'cattle.dart';
 import 'farm_tab.dart';
+import 'milk.dart';
 import 'hear.dart';
 import 'here.dart';
 import 'look.dart';
@@ -152,6 +154,20 @@ void writeSomething(BuildContext context) {
         tr('মুরগির ওজন', 'Weigh birds'),
         () => chooseBatch(context, running, (b) => open(context, WeighPage(b))),
       ),
+    if (here.list('animals').isNotEmpty && (daily || here.can('look') || here.can('weigh')))
+      (
+        'farm/cow',
+        tr('একটি পশুর কথা', 'About one animal'),
+        () => chooseAnimal(
+          context,
+          here.list('animals'),
+          title: tr('কোন পশু?', 'Which animal?'),
+          scan: () => findByTag(context),
+          go: (a) => writeAbout(context, a['id'] as String),
+        ),
+      ),
+    if (here.can('sell') && here.list('milk').isNotEmpty)
+      ('ui/hand-coins', tr('দুধ বিক্রি', 'Milk sold'), () => open(context, const SellMilkPage())),
     if (here.can('expense')) ('ui/hand-coins', tr('খরচ', 'Expense'), () => open(context, const ExpensePage())),
     if (here.can('buy')) ('farm/feed-sack', tr('খাদ্য কেনা', 'Feed bought'), () => open(context, const BuyFeedPage())),
     if (here.can('batch.open') && here.birds)
@@ -164,6 +180,7 @@ void writeSomething(BuildContext context) {
   showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    constraints: roomAbove(context),
     backgroundColor: Look.of(context).sheet,
     builder: (sheet) => SafeArea(
       child: SingleChildScrollView(
@@ -213,6 +230,7 @@ void chooseBatch(BuildContext context, List<Json> batches, ValueChanged<Json> go
   showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    constraints: roomAbove(context),
     backgroundColor: Look.of(context).sheet,
     builder: (sheet) => SafeArea(
       child: SingleChildScrollView(

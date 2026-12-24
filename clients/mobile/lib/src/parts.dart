@@ -359,6 +359,7 @@ Future<bool> sure(
     await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
+      constraints: roomAbove(context),
       backgroundColor: Look.of(context).sheet,
       builder: (context) => SafeArea(
         child: SingleChildScrollView(
@@ -423,3 +424,6 @@ class Quiet extends StatelessWidget {
 
 void open(BuildContext context, Widget page) =>
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+
+/// A sheet from below leaves a piece of the page in sight, so that a tap beside it closes it.
+BoxConstraints roomAbove(BuildContext context) => BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .88);

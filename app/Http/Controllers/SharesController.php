@@ -7,6 +7,7 @@ use App\Farm\CurrentFarm;
 use App\Farm\HerdBook;
 use App\Farm\Holds;
 use App\Farm\License;
+use App\Farm\Photo;
 use App\Models\Animal;
 use App\Models\Farm;
 use App\Models\File;
@@ -16,8 +17,6 @@ use App\Ops\Refused;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\Crypt;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /** The card of an animal for sale (F063), for people without an account. It shows what the farmer put on it and nothing else. */
@@ -79,26 +78,15 @@ class SharesController extends Controller
             ->withHeaders(['Cache-Control' => 'no-store, private', 'X-Robots-Tag' => 'noindex, nofollow']);
     }
 
-    /** Drawn anew, because a photo from a phone may carry the place where it was taken. */
     public function photo(string $secret, int $at): Response
     {
         $share = $this->find($secret);
         $id = $share?->data['photos'][$at] ?? null;
-        $path = $share && $id ? "farms/{$share->farm_id}/$id" : null;
-        abort_unless($path && File::withoutGlobalScope('farm')->where('farm_id', $share->farm_id)->where('removed', false)->whereKey($id)->exists(), 404);
-        $body = Crypt::decryptString(Storage::disk('local')->get($path));
-        $image = @imagecreatefromstring($body);
-        abort_unless((bool) $image, 404);
-        // The new picture has no note about which side is up, so it is turned here.
-        $turn = [3 => 180, 6 => -90, 8 => 90][@exif_read_data('data://image/jpeg;base64,'.base64_encode($body))['Orientation'] ?? 1] ?? 0;
-        $image = $turn === 0 ? $image : imagerotate($image, $turn, 0);
-        if (imagesx($image) > 1280) {
-            $image = imagescale($image, 1280);
-        }
-        ob_start();
-        imagejpeg($image, null, 82);
+        abort_unless($id && File::withoutGlobalScope('farm')->where('farm_id', $share->farm_id)->where('removed', false)->whereKey($id)->exists(), 404);
+        $body = Photo::jpeg($share->farm_id, $id, 1280);
+        abort_unless($body !== null, 404);
 
-        return response(ob_get_clean(), 200, ['Content-Type' => 'image/jpeg', 'Cache-Control' => 'private, max-age=600', 'X-Robots-Tag' => 'noindex']);
+        return response($body, 200, ['Content-Type' => 'image/jpeg', 'Cache-Control' => 'private, max-age=600', 'X-Robots-Tag' => 'noindex']);
     }
 
     private function find(string $secret): ?Share

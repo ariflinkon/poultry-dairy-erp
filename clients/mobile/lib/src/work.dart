@@ -61,6 +61,7 @@ class _DayPageState extends State<DayPage> {
   void _changeFeed(Here here) => showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    constraints: roomAbove(context),
     backgroundColor: Look.of(context).sheet,
     builder: (sheet) => StatefulBuilder(
       builder: (_, change) => SafeArea(
@@ -1104,13 +1105,19 @@ class AnimalPage extends StatefulWidget {
 }
 
 class _AnimalPageState extends State<AnimalPage> {
-  late final _name = TextEditingController(text: widget.animal?['name'] as String?)..addListener(() => setState(() {}));
-  late final _tag = TextEditingController(text: widget.animal?['tag'] as String?)..addListener(() => setState(() {}));
-  late final _breed = TextEditingController(text: widget.animal?['breed'] as String?);
+  late final Map<String, TextEditingController> _text = {
+    for (final k in const ['name', 'tag', 'chip', 'breed', 'father'])
+      k: TextEditingController(text: widget.animal?[k] as String?)..addListener(() => setState(() {})),
+  };
   late String? _species = widget.animal?['species'] as String?, _state = widget.animal?['state'] as String?;
   late String? _unit = widget.animal?['unit_id'] as String? ?? widget.unit,
-      _born = widget.animal?['born_on'] as String?;
+      _born = widget.animal?['born_on'] as String?,
+      _calved = widget.animal?['calved_on'] as String?,
+      _mother = widget.animal?['mother_id'] as String?;
+  late String _sex = widget.animal?['sex'] as String? ?? 'f';
+  late int? _times = widget.animal?['lactation'] as int?;
   int? _price;
+  final _pay = Pay();
 
   static const _states = ['milking', 'dry', 'open', 'heifer', 'calf', 'bull'];
 
@@ -1125,29 +1132,39 @@ class _AnimalPageState extends State<AnimalPage> {
           _ => const <String>[],
         },
     }.toList();
-    final mine = _species ?? species.firstOrNull ?? 'cow', state = _state ?? 'milking';
+    final mine = _species ?? species.firstOrNull ?? 'cow';
+    final state = _state ?? (here.kinds.contains('fattening') && !here.kinds.contains('dairy') ? 'bull' : 'milking');
+    final sex = old != null ? _sex : (state == 'bull' ? 'm' : (state == 'calf' ? _sex : 'f'));
     final barns = here.list('units').where((u) => u['type'] != 'shed').toList();
+    final mothers = here
+        .list('animals')
+        .where((a) => a['sex'] == 'f' && a['species'] == mine && a['state'] != 'calf' && a['id'] != old?['id'])
+        .toList();
+    // What a calving wrote here is changed only by correcting that entry.
+    final written = here.list('calvings').any((c) => c['animal_id'] == old?['id']);
+    final was = sex == 'f' && !const {'calf', 'heifer'}.contains(state) && !written;
+    String? said(String k) => _text[k]!.text.trim().isEmpty ? null : _text[k]!.text.trim();
+    final price = _price ?? 0, first = '${int.parse(here.today.substring(0, 4)) - 20}-01-01';
     return Sheet(
       title: old == null ? tr('নতুন পশু', 'New animal') : TaskWords.animalName(old),
-      icon: animalIcon({'species': mine, 'state': state, 'sex': state == 'bull' ? 'm' : 'f'}),
+      icon: animalIcon({'species': mine, 'state': state, 'sex': sex}),
       dairy: true,
       foot: Go(
         tr('সেভ করুন', 'Save'),
-        _name.text.trim().isEmpty && _tag.text.trim().isEmpty
+        (said('name') == null && said('tag') == null) || !_pay.ok(price)
             ? null
             : () {
-                String? said(TextEditingController t) => t.text.trim().isEmpty ? null : t.text.trim();
                 here.write('animal.save', {
                   'id': old?['id'] ?? Store.newId(),
                   'species': mine,
-                  'sex': old?['sex'] ?? (state == 'bull' ? 'm' : 'f'),
-                  'name': said(_name),
-                  'tag': said(_tag),
-                  'breed': said(_breed),
+                  'sex': sex,
+                  for (final k in _text.keys) k: said(k),
                   'born_on': _born,
                   'unit_id': _unit,
+                  'mother_id': _mother,
                   'state': state,
-                  if (_price != null) 'price_p': _price,
+                  if (was) ...{'calved_on': _calved, 'lactation': _times ?? 0},
+                  if (price > 0) ...{'price_p': price, ..._pay.data(price)},
                 });
                 finish(context);
               },
@@ -1162,22 +1179,48 @@ class _AnimalPageState extends State<AnimalPage> {
             chosen: {mine},
             onTap: (s) => setState(() => _species = s),
           ),
-        TextRow(title: tr('নাম', 'Name'), hint: tr('যেমন: লক্ষ্মী', 'Such as: Lakshmi'), text: _name),
+        TextRow(title: tr('নাম', 'Name'), hint: tr('যেমন: লক্ষ্মী', 'Such as: Lakshmi'), text: _text['name']!),
         TextRow(
           title: tr('কানের ট্যাগ', 'Ear tag'),
           hint: tr('নাম বা ট্যাগ, একটি দিলেই চলে', 'A name or a tag is enough'),
-          text: _tag,
+          text: _text['tag']!,
         ),
         if (old == null)
           PickRow<String>(
             title: tr('এখন কী অবস্থায়?', 'What is it now?'),
             choices: [
               for (final s in _states)
-                (value: s, words: StateWords.animal(s), icon: animalIcon({'species': mine, 'state': s, 'sex': 'f'})),
+                (value: s, words: _stateOf(mine, s), icon: animalIcon({'species': mine, 'state': s, 'sex': 'f'})),
             ],
             chosen: {state},
             onTap: (s) => setState(() => _state = s),
           ),
+        if (old == null && state == 'calf')
+          PickRow<String>(
+            choices: [
+              (value: 'f', words: tr('মাদি', 'Female'), icon: null),
+              (value: 'm', words: tr('মর্দা', 'Male'), icon: null),
+            ],
+            chosen: {_sex},
+            onTap: (s) => setState(() => _sex = s),
+          ),
+        if (was) ...[
+          DayRow(
+            title: tr('শেষ প্রসবের দিন', 'Day of the last calving'),
+            under: tr('এটি থেকেই গাভীর চক্র ও দুধের রেখা শুরু', 'Her turn and the line of her milk begin there'),
+            day: _calved,
+            today: here.today,
+            first: first,
+            onChanged: (d) => setState(() => _calved = d),
+          ),
+          NumberRow(
+            title: tr('এ পর্যন্ত কতবার প্রসব', 'Calvings until now'),
+            icon: 'farm/calf',
+            unit: tr('বার', 'times'),
+            value: _times,
+            onChanged: (v) => setState(() => _times = v == null || v > 20 ? null : v),
+          ),
+        ],
         if (barns.isNotEmpty)
           PickRow<String>(
             title: tr('কোন গোয়ালে?', 'In which barn?'),
@@ -1185,15 +1228,40 @@ class _AnimalPageState extends State<AnimalPage> {
             chosen: {?_unit},
             onTap: (u) => setState(() => _unit = _unit == u ? null : u),
           ),
-        TextRow(title: tr('জাত', 'Breed'), hint: tr('না দিলেও চলে', 'Optional'), text: _breed),
         DayRow(
           title: tr('জন্মের দিন', 'Day of birth'),
-          day: _born ?? here.today,
+          day: _born,
           today: here.today,
-          first: '${int.parse(here.today.substring(0, 4)) - 20}-01-01',
+          first: first,
           onChanged: (d) => setState(() => _born = d),
         ),
-        if (old == null && here.can('buy'))
+        TextRow(title: tr('জাত', 'Breed'), hint: tr('না দিলেও চলে', 'Optional'), text: _text['breed']!),
+        if (mothers.isNotEmpty)
+          Line(
+            icon: 'farm/cow',
+            title: tr('মা', 'Mother'),
+            value: _mother == null
+                ? tr('না দিলেও চলে', 'Optional')
+                : TaskWords.animalName(Herd.find(here.farm, _mother) ?? const {}),
+            valueColor: _mother == null ? Look.of(context).soft : null,
+            onTap: () => chooseAnimal(
+              context,
+              mothers,
+              title: tr('মা কোনটি?', 'Which is the mother?'),
+              go: (a) => setState(() => _mother = _mother == a['id'] ? null : a['id'] as String),
+            ),
+          ),
+        TextRow(
+          title: tr('বাবা', 'Father'),
+          hint: tr('ষাঁড়ের নাম বা স্ট্র নম্বর', 'Name of the bull or number of the straw'),
+          text: _text['father']!,
+        ),
+        TextRow(
+          title: tr('চিপ বা RFID নম্বর', 'Number of the chip or RFID'),
+          hint: tr('রিডার দিয়ে পড়লে এখানে বসবে', 'A reader types it here'),
+          text: _text['chip']!,
+        ),
+        if (old == null && here.can('buy')) ...[
           NumberRow(
             title: tr('কেনা দাম', 'Price paid'),
             icon: 'ui/coins',
@@ -1202,11 +1270,108 @@ class _AnimalPageState extends State<AnimalPage> {
             value: _price,
             onChanged: (v) => setState(() => _price = v),
           ),
+          if (price > 0) PayPart(_pay, amount: price, kind: 'dealer', onChanged: () => setState(() {})),
+        ],
         const SizedBox(height: 16),
       ],
     );
   }
+
+  static String _stateOf(String species, String state) => species == 'goat' && state == 'bull'
+      ? tr('পাঁঠা', 'Buck')
+      : (species == 'sheep' && state == 'bull' ? tr('ভেড়া (মর্দা)', 'Ram') : StateWords.animal(state));
 }
+
+/// Picks one animal out of a list that can be searched.
+void chooseAnimal(
+  BuildContext context,
+  List<Json> animals, {
+  required String title,
+  required ValueChanged<Json> go,
+  VoidCallback? scan,
+}) {
+  if (animals.length == 1) return go(animals.single);
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    constraints: roomAbove(context),
+    backgroundColor: Look.of(context).sheet,
+    builder: (sheet) => _ChooseAnimal(animals, title, go, scan),
+  );
+}
+
+class _ChooseAnimal extends StatefulWidget {
+  const _ChooseAnimal(this.animals, this.title, this.go, this.scan);
+
+  final List<Json> animals;
+  final String title;
+  final ValueChanged<Json> go;
+  final VoidCallback? scan;
+
+  @override
+  State<_ChooseAnimal> createState() => _ChooseAnimalState();
+}
+
+class _ChooseAnimalState extends State<_ChooseAnimal> {
+  final _find = TextEditingController();
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = [
+      for (final a in widget.animals)
+        if (animalFits(a, _find.text)) a,
+    ];
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .75),
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              Over(widget.title),
+              if (widget.animals.length > 8)
+                TextRow(
+                  title: tr('নাম বা ট্যাগ খুঁজুন', 'Find a name or tag'),
+                  text: _find,
+                  onChanged: (_) => setState(() {}),
+                ),
+              if (widget.scan != null)
+                Line(
+                  icon: 'ui/qr-code',
+                  title: tr('ট্যাগ স্ক্যান', 'Scan a tag'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    widget.scan!();
+                  },
+                ),
+              for (final (i, a) in shown.indexed)
+                Line(
+                  icon: animalIcon(a),
+                  title: TaskWords.animalName(a),
+                  under: a['name'] != null && a['tag'] != null
+                      ? tr('ট্যাগ ${Say.digits('${a['tag']}')}', 'Tag ${a['tag']}')
+                      : null,
+                  last: i == shown.length - 1,
+                  onTap: () {
+                    Navigator.pop(context);
+                    widget.go(a);
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The name or tag as somebody types it, with Bangla or English digits.
+bool animalFits(Json a, String text) =>
+    text.trim().isEmpty ||
+    '${a['name'] ?? ''} ${a['tag'] ?? ''} ${Say.digits('${a['tag'] ?? ''}', bangla: true)}'.toLowerCase().contains(
+      text.trim().toLowerCase(),
+    );
 
 // ---- sheds, tasks, money
 
@@ -1318,7 +1483,7 @@ class TaskPage extends StatefulWidget {
 class _TaskPageState extends State<TaskPage> {
   final _title = TextEditingController();
   late String _day = Here.read(context).today;
-  String? _time, _unit;
+  String? _time, _unit, _group;
   int? _repeat, _for;
 
   @override
@@ -1345,6 +1510,7 @@ class _TaskPageState extends State<TaskPage> {
                   'time': ?_time,
                   'repeat_days': ?_repeat,
                   'unit_id': ?_unit,
+                  'group': ?_group,
                   'for_id': ?_for,
                 });
                 finish(context);
@@ -1396,6 +1562,13 @@ class _TaskPageState extends State<TaskPage> {
             ],
             chosen: {?_unit},
             onTap: (u) => setState(() => _unit = _unit == u ? null : u),
+          ),
+        if (here.list('animals').length > 1)
+          PickRow<String>(
+            title: tr('কোন দলের জন্য?', 'For which group?'),
+            choices: [for (final g in Herd.groups) (value: g, words: HerdWords.group(g), icon: HerdWords.groupIcon(g))],
+            chosen: {?_group},
+            onTap: (g) => setState(() => _group = _group == g ? null : g),
           ),
         if (people.length > 1)
           PickRow<int>(

@@ -19,7 +19,7 @@ final class Herd
             'gestation' => $of['gestation_days'] ?? ($cow ? 283 : null),
             'dry' => $of['dry_days'] ?? ($cow ? 60 : null),
             'check' => $of['check_days'] ?? ($cow ? self::CHECK_DAYS : null),
-            'wait' => $of['wait_days'] ?? 45,
+            'wait' => $of['wait_days'] ?? ($cow ? 45 : 0),
         ];
     }
 }

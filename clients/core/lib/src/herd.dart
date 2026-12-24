@@ -18,7 +18,7 @@ abstract final class Herd {
       gestation: of['gestation_days'] as int? ?? (cow ? 283 : null),
       dry: of['dry_days'] as int? ?? (cow ? 60 : null),
       check: of['check_days'] as int? ?? (cow ? 35 : null),
-      wait: of['wait_days'] as int? ?? 45,
+      wait: of['wait_days'] as int? ?? (cow ? 45 : 0),
     );
   }
 
@@ -33,6 +33,9 @@ abstract final class Herd {
     for (final e in _list(a['events']))
       if (e['kind'] == kind) e,
   ];
+
+  /// The last time something of this kind was written about it.
+  static Json? lastEvent(Json a, String kind) => _events(a, kind).lastOrNull;
 
   /// An animal that is here, or one that has left.
   static Json? find(Json s, Object? id) => _by(s, 'animals', id) ?? _by(s, 'gone', id);
@@ -418,6 +421,52 @@ abstract final class Herd {
     ];
   }
 
+  /// The hind end of a cow for the body condition, from the tail head to the right side, one point every step:
+  /// x and y from 0 to 1. Lean, the bones stand out; fat, the line is round. A drawing to compare with, not a measure.
+  static List<({double x, double y})> rump(int x100) {
+    final fat = (x100.clamp(100, 500) - 100) / 400;
+    const lean = [
+      (0.0, .05),
+      (.10, .13),
+      (.24, .27),
+      (.40, .25),
+      (.56, .10),
+      (.64, .19),
+      (.60, .40),
+      (.66, .62),
+      (.60, 1.0),
+    ];
+    const round = [
+      (0.0, .10),
+      (.12, .08),
+      (.28, .07),
+      (.46, .10),
+      (.64, .17),
+      (.80, .32),
+      (.88, .50),
+      (.86, .72),
+      (.78, 1.0),
+    ];
+    return [
+      for (final (i, a) in lean.indexed) (x: a.$1 + (round[i].$1 - a.$1) * fat, y: a.$2 + (round[i].$2 - a.$2) * fat),
+    ];
+  }
+
+  /// The males of the farm and what came of them (F059).
+  static List<Json> males(Json s) => [
+    for (final a in _list(s['animals']))
+      if (a['sex'] == 'm' && a['state'] != 'calf')
+        () {
+          final all = _list(s['services']).where((v) => v['sire_id'] == a['id']).toList();
+          int of(Set<String> states) => all.where((v) => states.contains(v['state'])).length;
+          final took = of(const {'pregnant', 'calved', 'lost'});
+          return {
+            'id': a['id'], 'name': TaskWords.animalName(a), 'species': a['species'], 'lot': a['lot'], //
+            'served': all.length, 'took': took, 'not': of(const {'returned'}),
+          };
+        }(),
+  ];
+
   // Medicine for fattening
 
   /// Words of steroids and hormones that are misused to fatten cattle. The feed law of 2010 forbids them in feed.
@@ -470,7 +519,7 @@ abstract final class HerdWords {
     'heifer' => 'farm/heifer',
     'calf' => 'farm/calf',
     'fattening' => 'farm/bull',
-    'pregnant' => 'farm/belly',
+    'pregnant' => 'farm/calf',
     _ => 'farm/cow',
   };
 

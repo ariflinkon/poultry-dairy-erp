@@ -4,6 +4,7 @@ use App\Http\Controllers\EntriesController;
 use App\Http\Controllers\FarmsController;
 use App\Http\Controllers\FilesController;
 use App\Http\Controllers\HistoryController;
+use App\Http\Controllers\PapersController;
 use App\Http\Controllers\PeopleController;
 use App\Http\Controllers\SharesController;
 use App\Http\Controllers\SignInController;
@@ -25,6 +26,11 @@ Route::prefix('v1')->middleware(['throttle:240,1', EnterFarm::class])->group(fun
     Route::get('files/{id}', [FilesController::class, 'show'])->whereUuid('id');
     Route::post('shares', [SharesController::class, 'store']);
     Route::post('shares/end', [SharesController::class, 'end']);
+    Route::middleware('throttle:20,1,papers')->group(function () {
+        Route::get('papers/animal/{id}', [PapersController::class, 'animal'])->whereUuid('id');
+        Route::get('papers/farm', [PapersController::class, 'farm']);
+        Route::get('papers/tags', [PapersController::class, 'tags']);
+    });
     Route::get('farms', [FarmsController::class, 'list']);
     Route::post('farms', [FarmsController::class, 'add']);
     Route::post('farms/switch', [FarmsController::class, 'switch']);

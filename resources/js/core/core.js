@@ -4112,7 +4112,8 @@ if(f==null)f=q?60:b5
 e=A.q(h.h(0,"check_days"))
 if(e==null)e=q?35:b5
 d=A.q(h.h(0,"wait_days"))
-j=[e,j,f,g,d==null?45:d]
+if(d==null)d=q?45:0
+d=[e,j,f,g,d]
 c=A.h(k.h(0,b9))
 if(J.t(k.h(0,b8),"calf")){b=r.b(k.h(0,"care"))?r.a(k.h(0,"care")):B.f
 a=A.B(k.h(0,"born_on"))
@@ -4132,26 +4133,26 @@ a2=c6.h(0,c)
 a3=A.B(k.h(0,c1))
 if(a2==null){a4=c7.h(0,c)
 if(a4==null)a4=""
-g=m.a(k.h(0,"events"))
-g=J.P(g==null?B.e:g,c5)
-f=g.$ti
-g=new A.v(g,g.gj(0),f.i("v<i.E>"))
-f=f.i("i.E")
-while(g.k()){e=g.d
-if(e==null)e=f.a(e)
-if(J.t(e.h(0,"kind"),"heat")){d=A.h(e.h(0,"on"))
-if(d===a4)d=0
-else d=d<a4?-1:1
-d=d>0}else d=!1
-if(d)a4=A.h(e.h(0,"on"))}g=a3==null
-if(!g){f=A.w(o)
-e=A.w(a3+"T00:00:00Z")
-a5=B.a.p(f.b-e.b+1000*(f.a-e.a),c0)>=j[4]}else a5=!0
-if(a4!==""){g=g?"":a3
-if(a4===g)g=0
-else g=a4<g?-1:1
-g=g>=0&&a5&&j[1]!=null}else g=!1
-if(g){j=j[1]
+j=m.a(k.h(0,"events"))
+j=J.P(j==null?B.e:j,c5)
+g=j.$ti
+j=new A.v(j,j.gj(0),g.i("v<i.E>"))
+g=g.i("i.E")
+while(j.k()){f=j.d
+if(f==null)f=g.a(f)
+if(J.t(f.h(0,"kind"),"heat")){e=A.h(f.h(0,"on"))
+if(e===a4)e=0
+else e=e<a4?-1:1
+e=e>0}else e=!1
+if(e)a4=A.h(f.h(0,"on"))}j=a3==null
+if(!j){g=A.w(o)
+f=A.w(a3+"T00:00:00Z")
+a5=B.a.p(g.b-f.b+1000*(g.a-f.a),c0)>=d[4]}else a5=!0
+if(a4!==""){j=j?"":a3
+if(a4===j)j=0
+else j=a4<j?-1:1
+j=j>=0&&a5&&d[1]!=null}else j=!1
+if(j){j=d[1]
 j.toString
 a6=A.jg(j,B.d.v(A.w(o).E(-864e8).D(),0,10),a4)
 j=B.d.v(A.w(o).E(c0).D(),0,10)
@@ -4161,9 +4162,9 @@ if(j<=0){if(a6===c2)j=0
 else j=a6<c2?-1:1
 j=j<0?a6:c2
 d0.$4$about$more("heat:"+c,j,c,A.z(["on",a6],c4,n))}}}else{a7=A.h(a2.h(0,b7))
-if(!J.t(a2.h(0,b8),"pregnant")){g=j[1]
-a8=g==null?b5:B.d.v(A.w(a7+"T00:00:00Z").E(864e8*g).D(),0,10)
-j=j[0]
+if(!J.t(a2.h(0,b8),"pregnant")){j=d[1]
+a8=j==null?b5:B.d.v(A.w(a7+"T00:00:00Z").E(864e8*j).D(),0,10)
+j=d[0]
 a9=j==null?b5:B.d.v(A.w(a7+"T00:00:00Z").E(864e8*j).D(),0,10)
 if(a9!=null&&c3.$1(a9)){if(J.t(a2.h(0,b8),"waiting")){j=A.o(a2.h(0,b9))
 g=A.w(o)
@@ -4172,16 +4173,16 @@ d0.$4$about$n("pregnancy:"+j,a9,c,B.a.p(g.b-f.b+1000*(g.a-f.a),c0))}}else{j=!1
 if(a8!=null)if(c3.$1(a8)){j=A.w(o)
 g=A.w(a8+"T00:00:00Z")
 g=B.a.p(j.b-g.b+1000*(j.a-g.a),c0)<=3
-j=g}if(j)d0.$3$about("return:"+A.o(a2.h(0,b9)),a8,c)}}else{g=j[3]
-if(g!=null){b0=B.d.v(A.w(a7+"T00:00:00Z").E(864e8*g).D(),0,10)
-g=b0+"T00:00:00Z"
-f=A.w(g)
-e=A.w(o)
-b1=B.a.p(f.b-e.b+1000*(f.a-e.a),c0)
-if(J.t(k.h(0,b8),"milking")&&j[2]!=null){j=j[2]
-j.toString
-b2=B.d.v(A.w(g).E(864e8*-j).D(),0,10)
-if(c3.$1(b2))d0.$4$about$n("dry:"+c,b2,c,b1)}b3=B.d.v(A.w(g).E(-12096e8).D(),0,10)
+j=g}if(j)d0.$3$about("return:"+A.o(a2.h(0,b9)),a8,c)}}else{j=d[3]
+if(j!=null){b0=B.d.v(A.w(a7+"T00:00:00Z").E(864e8*j).D(),0,10)
+j=b0+"T00:00:00Z"
+g=A.w(j)
+f=A.w(o)
+b1=B.a.p(g.b-f.b+1000*(g.a-f.a),c0)
+if(J.t(k.h(0,b8),"milking")&&d[2]!=null){g=d[2]
+g.toString
+b2=B.d.v(A.w(j).E(864e8*-g).D(),0,10)
+if(c3.$1(b2))d0.$4$about$n("dry:"+c,b2,c,b1)}b3=B.d.v(A.w(j).E(-12096e8).D(),0,10)
 if(c3.$1(b3))d0.$5$about$more$n("calve:"+A.o(a2.h(0,b9)),b3,c,A.z(["on",b0],c4,n),b1)}}}if(J.t(k.h(0,b8),"milking")){k=m.a(c8.h(0,"milk"))
 k=J.P(k==null?B.e:k,c5)
 j=A.q(c9.h(0,"signal_percent"))

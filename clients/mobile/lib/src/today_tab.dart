@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'chicks.dart';
+import 'cattle.dart';
+import 'cattle_forms.dart';
 import 'farm_tab.dart';
 import 'here.dart';
 import 'laying.dart';
@@ -196,7 +198,9 @@ class _TaskLine extends StatelessWidget {
   final bool last;
 
   /// These are done by writing, so that nobody can say "done" for a number that nobody wrote.
-  bool get _written => const {'daily', 'missing', 'weigh', 'milk', 'place', 'candle', 'hatch'}.contains(task['kind']);
+  bool get _written => const {
+    'daily', 'missing', 'weigh', 'milk', 'place', 'candle', 'hatch', 'pregnancy', 'dry', 'placenta', 'calf', 'wean', //
+  }.contains(task['kind']);
 
   String get _id => (task['task'] as String).split(':').last;
 
@@ -218,10 +222,20 @@ class _TaskLine extends StatelessWidget {
         open(context, PlacePage(unit: plan?['unit_id'] as String?, plan: plan));
       case 'candle' || 'hatch' when here.can('daily'):
         open(context, HatchCount(_id, out: task['kind'] == 'hatch'));
+      case 'pregnancy':
+        open(context, here.can('look') ? CheckPage(_animal) : AnimalView(_animal));
+      case 'dry':
+        open(context, DryPage(_animal));
+      case 'placenta':
+        placentaOut(context, _id);
+      case 'calf' || 'wean':
+        open(context, CalfPage(_animal));
       default:
         _ask(context);
     }
   }
+
+  String get _animal => task['about'] as String;
 
   /// Where more about it stands.
   Widget? _page(Here here) => switch (task['kind']) {
@@ -230,6 +244,10 @@ class _TaskLine extends StatelessWidget {
     'rest' => UnitView(task['about'] as String),
     'book' || 'place' => const PlansPage(),
     'candle' || 'hatch' => HatchView(_id),
+    'heat' || 'return' => HeatPage(_animal),
+    'calve' => CalvePage(_animal),
+    'milk_drop' => AnimalView(_animal),
+    'own' when task['group'] is String => GroupPage(task['group'] as String),
     _ => null,
   };
 
@@ -250,6 +268,7 @@ class _TaskLine extends StatelessWidget {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      constraints: roomAbove(context),
       backgroundColor: Look.of(context).sheet,
       builder: (sheet) => SafeArea(
         child: SingleChildScrollView(
@@ -268,10 +287,17 @@ class _TaskLine extends StatelessWidget {
                 const SizedBox(height: 8),
               ],
               if (page != null) ...[
-                Quiet(tr('খুলে দেখুন', 'Open it'), () {
-                  Navigator.pop(sheet);
-                  open(context, page);
-                }, icon: words.icon),
+                Quiet(
+                  switch (task['kind']) {
+                    'heat' || 'return' => tr('গরম হয়েছে, লিখুন', 'She is in heat, write it'),
+                    _ => tr('খুলে দেখুন', 'Open it'),
+                  },
+                  () {
+                    Navigator.pop(sheet);
+                    open(context, page);
+                  },
+                  icon: words.icon,
+                ),
                 const SizedBox(height: 8),
               ],
               Quiet(tr('কাল মনে করাও', 'Remind me tomorrow'), () {

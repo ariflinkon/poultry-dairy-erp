@@ -3,6 +3,12 @@
 import 'dart:io';
 
 import 'package:farm_app/src/chicks.dart';
+import 'package:farm_app/src/cattle.dart';
+import 'package:farm_app/src/cattle_forms.dart';
+import 'package:farm_app/src/fatten.dart';
+import 'package:farm_app/src/herd_rules.dart';
+import 'package:farm_app/src/milk.dart';
+import 'package:farm_app/src/papers.dart';
 import 'package:farm_app/src/farm_tab.dart';
 import 'package:farm_app/src/hear.dart';
 import 'package:farm_app/src/here.dart';
@@ -22,6 +28,11 @@ import 'fake.dart';
 const _night = {'today', 'farm', 'money', 'batch', 'animal', 'keep', 'card', 'eggs', 'brood'}, _birds = {
   'flock', 'sell', 'keep', 'card', 'past', 'compare', 'close', 'brood', 'signs', 'deaths', 'collect', 'eggs', 'eggs-out', 'light', 'plan', 'hatches', 'hatch', //
 }, _barn = {'today', 'day', 'weigh', 'milk', 'place'};
+
+const _herd = {
+  'herd-today', 'cow', 'cow-new', 'herd', 'turn', 'group', 'group-feed', 'heat', 'serve', 'check', 'calve', 'dry', 'calf', 'tape', 'score', 'udder', 'leave', 'where', 'milk-sell', //
+  'milk-test', 'earners', 'lots', 'sale-card', 'tag', 'herd-rules',
+};
 
 /// The page takes the batch itself.
 class _Weigh extends StatelessWidget {
@@ -79,6 +90,31 @@ void main() {
     'plan': () => const PlanPage(),
     'hatches': () => const HatchesPage(),
     'hatch': () => const HatchView(hatch),
+    'herd-today': null,
+    'cow': () => AnimalView(cowId(0)),
+    'cow-new': () => AnimalView(cowId(3)),
+    'herd': () => const AnimalsPage(),
+    'turn': () => const BarnTurnPage(),
+    'group': () => const GroupPage('high'),
+    'group-feed': () => const GroupFeedPage('high'),
+    'heat': () => HeatPage(cowId(1)),
+    'serve': () => ServePage(cowId(1)),
+    'check': () => CheckPage(cowId(1)),
+    'calve': () => CalvePage(cowId(3)),
+    'dry': () => DryPage(cowId(0)),
+    'calf': () => const CalfPage(calfId),
+    'tape': () => const AnimalWeighPage(bullId),
+    'score': () => ScorePage(cowId(0)),
+    'udder': () => UdderPage(cowId(0)),
+    'leave': () => const LeavePage(bullId),
+    'where': () => const WherePage(),
+    'milk-sell': () => const SellMilkPage(),
+    'milk-test': () => const MilkTestsPage(),
+    'earners': () => const EarnersPage(),
+    'lots': () => const LotsOfCattlePage(),
+    'sale-card': () => const SaleCardPage(bullId),
+    'tag': () => TagPage(cowId(0)),
+    'herd-rules': () => const HerdRulesPage(),
   };
   for (final MapEntry(key: name, value: page) in pages.entries) {
     for (final MapEntry(key: tail, value: size) in sizes.entries) {
@@ -89,10 +125,10 @@ void main() {
         if (tail == '-tall' && _night.contains(name)) ('-en', {'theme': 'light', 'locale': 'en'}),
       ]) {
         testWidgets('$name$tail$mark', (tester) async {
-          await openApp(tester, FakePhone()..says = 'উত্তরের শেডে পাঁচটা মরেছে, খাদ্য চার বস্তা', _birds.contains(name) ? birdFarm() : busyFarm(), size: size, choices: choices);
+          await openApp(tester, FakePhone()..says = 'উত্তরের শেডে পাঁচটা মরেছে, খাদ্য চার বস্তা', _birds.contains(name) ? birdFarm() : _herd.contains(name) ? cattleFarm() : busyFarm(), size: size, choices: choices);
           if (page != null) {
             open(tester.element(find.byType(Scaffold).first), page());
-          } else if (name != 'today') {
+          } else if (name != 'today' && name != 'herd-today') {
             final en = mark == '-en';
             await tester.tap(find.text(switch (name) { 'farm' => en ? 'Farm' : 'খামার', 'money' => en ? 'Money' : 'টাকা', _ => en ? 'More' : 'আরও' }).last);
           }

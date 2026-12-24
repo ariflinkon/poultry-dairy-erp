@@ -20,6 +20,8 @@ class PartyRow extends StatelessWidget {
     'hatchery' => tr('হ্যাচারি', 'Hatchery'),
     'buyer' => tr('কে কিনলেন', 'Who bought'),
     'dealer' => tr('ডিলার', 'Dealer'),
+    'technician' => tr('টেকনিশিয়ান', 'Technician'),
+    'centre' => tr('দুধ সংগ্রহ কেন্দ্র', 'Milk collection centre'),
     'lender' => tr('কে ধার দিলেন', 'Who lent it'),
     _ => tr('কার সঙ্গে', 'With whom'),
   };
@@ -36,6 +38,7 @@ class PartyRow extends StatelessWidget {
         final id = await showModalBottomSheet<String>(
           context: context,
           isScrollControlled: true,
+          constraints: roomAbove(context),
           backgroundColor: Look.of(context).sheet,
           builder: (_) => _PartySheet(here, kind, chosen),
         );

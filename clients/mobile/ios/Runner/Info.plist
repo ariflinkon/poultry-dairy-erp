@@ -86,9 +86,11 @@
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>To take the weight of a bird from a Bluetooth scale.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>To photograph a sick bird, a cow or a bill, and to scan the code that links this phone.</string>
+	<string>To photograph a sick bird, a cow or a bill, and to scan the code of an ear tag or the one that links this phone.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>To keep a spoken note with an entry, and to write by voice if you turn that on.</string>
+	<key>NFCReaderUsageDescription</key>
+	<string>To find an animal by the tag in its ear.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>To add a photo you already took to an entry.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
