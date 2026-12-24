@@ -45,6 +45,8 @@ jobs:
           tar xf flutter.tar.xz -C "$RUNNER_TEMP"
           rm flutter.tar.xz
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      # `pdftotext` reads back what stands in the papers.
+      - run: sudo apt-get update -q && sudo apt-get install -qy poppler-utils
       - run: |
           mysql -h127.0.0.1 -uroot -ptest -e "CREATE DATABASE farm; CREATE USER farm@'%' IDENTIFIED BY 'farm-local'; GRANT ALL ON farm.* TO farm@'%'; GRANT ALL ON farm_test.* TO farm@'%'"
           composer install --no-interaction --prefer-dist --no-progress
