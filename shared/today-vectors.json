@@ -2126,6 +2126,116 @@
      ]
     }
    ]
+  },
+  {
+   "id": "F090 hot today, cold tomorrow, by the farmer's own marks",
+   "state": {
+    "today": "2027-02-01",
+    "me": {
+     "id": 1,
+     "can": [
+      "daily"
+     ]
+    },
+    "batches": [],
+    "animals": [],
+    "farm": {
+     "settings": {
+      "hot_c10": 350,
+      "cold_c10": 100
+     }
+    },
+    "around": {
+     "weather": {
+      "days": [
+       {
+        "on": "2027-01-31",
+        "high_c10": 400,
+        "low_c10": 50
+       },
+       {
+        "on": "2027-02-01",
+        "high_c10": 350,
+        "low_c10": 101
+       },
+       {
+        "on": "2027-02-02",
+        "high_c10": 349,
+        "low_c10": 100
+       },
+       {
+        "on": "2027-02-03",
+        "high_c10": 400,
+        "low_c10": 50
+       }
+      ]
+     }
+    }
+   },
+   "out": [
+    {
+     "task": "cold:2027-02-02",
+     "kind": "cold",
+     "due_on": "2027-02-01",
+     "time": null,
+     "about": null,
+     "n": 100,
+     "on": "2027-02-02"
+    },
+    {
+     "task": "hot:2027-02-01",
+     "kind": "hot",
+     "due_on": "2027-02-01",
+     "time": null,
+     "about": null,
+     "n": 350,
+     "on": "2027-02-01"
+    }
+   ]
+  },
+  {
+   "id": "F090 without a mark the app says nothing about the weather",
+   "state": {
+    "today": "2027-02-01",
+    "me": {
+     "id": 1,
+     "can": [
+      "daily"
+     ]
+    },
+    "batches": [],
+    "animals": [],
+    "farm": {
+     "settings": null
+    },
+    "around": {
+     "weather": {
+      "days": [
+       {
+        "on": "2027-01-31",
+        "high_c10": 400,
+        "low_c10": 50
+       },
+       {
+        "on": "2027-02-01",
+        "high_c10": 350,
+        "low_c10": 101
+       },
+       {
+        "on": "2027-02-02",
+        "high_c10": 349,
+        "low_c10": 100
+       },
+       {
+        "on": "2027-02-03",
+        "high_c10": 400,
+        "low_c10": 50
+       }
+      ]
+     }
+    }
+   },
+   "out": []
   }
  ]
 }

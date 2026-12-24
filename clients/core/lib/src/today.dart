@@ -229,6 +229,17 @@ abstract final class Today {
         break;
       }
     }
+    // The forecast against the farmer's own marks, for today and tomorrow. Without a mark nothing is said.
+    final around = s['around'], weather = around is Map ? around['weather'] : null;
+    final settings = (s['farm'] as Json)['settings'], set = settings is Map ? settings : const {};
+    for (final d in _list(weather is Map ? weather['days'] : null)) {
+      final on = d['on'] as String;
+      if (on.compareTo(today) < 0 || on.compareTo(Calc.addDays(today, 1)) > 0) continue;
+      for (final (what, c10, sign) in [('hot', d['high_c10'] as int, 1), ('cold', d['low_c10'] as int, -1)]) {
+        final mark = set['${what}_c10'] as int?;
+        if (mark != null && (c10 - mark) * sign >= 0) add('$what:$on', today, n: c10, more: {'on': on});
+      }
+    }
     // The list of the week is asked for once somebody began with it.
     final days = [for (final r in _list(books['safety'])) r['on'] as String]..sort();
     if (days.isNotEmpty) {

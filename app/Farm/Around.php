@@ -32,6 +32,7 @@ final class Around
         }
 
         return [
+            'weather' => Weather::of($farm->district, $today),
             'market' => array_map(fn ($p) => array_diff_key($p, ['own' => 1]), array_values($prices)),
             'farmers' => $farm->setting('share_prices') === true && $farm->district !== null ? self::farmers($farm->district, $today) : [],
             'alerts' => $near('alert')->filter(fn ($l) => ($l->data['until'] ?? '9999') >= $today && self::concerns($l->data['kinds'] ?? [], $farm->kinds))

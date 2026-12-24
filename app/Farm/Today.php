@@ -189,6 +189,17 @@ final class Today
                 }
             }
         }
+        // The forecast against the farmer's own marks, for today and tomorrow. Without a mark nothing is said.
+        foreach ($s['around']['weather']['days'] ?? [] as $d) {
+            if ($d['on'] >= $today && $d['on'] <= Calc::addDays($today, 1)) {
+                foreach (['hot' => [$d['high_c10'], 1], 'cold' => [$d['low_c10'], -1]] as $what => [$c10, $sign]) {
+                    $mark = $s['farm']['settings']["{$what}_c10"] ?? null;
+                    if ($mark !== null && ($c10 - $mark) * $sign >= 0) {
+                        $add("$what:{$d['on']}", $today, null, null, $c10, ['on' => $d['on']]);
+                    }
+                }
+            }
+        }
         // The list of the week is asked for once somebody began with it.
         $last = max(['', ...array_column($s['books']['safety'] ?? [], 'on')]);
         if ($last !== '' && ($due = Calc::addDays($last, self::SAFETY_DAYS)) <= $today) {
