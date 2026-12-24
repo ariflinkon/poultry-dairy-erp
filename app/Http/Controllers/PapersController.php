@@ -3,11 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Calc\Calc;
+use App\Farm\Books;
 use App\Farm\CurrentFarm;
 use App\Farm\FarmState;
 use App\Farm\Pdf;
 use App\Farm\Photo;
+use App\Models\Animal;
+use App\Models\Farm;
 use App\Models\LedgerLine;
+use App\Models\Operation;
+use App\Models\Party;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -73,6 +78,46 @@ class PapersController extends Controller
         return $this->file('farm', ['s' => $s, 'months' => $months], __('paper.farm'));
     }
 
+    /** The receipt of one sale (F101), for the buyer who stands beside. */
+    public function sale(Request $request, int $id): Response|JsonResponse
+    {
+        $me = app(CurrentFarm::class)->membership();
+        $op = Operation::where('status', 'done')->whereIn('type', ['batch.sell', 'eggs.out', 'milk.sell', 'other.sell', 'animal.sell'])->find($id);
+        // Who may not see the money of the farm prints only what they sold themselves.
+        if (! $op || ! $me->can('sell') || (! $me->can('see.debts') && $op->user_id !== $me->user_id)) {
+            return $this->no('not_found', 404);
+        }
+        $this->language($request);
+        $amount = $op->result['amount_p'] ?? $op->data['price_p'];
+        $subject = isset($op->data['animal_id']) ? Animal::find($op->data['animal_id']) : null;
+
+        return $this->file('sale', ['s' => ['farm' => ['name' => Farm::findOrFail($me->farm_id)->name]], 'op' => $op, 'd' => $op->data, 'amount' => $amount, 'paid' => $op->data['paid_p'] ?? $amount,
+            'buyer' => isset($op->data['party_id']) ? Party::find($op->data['party_id'])?->name : null, 'animal' => $subject], __('paper.sale'));
+    }
+
+    /** The bill of one house or buyer for a month: what they took, what they paid, and what is open from before (F103). */
+    public function bill(Request $request, string $party): Response|JsonResponse
+    {
+        $me = app(CurrentFarm::class)->membership();
+        $found = Party::find($party);
+        if (! $found || ! $me->can('see.debts')) {
+            return $this->no($found ? 'not_allowed' : 'not_found', $found ? 403 : 404);
+        }
+        $month = $request->validate(['month' => ['nullable', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/']])['month'] ?? substr(Calc::dhakaDate(now()->timestamp), 0, 7);
+        $this->language($request);
+        $lines = collect(Books::party($party))->where('account', 'receivable');
+
+        return $this->file('bill', ['s' => ['farm' => ['name' => Farm::findOrFail($me->farm_id)->name]], 'party' => $found->name, 'month' => $month,
+            'before' => $lines->filter(fn ($l) => $l['on'] < "$month-01")->sum('p'), 'lines' => $lines->filter(fn ($l) => str_starts_with($l['on'], $month))->values(),
+            'sales' => Books::sales($party, "$month-01", "$month-31")], __('paper.bill'));
+    }
+
+    private function language(Request $request): void
+    {
+        $request->validate(['lang' => 'nullable|in:bn,en']);
+        app()->setLocale($request->query('lang') ?? app()->getLocale());
+    }
+
     /** A sheet of tags to cut out, 3 by 7 on A4. */
     public function tags(Request $request): Response|JsonResponse
     {
@@ -85,8 +130,7 @@ class PapersController extends Controller
 
     private function state(Request $request): array
     {
-        $request->validate(['lang' => 'nullable|in:bn,en']);
-        app()->setLocale($request->query('lang') ?? app()->getLocale());
+        $this->language($request);
 
         return json_decode(json_encode(FarmState::now()), true);
     }

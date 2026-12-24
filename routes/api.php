@@ -32,6 +32,8 @@ Route::prefix('v1')->middleware(['throttle:farm', EnterFarm::class])->group(func
     Route::get('books/{what}', BooksController::class)->whereIn('what', ['profit', 'balance', 'buyers', 'feeds', 'party', 'antibiotics', 'excel']);
     Route::middleware('throttle:20,1,papers')->group(function () {
         Route::get('papers/animal/{id}', [PapersController::class, 'animal'])->whereUuid('id');
+        Route::get('papers/sale/{id}', [PapersController::class, 'sale'])->whereNumber('id');
+        Route::get('papers/bill/{party}', [PapersController::class, 'bill'])->whereUuid('party');
         Route::get('papers/farm', [PapersController::class, 'farm']);
         Route::get('papers/tags', [PapersController::class, 'tags']);
     });

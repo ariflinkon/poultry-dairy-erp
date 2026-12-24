@@ -8,6 +8,7 @@ use App\Farm\Ledger;
 use App\Models\ReferenceList;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Tests\FarmTestCase;
 use ZipArchive;
 
@@ -196,6 +197,38 @@ class BooksTest extends FarmTestCase
         $this->done($key, 'own.save', ['id' => $this->id(), 'what' => 'eggs', 'amount_p' => 10000]);
         $row = $this->books($key, 'profit', ['by' => 'month'])['rows'][0];
         $this->assertSame([80000, 40000], [$row['profit_p'], $row['with_own_p']]);
+    }
+
+    private function text(TestResponse $pdf): string
+    {
+        $file = tempnam(sys_get_temp_dir(), 'pdf');
+        file_put_contents($file, $pdf->assertOk()->getContent());
+        $text = (string) shell_exec('pdftotext -layout '.escapeshellarg($file).' - 2>/dev/null');
+        unlink($file);
+
+        return $text;
+    }
+
+    public function test_a_receipt_beside_the_scale_and_the_bill_of_the_month(): void
+    {
+        $farm = $this->farm();
+        $key = $this->signIn($farm);
+        $buyer = $this->party($key, 'buyer', 'Karim');
+        $sale = $this->done($key, 'batch.sell', ['batch_id' => $this->batch($key), 'birds' => 10, 'weight_g' => 18450, 'price_p' => 16500, 'paid_p' => 200000, 'party_id' => $buyer, 'cages' => [['gross_g' => 25450, 'empty_g' => 7000, 'birds' => 10]]]);
+        $text = $this->text($this->ask($key, 'GET', "papers/sale/{$sale['id']}?lang=en"));
+        foreach (['Karim', '18.45 kg', '1.845 kg', '3,044.25', '1,044.25', '25.45 kg'] as $word) {
+            $this->assertStringContainsString($word, $text);
+        }
+        $this->ask($this->signIn($farm, 'manager'), 'GET', "papers/sale/{$sale['id']}")->assertNotFound();
+        $this->ask($this->signIn($this->farm()), 'GET', "papers/sale/{$sale['id']}")->assertNotFound();
+
+        $this->done($key, 'milk.record', ['session' => 'am', 'cows' => [['animal_id' => $this->cow($key), 'ml' => 9000]]]);
+        $this->done($key, 'milk.round', ['session' => 'am', 'lines' => [['party_id' => $buyer, 'ml' => 1500, 'price_p' => 8000]]]);
+        $this->done($key, 'debt.pay', ['party_id' => $buyer, 'way' => 'receive', 'amount_p' => 4425]);
+        $text = $this->text($this->ask($key, 'GET', "papers/bill/$buyer?lang=en&month=2027-02"));
+        foreach (['Karim', '1.5 litres', '120', '44.25', '1,120'] as $word) {
+            $this->assertStringContainsString($word, $text);
+        }
     }
 
     public function test_excel_opens_and_holds_the_numbers(): void

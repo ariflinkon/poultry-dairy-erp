@@ -142,6 +142,29 @@ final class Books
                 'item' => $items[$ops[$l->operation_id]->data['item_id'] ?? ''] ?? null, 'qty' => $ops[$l->operation_id]->data['qty'] ?? $ops[$l->operation_id]->data['weight_g'] ?? $ops[$l->operation_id]->data['pieces'] ?? $ops[$l->operation_id]->data['ml'] ?? null])->values()->all();
     }
 
+    /** What one buyer took, sale by sale. @return list<array{on: string, what: string, qty: int, price_p: int, amount_p: int, session: ?string}> */
+    public static function sales(string $party, string $from, string $to): array
+    {
+        $out = [];
+        foreach (Operation::whereIn('type', ['batch.sell', 'eggs.out', 'milk.sell', 'milk.round', 'other.sell', 'animal.sell'])->where('status', 'done')->whereBetween('work_date', [$from, $to])->orderBy('work_date')->orderBy('id')->get() as $o) {
+            $lines = $o->type === 'milk.round' ? $o->data['lines'] : [$o->data];
+            foreach ($lines as $l) {
+                if (($l['party_id'] ?? null) !== $party) {
+                    continue;
+                }
+                [$what, $qty] = match ($o->type) {
+                    'batch.sell' => ['birds', $l['weight_g']], 'eggs.out' => ['eggs', $l['pieces']], 'animal.sell' => ['animal', 1000], 'other.sell' => [$l['what'], 1000], default => ['milk', $l['ml']],
+                };
+                if ($qty > 0) {
+                    $price = $l['price_p'] ?? $l['amount_p'];
+                    $out[] = ['on' => $o->work_date, 'what' => $what, 'qty' => $qty, 'price_p' => $price, 'amount_p' => Calc::amount($qty, $price), 'session' => $o->data['session'] ?? null];
+                }
+            }
+        }
+
+        return $out;
+    }
+
     /** @return Collection<string, array> how old the debt of each buyer is, the oldest paid first */
     public static function ages(string $today): Collection
     {

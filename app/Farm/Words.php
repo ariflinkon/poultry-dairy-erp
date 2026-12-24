@@ -41,6 +41,14 @@ final class Words
         return self::number(intdiv($g, 1000)).($g % 1000 < 100 ? '' : '.'.self::digits(intdiv($g % 1000, 100))).(self::bangla() ? ' কেজি' : ' kg');
     }
 
+    /** Every gram of a weight that is paid for: ১.৮৫, ৯২, ২৩.৪৫৬ */
+    public static function kilo(int $g): string
+    {
+        $rest = rtrim(sprintf('%03d', $g % 1000), '0');
+
+        return self::number(intdiv($g, 1000)).($rest === '' ? '' : '.'.self::digits($rest)).(self::bangla() ? ' কেজি' : ' kg');
+    }
+
     public static function litre(int $ml): string
     {
         return self::number(intdiv($ml, 1000)).($ml % 1000 < 100 ? '' : '.'.self::digits(intdiv($ml % 1000, 100))).(self::bangla() ? ' লিটার' : ' litres');
