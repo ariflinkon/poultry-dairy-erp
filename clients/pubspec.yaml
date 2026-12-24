@@ -4,6 +4,7 @@ environment:
   sdk: ^3.14.0
 workspace:
   - core
+  - mobile
 hooks:
   user_defines:
     sqlite3:

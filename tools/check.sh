@@ -6,6 +6,7 @@ vendor/bin/pint --test
 vendor/bin/phpunit
 (cd clients && dart pub get)
 (cd clients/core && dart analyze && dart test test)
+(cd clients/mobile && flutter analyze && flutter test)
 
 # The phone's core against the real server.
 php artisan migrate --force
