@@ -29,7 +29,7 @@
                 <div><dt>{{ __('card.age') }}</dt><dd>{{ Words::age($c['born_on'], App\Calc\Calc::dhakaDate(now()->timestamp)) }}</dd></div>
             @endisset
             @isset($c['tag'])
-                <div><dt>{{ __('card.tag') }}</dt><dd>{{ Words::digits($c['tag']) }}</dd></div>
+                <div><dt>{{ __('card.tag') }}</dt><dd>{{ $c['tag'] }}</dd></div>
             @endisset
             @isset($c['place'])
                 <div><dt>{{ __('card.place') }}</dt><dd>{{ $c['place'] }}</dd></div>

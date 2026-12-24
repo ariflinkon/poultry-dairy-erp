@@ -452,10 +452,12 @@ abstract final class Herd {
     ];
   }
 
-  /// The males of the farm and what came of them (F059).
+  /// The males of the farm and what came of them (F059). One that is fattened for sale is no sire, unless it served.
   static List<Json> males(Json s) => [
     for (final a in _list(s['animals']))
-      if (a['sex'] == 'm' && a['state'] != 'calf')
+      if (a['sex'] == 'm' &&
+          a['state'] != 'calf' &&
+          (a['lot'] == null || _list(s['services']).any((v) => v['sire_id'] == a['id'])))
         () {
           final all = _list(s['services']).where((v) => v['sire_id'] == a['id']).toList();
           int of(Set<String> states) => all.where((v) => states.contains(v['state'])).length;

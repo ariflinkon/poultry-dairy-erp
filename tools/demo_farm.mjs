@@ -21,7 +21,7 @@ const [empty, barn, dealer] = [randomUUID(), randomUUID(), randomUUID()];
 write(40, 'farm.save', { name: 'সবুজ বাংলা খামার', kinds: ['broiler', 'sonali', 'layer', 'dairy'], mode: 'full' });
 write(40, 'purse.move', { from: 'owner', to: 'cash', amount_p: 60000000 });
 write(40, 'purse.move', { from: 'owner', to: 'bank', amount_p: 25000000 });
-for (const [id, name] of [[starter, 'ব্রয়লার স্টার্টার'], [grower, 'ব্রয়লার গ্রোয়ার'], [bran, 'গরুর দানাদার']]) write(40, 'item.save', { id, kind: 'feed', name, pack: 50000 });
+for (const [id, name] of [[starter, 'ব্রয়লার স্টার্টার'], [grower, 'ব্রয়লার গ্রোয়ার'], [bran, 'গরুর দানাদার']]) write(90, 'item.save', { id, kind: 'feed', name, pack: 50000 });
 write(40, 'party.save', { id: dealer, kind: 'dealer', name: 'মেসার্স নমুনা ফিড' });
 write(39, 'stock.buy', { item_id: starter, qty: 3000000, cost_p: 20400000, paid_p: 12000000, party_id: dealer });
 write(20, 'stock.buy', { item_id: grower, qty: 6500000, cost_p: 42900000, paid_p: 9000000, party_id: dealer });
@@ -45,16 +45,72 @@ for (const s of sheds) {
 }
 write(40, 'unit.save', { id: empty, name: 'শেড ৪', type: 'shed', capacity: 1000, place: { x: 520, y: 340, w: 440, h: 200 } });
 write(2, 'unit.state', { id: empty, state: 'cleaning' });
-write(40, 'unit.save', { id: barn, name: 'গোয়াল', type: 'barn', place: { x: 40, y: 600, w: 920, h: 260 } });
+write(420, 'unit.save', { id: barn, name: 'গোয়াল', type: 'barn', place: { x: 40, y: 600, w: 920, h: 260 } });
 const names = ['লালী', 'ধলী', 'কাজলী', 'শ্যামলী', 'রাঙা', 'মায়া', 'টুনি', 'চাঁদনী'];
 const cows = names.map((name, i) => ({ id: randomUUID(), name, tag: `G${101 + i}`, much: 4200 + luck(6000) }));
-for (const c of cows) write(30, 'animal.save', { id: c.id, species: 'cow', sex: 'f', name: c.name, tag: c.tag, breed: luck(3) ? 'ফ্রিজিয়ান সংকর' : 'শাহীওয়াল সংকর', born_on: `202${luck(3)}-0${1 + luck(9)}-1${luck(9)}`, state: 'milking', unit_id: barn });
-write(30, 'animal.save', { id: randomUUID(), species: 'cow', sex: 'f', name: 'বুড়ি', tag: 'G109', state: 'dry', unit_id: barn });
-write(30, 'animal.save', { id: randomUUID(), species: 'cow', sex: 'f', tag: 'G110', state: 'calf', unit_id: barn });
+// Days since the last calving. The sixth is old in milk and still open, the eighth calves in this month.
+const since = [62, 34, 118, 205, 172, 236, 96, null];
+for (const [i, c] of cows.entries()) write(394, 'animal.save', { ...(since[i] ? { calved_on: day(since[i]), lactation: 1 + (i % 3) } : { calved_on: day(395), lactation: 1 }), id: c.id, species: 'cow', sex: 'f', name: c.name, tag: c.tag, breed: luck(3) ? 'ফ্রিজিয়ান সংকর' : 'শাহীওয়াল সংকর', born_on: `202${luck(3)}-0${1 + luck(9)}-1${luck(9)}`, state: 'milking', unit_id: barn });
+const [old, calf] = [randomUUID(), randomUUID()];
+write(329, 'animal.save', { id: old, species: 'cow', sex: 'f', name: 'বুড়ি', tag: 'G109', state: 'dry', unit_id: barn, calved_on: day(330), lactation: 4 });
+write(30, 'animal.save', { id: calf, species: 'cow', sex: 'f', tag: 'G110', state: 'calf', born_on: day(34), mother_id: cows[1].id, unit_id: barn });
 write(1, 'treatment.save', { id: randomUUID(), animal_id: cows[2].id, medicine: 'পরীক্ষার ওষুধ', starts_on: day(1), last_dose_on: day(1), milk_days: 4, meat_days: 10, period_source: 'উদাহরণ, আসল মেয়াদ নয়' });
-for (let ago = 13; ago >= 0; ago--)
-  for (const session of ago ? ['am', 'pm'] : ['am'])
-    write(ago, 'milk.record', { session, cows: cows.map((c) => ({ animal_id: c.id, ml: Math.round((c.much * (session === 'am' ? 0.58 : 0.42) + luck(600)) / 100) * 100 })) });
+// What each cow gives follows her days since calving; the sixth gives less than she eats, the last one is dry until she calves.
+const gives = (c, ago) => c.much * Math.max(0.2, 1 - Math.max(0, (since[cows.indexOf(c)] ?? 0) - ago - 60) * 0.0032) * (c === cows[5] ? 0.3 : 1);
+const whole = new Map();
+for (let ago = 29; ago >= 0; ago--)
+  for (const session of ago ? ['am', 'pm'] : ['am']) {
+    const given = cows.filter((c, i) => i !== 7 || ago < 9).map((c) => ({ animal_id: c.id, ml: Math.round((gives(c, ago) * (session === 'am' ? 0.58 : 0.42) + luck(500)) / 100) * 100 }));
+    write(ago, 'milk.record', { session, cows: given });
+    whole.set(ago, (whole.get(ago) ?? 0) + given.reduce((sum, c) => sum + c.ml, 0));
+  }
+const [centre, technician] = [randomUUID(), randomUUID()];
+write(420, 'party.save', { id: centre, kind: 'centre', name: 'নমুনা সংগ্রহ কেন্দ্র' });
+write(420, 'party.save', { id: technician, kind: 'technician', name: 'নমুনা টেকনিশিয়ান' });
+for (let ago = 29; ago >= 1; ago--) {
+  const [young, home] = [3000, 1500];
+  write(ago, 'milk.use', { way: 'calf', ml: young });
+  write(ago, 'milk.use', { way: 'home', ml: home });
+  // One sale was never written.
+  if (ago !== 4) write(ago, 'milk.sell', { ml: Math.floor((whole.get(ago) - young - home) / 500) * 500, price_p: 5800 + luck(4) * 50, party_id: centre });
+}
+for (const [ago, own, theirs] of [[9, 412, 405], [6, 408, 380], [2, 415, 415]]) {
+  write(ago, 'milk.test', { source: 'own', fat_x100: own, snf_x100: 840 });
+  write(ago, 'milk.test', { source: 'centre', fat_x100: theirs, snf_x100: 835 });
+}
+write(31, 'stock.buy', { item_id: bran, qty: 1500000, cost_p: 6300000 });
+for (let ago = 29; ago >= 0; ago--) write(ago, 'herd.feed', { animals: cows.map((c) => c.id), feed: [{ item_id: bran, g: 34000 }] });
+// Services: one that took, one that is waited for, one that was asked too early, and one that came back three times.
+const serve = (cow, ago, sire, result) => {
+  const id = randomUUID();
+  write(ago, 'cow.serve', { id, animal_id: cow, way: 'straw', sire, technician_id: technician, cost_p: 60000 });
+  if (result) write(Math.max(0, ago - 36), 'cow.check', { service_id: id, result });
+};
+write(30, 'animal.save', { id: randomUUID(), species: 'cow', sex: 'm', name: 'রাজা', tag: 'G111', state: 'bull', born_on: day(1100), unit_id: barn });
+serve(cows[3].id, 118, 'নমুনা ষাঁড় ক', 'pregnant');
+serve(cows[4].id, 80, 'নমুনা ষাঁড় খ', 'pregnant');
+serve(cows[2].id, 38, 'নমুনা ষাঁড় ক');
+for (const [ago, result] of [[130], [108, 'empty'], [66, 'empty']]) serve(cows[5].id, ago, 'নমুনা ষাঁড় খ', result);
+serve(old, 262, 'নমুনা ষাঁড় ক', 'pregnant');
+serve(cows[7].id, 292, 'নমুনা ষাঁড় ক', 'pregnant');
+write(70, 'cow.dry', { animal_id: cows[7].id });
+write(9, 'cow.calve', { id: randomUUID(), animal_id: cows[7].id, time: '05:40', ease: 'easy', placenta: 'out', young: [{ id: randomUUID(), sex: 'm', alive: true, tag: 'G112', weight_g: 27000 }] });
+write(20, 'cow.heat', { animal_id: cows[0].id, time: '06:30', signs: ['stands', 'mucus'] });
+write(3, 'cow.udder', { animal_id: cows[0].id, quarters: { lf: 0, rf: 0, lr: 2, rr: 0 } });
+write(5, 'animal.score', { animal_id: cows[0].id, score_x100: 275 });
+for (const [ago, grams] of [[25, 398000], [4, 404000]]) write(ago, 'animal.weigh', { animal_id: cows[0].id, weight_g: grams });
+// Three bullocks for a feast; the third has stopped growing.
+const bullocks = [[142000, 710], [168000, 640], [155000, 60]].map(([g, gain], i) => ({ id: randomUUID(), tag: `M${i + 1}`, g, gain }));
+for (const b of bullocks) {
+  write(90, 'animal.save', { id: b.id, species: 'cow', sex: 'm', tag: b.tag, breed: 'দেশি সংকর', state: 'bull', born_on: day(700), unit_id: barn, price_p: 7200000 });
+  for (const ago of [89, 60, 30, 2]) write(ago, 'animal.weigh', ago === 2 && b === bullocks[1] ? { animal_id: b.id, girth_cm: 145, length_cm: 116 } : { animal_id: b.id, weight_g: b.g + (89 - ago) * b.gain });
+}
+write(89, 'animal.target', { animals: bullocks.map((b) => b.id), lot: 'কোরবানি ২০২৭', target_g: 280000, target_on: day(-120) });
+write(90, 'stock.buy', { item_id: bran, qty: 1000000, cost_p: 4200000 });
+for (let ago = 88; ago >= 1; ago--) write(ago, 'herd.feed', { group: 'fattening', animals: bullocks.map((b) => b.id), feed: [{ item_id: bran, g: 9000 }] });
+const sold = randomUUID();
+write(60, 'animal.save', { id: sold, species: 'cow', sex: 'm', tag: 'G099', state: 'bull', unit_id: barn });
+write(16, 'animal.sell', { animal_id: sold, price_p: 9400000, reason: 'বয়স বেশি' });
 // A laying flock with thirteen weeks of eggs, and seven finished batches of two hatcheries.
 const [layers, layShed, layFeed] = [randomUUID(), randomUUID(), randomUUID()];
 write(230, 'item.save', { id: layFeed, kind: 'feed', name: 'লেয়ার খাদ্য', pack: 50000 });

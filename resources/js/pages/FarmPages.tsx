@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Core, Say, Units, tr } from '../core';
-import { animalIcon, animalName, dayOf, heldNow, laying, milkOn, Trouble, unitOf, useFarm, type Animal, type Batch } from '../farm';
+import { animalIcon, animalName, dayOf, heldNow, laying, milkOn, Trouble, unitOf, url, useFarm, type Animal, type Batch } from '../farm';
 import { BroodForm, RestForm, SellForm, SignsForm } from '../birdforms';
-import { AnimalForm, DayForm, ExpenseForm, MilkForm, PlaceForm, UnitForm, WeighForm } from '../forms';
-import { Band, Button, cx, Empty, Line, Panel, Pic, Pick, useOpen } from '../parts';
+import { AnimalForm, DayForm, ExpenseForm, PlaceForm, UnitForm, WeighForm } from '../forms';
+import { Band, Button, cx, Empty, Line, Panel, Pic, useOpen } from '../parts';
 import { Photos } from '../Photos';
 import { go, Link } from '../route';
 import { Arrange, FarmMap, housesOf, type Place } from '../signs/FarmMap';
@@ -63,6 +63,7 @@ export function FarmPage() {
                     ) : can('farm.manage') ? (
                         <>
                             {batches.some((b) => b.figures.dead > 0) && <Button icon="farm/heap" onClick={() => go('/deaths')}>{tr('কেন মরছে', 'Why they die')}</Button>}
+                            {can('see.money') && (batches.length > 0 || animals.length > 0) && <a className="button quiet" target="_blank" rel="noreferrer" href={url(`api/v1/papers/farm?lang=${tr('bn', 'en')}`)}><Pic name="ui/file-pdf" size={20} />{tr('খামারের ফাইল', 'File of the farm')}</a>}
                             {units.length > 1 && has('map') && <Button icon="ui/map-trifold" onClick={() => setPlaces(Object.fromEntries(housesOf(s).map((h) => [h.unit.id, h.place])))}>{tr('নকশা সাজান', 'Arrange')}</Button>}
                             <Button icon="ui/plus" onClick={() => open(<UnitForm />)}>{birds && cattle ? tr('শেড বা গোয়াল যোগ করুন', 'Add a shed or barn') : birds ? tr('শেড যোগ করুন', 'Add a shed') : tr('গোয়াল যোগ করুন', 'Add a barn')}</Button>
                         </>
@@ -301,106 +302,5 @@ export function UnitPage({ id }: { id: string }) {
 function AnimalLine({ animal: a }: { animal: Animal }) {
     const { s } = useFarm();
     const milk = milkOn(s, a.id, s.today);
-    return <Line dairy icon={animalIcon(a)} title={animalName(a)} under={Core.animal(a.state)} value={milk === null ? null : Units.litre(milk)} held={heldNow(s, { animal: a.id })} to={`/animal/${a.id}`} />;
-}
-
-export function AnimalsPage() {
-    const { s, can } = useFarm();
-    const open = useOpen();
-    const all = s.animals ?? [];
-    const [text, setText] = useState('');
-    const [state, setState] = useState<string | null>(null);
-    const plain = (t: string) => t.toLowerCase().replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d)));
-    const shown = all.filter((a) => (!state || a.state === state) && plain(`${a.name ?? ''} ${a.tag ?? ''} ${a.breed ?? ''}`).includes(plain(text.trim())));
-    const age = (a: Animal) => {
-        if (!a.born_on) return '–';
-        const months = (Number(s.today.slice(0, 4)) - Number(a.born_on.slice(0, 4))) * 12 + Number(s.today.slice(5, 7)) - Number(a.born_on.slice(5, 7)) - (s.today.slice(8) < a.born_on.slice(8) ? 1 : 0);
-        const [y, m] = [Math.floor(months / 12), months % 12];
-        return [y > 0 && tr(`${Say.number(y)} বছর`, `${y} y`), (m > 0 || y === 0) && tr(`${Say.number(m)} মাস`, `${m} m`)].filter(Boolean).join(' ');
-    };
-    const week = (a: Animal) => {
-        const got = Array.from({ length: 7 }, (_, i) => milkOn(s, a.id, Core.addDays(s.today, -i - 1))).filter((x) => x !== null);
-        return got.length ? Units.litre(Core.ratio([got.reduce((x, y) => x + y, 0)], [got.length])) : '–';
-    };
-    return (
-        <div className="page">
-            <Band dairy title={tr('সব পশু', 'All animals')} icon="farm/cow" under={tr(`${Say.number(all.length)}টি`, `${all.length}`)}
-                actions={can('batch.open') && <Button kind="main" icon="ui/plus" onClick={() => open(<AnimalForm />)}>{tr('পশু যোগ করুন', 'Add an animal')}</Button>} />
-            <Panel>
-                {all.length > 0 && (
-                    <div className="tools">
-                        <label className="search"><Pic name="ui/magnifying-glass" size={20} /><input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={tr('নাম, ট্যাগ বা জাত', 'Name, tag or breed')} aria-label={tr('খুঁজুন', 'Search')} /></label>
-                        <Pick<string | null> chosen={[state]} onPick={setState} choices={[{ value: null, words: tr('সব', 'All') }, ...[...new Set(all.map((a) => a.state))].map((x) => ({ value: x as string | null, words: `${Core.animal(x)} ${Say.number(all.filter((a) => a.state === x).length)}` }))]} />
-                    </div>
-                )}
-                {!all.length && <Empty icon="farm/cow" title={tr('এখনও কোনো পশু যোগ করা হয়নি', 'No animal yet')} words={tr('প্রথম গরু যোগ করলে তার দুধ, বাচ্চা ও চিকিৎসার হিসাব শুরু হবে।', 'Add the first one to begin its milk, calves and treatments.')} />}
-                {all.length > 0 && !shown.length && <Empty icon="ui/magnifying-glass" title={tr('কিছু পাওয়া যায়নি', 'Nothing found')} words={tr('নাম বা ট্যাগের একটি অংশ লিখে দেখুন।', 'Try a part of the name or the tag.')} />}
-                {shown.length > 0 && (
-                    <div className="scroll">
-                        <table className="table animals">
-                            <thead><tr><th>{tr('নাম', 'Name')}</th><th className="left">{tr('ট্যাগ', 'Tag')}</th><th className="left">{tr('অবস্থা', 'State')}</th><th className="left">{tr('গোয়াল', 'Barn')}</th><th className="left">{tr('জাত', 'Breed')}</th><th>{tr('বয়স', 'Age')}</th><th>{tr('আজ দুধ', 'Milk today')}</th><th>{tr('৭ দিনের গড়', '7 day average')}</th></tr></thead>
-                            <tbody>
-                                {shown.map((a) => {
-                                    const milk = milkOn(s, a.id, s.today);
-                                    return (
-                                        <tr key={a.id} className={cx(heldNow(s, { animal: a.id }) && 'held')}>
-                                            <th scope="row"><Link to={`/animal/${a.id}`}><Pic name={animalIcon(a)} size={28} tone="milk" />{animalName(a)}</Link></th>
-                                            <td className="left">{a.tag ?? '–'}</td><td className="left">{Core.animal(a.state)}</td><td className="left">{unitOf(s, a.unit_id)?.name ?? '–'}</td><td className="left">{a.breed ?? '–'}</td>
-                                            <td>{age(a)}</td><td>{milk === null ? '–' : Units.litre(milk)}</td><td>{week(a)}</td>
-                                        </tr>
-                                    );
-                                })}
-                            </tbody>
-                        </table>
-                    </div>
-                )}
-            </Panel>
-        </div>
-    );
-}
-
-export function AnimalPage({ id }: { id: string }) {
-    const { s, can } = useFarm();
-    const open = useOpen();
-    const a = s.animals?.find((x) => x.id === id);
-    if (!a) return <Gone />;
-    const days = Array.from({ length: 14 }, (_, i) => Core.addDays(s.today, i - 13));
-    const milk = days.map((d) => ({ d, am: milkOn(s, id, d, 'am'), pm: milkOn(s, id, d, 'pm') }));
-    const most = Math.max(1, ...milk.map((m) => (m.am ?? 0) + (m.pm ?? 0)));
-    const some = milk.some((m) => m.am !== null || m.pm !== null);
-    return (
-        <div className="page">
-            <Band dairy title={animalName(a)} icon={animalIcon(a)} under={[Core.animal(a.state), a.state_since && tr(`${Say.date(a.state_since)} থেকে`, `since ${Say.date(a.state_since)}`)].filter(Boolean).join(', ')}
-                actions={
-                    <>
-                        {can('batch.open') && <Button icon="ui/pencil-simple-line" onClick={() => open(<AnimalForm animal={a} />)}>{tr('তথ্য বদলান', 'Change')}</Button>}
-                        {can('daily') && a.state === 'milking' && <Button kind="main" icon="farm/milk-can" onClick={() => open(<MilkForm />)}>{tr('দুধ লিখুন', 'Write milk')}</Button>}
-                    </>
-                }>
-                {heldNow(s, { animal: id }) && <p className="held-note"><Pic name="farm/vial" size={26} /><b>{tr('ওষুধের মেয়াদ চলছে, দুধ বা মাংস বেচার আগে দেখে নিন', 'A medicine is still working. Look before you sell milk or meat')}</b></p>}
-                {some && (
-                    <div className="milk-bars on-band" role="img" aria-label={milk.map((m) => `${Say.when(m.d)}: ${Units.litre((m.am ?? 0) + (m.pm ?? 0))}`).join(', ')}>
-                        {milk.map((m) => (
-                            <div key={m.d}>
-                                <b>{m.am === null && m.pm === null ? '–' : Say.fixed(Core.ratio([(m.am ?? 0) + (m.pm ?? 0)], [100]), 1)}</b>
-                                <span className="bar"><i className="pm" style={{ height: `${((m.pm ?? 0) / most) * 100}%` }} /><i className="am" style={{ height: `${((m.am ?? 0) / most) * 100}%` }} /></span>
-                                <small>{Say.date(m.d).split(' ')[0]}</small>
-                            </div>
-                        ))}
-                    </div>
-                )}
-                {some && <p className="key"><i className="am" />{tr('সকাল', 'Morning')} <i className="pm" />{tr('বিকাল', 'Evening')} · {tr('লিটার, শেষ ১৪ দিন', 'litres, last 14 days')}</p>}
-            </Band>
-            <div className="columns">
-                <Panel title={tr('পরিচয়', 'Who it is')}>
-                    <dl className="about">
-                        {[
-                            [tr('কানের ট্যাগ', 'Ear tag'), a.tag], [tr('জাত', 'Breed'), a.breed], [tr('জন্ম', 'Born'), a.born_on && `${Say.date(a.born_on)} ${Say.digits(a.born_on.slice(0, 4))}`], [tr('গোয়াল', 'Barn'), unitOf(s, a.unit_id)?.name],
-                        ].map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v || tr('লেখা নেই', 'Not written')}</dd></div>)}
-                    </dl>
-                </Panel>
-                <Photos field="animal_id" id={id} />
-            </div>
-        </div>
-    );
+    return <Line dairy icon={animalIcon(a)} title={animalName(a)} under={Core.turn(a).words} value={milk === null ? null : Units.litre(milk)} held={heldNow(s, { animal: a.id })} to={`/animal/${a.id}`} />;
 }

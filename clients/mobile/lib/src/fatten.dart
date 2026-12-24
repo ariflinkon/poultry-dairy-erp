@@ -399,8 +399,8 @@ class _SaleCardPageState extends State<SaleCardPage> {
         ),
         Small(
           tr(
-            'যার কাছে লিংক আছে সে-ই দেখতে পাবে। খামারের আর কোনো তথ্য এতে যায় না। লিংক বানাতে নেট লাগে।',
-            'Whoever has the link can see it. Nothing else of the farm is on it. Making the link needs a network.',
+            'যার কাছে লিংক আছে সে-ই দেখতে পাবে। খামারের নাম থাকে, আর কোনো তথ্য যায় না। লিংক বানাতে নেট লাগে।',
+            'Whoever has the link can see it. The name of the farm is on it and nothing else of the farm. Making the link needs a network.',
           ),
         ),
         const SizedBox(height: 12),

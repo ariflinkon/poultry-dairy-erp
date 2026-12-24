@@ -99,6 +99,19 @@ class AccessTest extends FarmTestCase
         $this->ask($phone, 'GET', 'state')->assertStatus(401)->assertJsonPath('error.code', 'wipe');
     }
 
+    public function test_one_busy_phone_locks_out_neither_its_neighbours_nor_the_sign_in(): void
+    {
+        $farm = $this->farm();
+        [$busy, $other] = [$this->signIn($farm, device: 'busy'), $this->signIn($farm, device: 'other')];
+        for ($i = 0; $i < 240; $i++) {
+            $this->ask($busy, 'GET', 'farms')->assertOk();
+        }
+        $this->ask($busy, 'GET', 'farms')->assertStatus(429);
+        $this->ask($other, 'GET', 'farms')->assertOk();
+        $this->assertNotSame(429, $this->getJson('/api/v1/phone/people')->status());
+        $this->assertSame(404, $this->get('/s/'.str_repeat('a', 40))->status());
+    }
+
     public function test_nobody_enters_without_a_key(): void
     {
         $this->getJson('/api/v1/state')->assertStatus(401);

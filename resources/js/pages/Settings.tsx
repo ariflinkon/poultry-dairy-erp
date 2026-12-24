@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Core, Say, Units, tr } from '../core';
 import { call, Trouble, useFarm } from '../farm';
-import { Band, Button, cx, Drawer, Failed, Field, Form, Loading, Panel, Pick, TextField, useOpen, useServer } from '../parts';
+import { Band, Button, cx, Drawer, Failed, Field, Form, Loading, NumberField, Panel, Pick, TextField, useOpen, useServer } from '../parts';
 
 function KindsPick({ chosen, onPick }: { chosen: string[]; onPick: (k: string) => void }) {
     const { birds, cattle } = Core.kinds();
@@ -27,6 +27,77 @@ export function KindsForm() {
                     setKinds(kinds.includes(k) ? kinds.filter((x) => x !== k) : [...kinds, k]);
                 }} />
                 {note && <p className="lead watch" role="alert">{note}</p>}
+            </Form>
+        </Drawer>
+    );
+}
+
+type Rule = { key: string; words: string; cow: [number, number] };
+const herdRules = (): Rule[] => [
+    { key: 'cycle_days', words: tr('কত দিন পর পর গরম হয়', 'Days between heats'), cow: [1, 60] },
+    { key: 'gestation_days', words: tr('গর্ভকাল', 'Length of the pregnancy'), cow: [100, 400] },
+    { key: 'dry_days', words: tr('প্রসবের কত দিন আগে দুধ শুকাবেন', 'Dry off before calving'), cow: [0, 120] },
+    { key: 'check_days', words: tr('বীজের কত দিন পর গর্ভ পরীক্ষা', 'Pregnancy test after a service'), cow: [18, 120] },
+    { key: 'wait_days', words: tr('প্রসবের কত দিন পর আবার বীজ', 'Rest after a calving'), cow: [20, 150] },
+];
+const usualRules = (species: string): Record<string, number | null> => {
+    const r = Core.rules(species);
+    return { cycle_days: r.cycle, gestation_days: r.gestation, dry_days: r.dry, check_days: r.check, wait_days: r.wait || null };
+};
+
+/** The days that go for each species, what much milk is, weaning, prices and the vet. The dates of the whole barn follow from these. */
+export function HerdRulesForm() {
+    const { s, setting, write } = useFarm();
+    const open = useOpen();
+    const species = [...(s.farm.kinds.some((k) => k === 'dairy' || k === 'fattening') ? ['cow'] : []), ...['buffalo', 'goat', 'sheep'].filter((x) => s.farm.kinds.includes(x))];
+    const [days, setDays] = useState(() => Object.fromEntries(species.map((x) => [x, usualRules(x)])));
+    const price = setting<{ base_p?: number; fat_x100?: number; step_p?: number } | null>('milk_price', null);
+    const [v, setV] = useState<Record<string, number | null>>({
+        high_ml: setting('high_ml', null), wean_days: setting('wean_days', null), open_day_p: setting('open_day_p', null), base_p: price?.base_p ?? null, fat_x100: price?.fat_x100 ?? 400, step_p: price?.step_p ?? null,
+    });
+    const [phone, setPhone] = useState(setting('vet_phone', ''));
+    const put = (k: string) => (n: number | null) => setV((o) => ({ ...o, [k]: n }));
+    const within = (n: number | null, [least, most]: [number, number]) => n === null || (n >= least && n <= most);
+    const say = ([least, most]: [number, number]) => <span className="watch">{tr(`${Say.number(least)} থেকে ${Say.number(most)}-এর মধ্যে লিখুন`, `From ${least} to ${most}`)}</span>;
+    const limit = (x: string, r: Rule): [number, number] => (x === 'cow' ? r.cow : [1, 400]);
+    const fine = species.every((x) => herdRules().every((r) => within(days[x][r.key], limit(x, r)) && (x !== 'cow' || days[x][r.key] !== null))) && within(v.high_ml, [500, 60000]) && within(v.wean_days, [20, 365]);
+    const save = async () => {
+        const others = species.filter((x) => x !== 'cow');
+        await write({
+            type: 'farm.save',
+            data: { settings: {
+                ...(days.cow ?? {}), ...(others.length ? { species: { ...setting<Record<string, unknown>>('species', {}), ...Object.fromEntries(others.map((x) => [x, days[x]])) } } : {}),
+                high_ml: v.high_ml, wean_days: v.wean_days, open_day_p: v.open_day_p, vet_phone: phone.trim() || null,
+                milk_price: v.base_p === null ? null : { base_p: v.base_p, fat_x100: v.fat_x100 ?? 400, step_p: v.step_p ?? 0 },
+            } },
+        });
+    };
+    return (
+        <Drawer dairy title={tr('গোয়ালের নিয়ম', 'Rules of the herd')} icon="farm/cow" under={tr('সব তারিখ ও সতর্কতা এগুলো ধরে হয়', 'All dates and warnings follow these')} onClose={() => open(null)}>
+            <Form ready={fine} onDone={() => open(null)} save={save}>
+                {species.map((x) => (
+                    <div key={x} className="settings">
+                        <h3>{x === 'cow' ? tr('গরু', 'Cattle') : Core.kind(x).name}</h3>
+                        {x !== 'cow' && <p className="hint">{tr('এই প্রাণীর দিনগুলো জাত ধরে আলাদা। ডাক্তারকে জিজ্ঞেস করে লিখুন; না লিখলে কোনো তারিখ দেখানো হবে না।', 'These days differ by breed. Ask your vet and write them; without them no dates are shown.')}</p>}
+                        <div className="pair">
+                            {herdRules().map((r) => <NumberField key={r.key} title={r.words} unit={tr('দিন', 'days')} value={days[x][r.key]} onChange={(n) => setDays((o) => ({ ...o, [x]: { ...o[x], [r.key]: n } }))} hint={within(days[x][r.key], limit(x, r)) ? undefined : say(limit(x, r))} />)}
+                        </div>
+                    </div>
+                ))}
+                {species.includes('cow') && <p className="hint">{tr('গরুর গরম ২১ দিন, গর্ভকাল ২৮৩ দিন ও শুকানো ৬০ দিন প্রচলিত হিসাব। আপনার জাত বা ডাক্তার অন্য কথা বললে বদলে নিন।', 'For cattle 21 days between heats, 283 days of pregnancy and 60 dry days are the usual figures. Change them if your breed or vet says otherwise.')}</p>}
+                <h3>{tr('দল, বাছুর ও ডাক্তার', 'Groups, calves and the vet')}</h3>
+                <div className="pair">
+                    <NumberField title={tr('দিনে কত লিটারে "বেশি দুধ"', 'Litres a day that are high milk')} unit={tr('লিটার', 'litres')} places={3} value={v.high_ml} onChange={put('high_ml')} hint={tr('না লিখলে দুধের গাভী এক দলে থাকে', 'Without it all cows in milk are one group')} />
+                    <NumberField title={tr('কত দিনে দুধ ছাড়াবেন', 'Wean at')} unit={tr('দিন', 'days')} value={v.wean_days} onChange={put('wean_days')} hint={within(v.wean_days, [20, 365]) ? tr('ডাক্তারের পরামর্শে লিখুন', 'As your vet advises') : say([20, 365])} />
+                </div>
+                <TextField title={tr('ডাক্তারের ফোন', 'Phone of the vet')} inputMode="tel" value={phone} onChange={setPhone} maxLength={20} />
+                <h3>{tr('টাকা', 'Money')}</h3>
+                <div className="pair">
+                    <NumberField title={tr('গাভী এক দিন খালি থাকলে ক্ষতি', 'Loss of one empty day')} unit={tr('টাকা', 'taka')} places={2} value={v.open_day_p} onChange={put('open_day_p')} hint={tr('না লিখলে গড় খাদ্য খরচ ধরা হয়', 'Without it, the average feed of a cow in milk')} />
+                    <NumberField title={tr('দুধের মূল দাম, লিটারে', 'Base price of a litre')} unit={tr('টাকা', 'taka')} places={2} value={v.base_p} onChange={put('base_p')} hint={tr('ফ্যাট ধরে দাম হলে লিখুন', 'When the price follows the fat')} />
+                    {v.base_p !== null && <NumberField title={tr('মূল দাম কত ফ্যাটে', 'Fat of the base price')} unit="%" places={2} value={v.fat_x100} onChange={put('fat_x100')} />}
+                    {v.base_p !== null && <NumberField title={tr('প্রতি ০.১ ফ্যাটে বাড়ে-কমে', 'Change for every 0.1 of fat')} unit={tr('টাকা', 'taka')} places={2} value={v.step_p} onChange={put('step_p')} />}
+                </div>
             </Form>
         </Drawer>
     );
@@ -91,6 +162,17 @@ export function SettingsPage() {
                         </Panel>
                     </div>
                 )}
+                <div className="stack">
+                {manage && cattle && (
+                    <Panel title={tr('গোয়ালের নিয়ম', 'Rules of the herd')} under={tr('গরমের চক্র, গর্ভকাল, দুধের দাম ও ডাক্তারের ফোন', 'Heat, pregnancy, price of milk and the vet')} action={<Button icon="ui/pencil-simple-line" onClick={() => open(<HerdRulesForm />)}>{tr('বদলান', 'Change')}</Button>}>
+                        {s.farm.kinds.some((k) => k === 'dairy' || k === 'fattening') && (
+                            <dl className="about">
+                                {herdRules().map((r) => <div key={r.key}><dt>{r.words}</dt><dd>{Say.days(usualRules('cow')[r.key] ?? 0)}</dd></div>)}
+                                <div><dt>{tr('ডাক্তারের ফোন', 'Phone of the vet')}</dt><dd>{setting('vet_phone', null) ? Say.digits(setting('vet_phone', '')) : tr('লেখা নেই', 'Not written')}</dd></div>
+                            </dl>
+                        )}
+                    </Panel>
+                )}
                 <Panel title={tr('এই কম্পিউটার', 'This computer')} under={tr('শুধু এখানে বদলায়, অন্য কারও নয়', 'Changes only here, for nobody else')}>
                     <div className="settings">
                         <Pick title={tr('আলো', 'Light')} chosen={[choices.look]} onPick={(look) => choose({ look })} choices={[{ value: 'system', words: tr('কম্পিউটারের মতো', 'As the computer') }, { value: 'day', words: tr('দিন', 'Day'), icon: 'ui/sun' }, { value: 'night', words: tr('রাত', 'Night'), icon: 'ui/moon-stars' }]} />
@@ -98,6 +180,7 @@ export function SettingsPage() {
                         <Pick title={tr('ভাষা', 'Language')} chosen={[choices.lang]} onPick={(lang) => choose({ lang })} choices={[{ value: 'bn', words: 'বাংলা' }, { value: 'en', words: 'English' }]} />
                     </div>
                 </Panel>
+                </div>
             </div>
         </div>
     );

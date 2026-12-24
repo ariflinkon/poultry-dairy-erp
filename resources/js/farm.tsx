@@ -32,18 +32,28 @@ export type Party = { id: string; kind: string; name: string };
 export type Animal = {
     id: string; unit_id: string | null; species: string; sex: string; name: string | null; tag: string | null; breed: string | null;
     born_on: string | null; state: string; state_since: string | null; milk_order: number | null;
+    chip: string | null; mother_id: string | null; father: string | null; calved_on: string | null; lactation: number | null;
+    group: string | null; lot: string | null; target_g: number | null; target_on: string | null; care?: Care | unknown[] | null; events?: AnimalEvent[]; laps?: Lap[];
+    month?: { ml: number; days: number; feed_p?: number; other_p?: number } | null;
 };
+export type Care = { colostrum_min?: number; navel_on?: string };
+export type AnimalEvent = { on: string; kind: string; [k: string]: unknown };
+/** The milk after one calving: weeks since then, and the average of a day in each. */
+export type Lap = { from: string; weeks: [number, number][] };
+export type Service = { id: string; animal_id: string; served_on: string; state: string; ended_on: string | null; sire: string | null; sire_id: string | null; breed: string | null; way: string; technician_id: string | null; cost_p?: number | null };
+export type Left = Animal & { income_p?: number };
+export type Share = { id: string; about_id: string; until: string };
 export type Item = { id: string; kind: string; name: string; pack: number | null; price_p?: number | null; in_store: number; use_per_day: number };
 export type Milking = { on: string; session: 'am' | 'pm'; cows: Record<string, number>; total_ml: number };
 export type Person = { id: number; name: string; role: string; phone: string | null; unit_ids: string[] | null; extra: string[] | null; pin: boolean };
 export type Waiting = { id: number; type: string; work_date: string; data: Record<string, unknown>; status: string; who: string | null; code: string | null; message: string };
-export type FileRow = { id: string; kind: string; unit_id: string | null; batch_id: string | null; animal_id: string | null; work_date: string; note: string | null };
+export type FileRow = { id: string; kind: string; unit_id: string | null; batch_id: string | null; animal_id: string | null; work_date: string; note: string | null; part?: 'face' | 'left' | 'right' | null };
 export type State = {
     today: string;
     me: { id: number; name: string; role: string; can: string[] };
     farm: { name: string; kinds: string[]; mode: string; settings: Record<string, unknown> | unknown[] | null };
     breeds: { kind: string; code: string; name: string }[];
-    units?: Unit[]; batches?: Batch[]; animals?: Animal[]; items?: Item[]; milk?: Milking[]; people?: Person[]; past?: Past[]; plans?: BatchPlan[]; hatches?: Hatch[]; parties?: Party[]; waiting?: Waiting[]; files?: FileRow[];
+    units?: Unit[]; batches?: Batch[]; animals?: Animal[]; items?: Item[]; milk?: Milking[]; people?: Person[]; past?: Past[]; plans?: BatchPlan[]; hatches?: Hatch[]; parties?: Party[]; services?: Service[]; calvings?: { id: string; animal_id: string; placenta: string }[]; gone?: Left[]; shares?: Share[]; milk_days?: { on: string }[]; tank_ml?: number; milk_price_p?: number | null; waiting?: Waiting[]; files?: FileRow[];
     standards?: Record<string, { days?: { day: number; weight_g?: number | null; temp_c10?: number | null; light_min?: number | null }[]; source?: string }>;
     purses?: Record<string, number>;
     day?: { on: string; dead: number; culled: number; feed_g: number; eggs: number; milk_ml: number; cost_p?: number; income_p?: number };
@@ -109,7 +119,7 @@ async function send(entries: Entry[], today: string): Promise<Answer[]> {
 
 // ---- choices of this computer
 
-export type Choices = { lang: Lang; look: 'system' | 'day' | 'night'; size: 'normal' | 'large'; narrow: boolean; feeds: Record<string, string>; prices?: Record<string, number> };
+export type Choices = { lang: Lang; look: 'system' | 'day' | 'night'; size: 'normal' | 'large'; narrow: boolean; feeds: Record<string, string>; prices?: Record<string, number>; groupFeed?: Record<string, number>; weighBy?: 'tape' | 'scale'; inch?: boolean; salePlace?: string; salePhone?: string };
 const usual: Choices = { lang: 'bn', look: 'system', size: 'normal', narrow: innerWidth < 900, feeds: {} };
 
 function readChoices(): Choices {
@@ -259,7 +269,11 @@ export const eggStore = (b: Batch) => (Array.isArray(b.figures.egg_store) ? {} :
 /** Flocks that lay, or are kept for it. */
 export const laying = (batches: Batch[] | undefined) => (batches ?? []).filter((b) => b.kind === 'layer' || !!b.figures.lay_from);
 export const feedsOf = (s: State) => (s.items ?? []).filter((i) => i.kind === 'feed').sort((a, b) => b.use_per_day - a.use_per_day);
-export const animalName = (a: Animal) => a.name || a.tag || '–';
+export const animalName = (a: Pick<Animal, 'name' | 'tag'>) => a.name || (a.tag ? tr(`ট্যাগ ${a.tag}`, `Tag ${a.tag}`) : '–');
+/** An empty map comes from PHP as a list. */
+export const careOf = (a: Animal): Care => (a.care && !Array.isArray(a.care) ? a.care : {}) as Care;
+/** Males of the farm that may serve her. */
+export const malesFor = (s: State, a: Animal) => (s.animals ?? []).filter((b) => b.sex === 'm' && b.state !== 'calf' && b.species === a.species);
 
 export function heldNow(s: State, about: { batch?: string; animal?: string }): boolean {
     return ['meat', 'milk', 'egg'].some((p) => Core.holds(p, s.today, about).length > 0);

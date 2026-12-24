@@ -22,7 +22,7 @@ Read first: `docs/SPEC.md` (the owner's full brief), `docs/PROGRESS.md` (state o
 - `app/Calc` arithmetic, `app/Farm` isolation, ledger, store, holds, figures, `app/Ops` one method per type of entry, `app/Hub` geckox.net
 - `lang/{bn,en}/refused.php` why an entry was not taken and what to do; both languages always
 - `clients/core` calculations, encrypted store and sync of the phone, no screens
-- `resources/js` web app (React, own CSS with colour tokens in `resources/css/app.css`); `pages/` one file per area (`Birds`, `Eggs`: phase 3), `forms.tsx`/`birdforms.tsx` drawers, `trade.tsx` party, payment and medicine lock of a sale, `parts.tsx` building blocks, `farm.tsx` state and writing, `core/` the phone's core as JavaScript (never edited by hand)
+- `resources/js` web app (React, own CSS with colour tokens in `resources/css/app.css`); `pages/` one file per area (`Birds`, `Eggs`: phase 3; `Cattle`, `Milk`: phase 4, under tabs), `forms.tsx`/`birdforms.tsx`/`cattleforms.tsx` drawers, `signs/` drawings, `trade.tsx` party, payment and medicine lock of a sale, `parts.tsx` building blocks, `farm.tsx` state and writing, `core/` the phone's core as JavaScript (never edited by hand)
 - `public/build` is built and committed, because the server has no Node
 - `shared/calc-vectors.json` examples for PHP and Dart
 

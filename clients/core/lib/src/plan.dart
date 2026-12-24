@@ -22,7 +22,7 @@ abstract final class TaskWords {
 
   static String animalName(Json a) => switch ((a['name'], a['tag'])) {
     (final String name, _) => name,
-    (_, final String tag) => tr('ট্যাগ ${Say.digits(tag)}', 'Tag $tag'),
+    (_, final String tag) => tr('ট্যাগ $tag', 'Tag $tag'),
     _ =>
       a['born_on'] == null
           ? StateWords.animal('${a['state']}')

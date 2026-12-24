@@ -17,9 +17,12 @@
 
 ## যন্ত্র
 - আসল Bluetooth দাঁড়িপাল্লায় পরীক্ষা (Weight Scale মান মানে এমন); নিজস্ব ভাষার যন্ত্র হলে তার নির্দেশিকা
+- আসল NFC ট্যাগ ও কানের RFID reader-এ পরীক্ষা (reader keyboard-এর মতো লেখে এমন)
+- iPhone-এ NFC চালু করতে Apple Developer account-এ NFC অনুমতি
 
 ## মালিক
 - ব্র্যান্ডের নাম ও লোগো (এখন সাধারণ wordmark), প্যাকেজের দাম
 - `HUB_TOOL_SECRET`: Hub ও এই অ্যাপের `.env`-এ একই গোপন লেখা; না থাকলে প্রবেশ বন্ধ থাকে
+- geckox.net/farm-এ চালুর সময়: `.env`-এ `SESSION_PATH=/farm` ও আলাদা cookie নাম, `storage/app/mpdf` লেখার অনুমতিসহ
 - Play Store ও App Store account, signing key
 - তিনটি repo-ই GitHub-এ public; নির্দেশনার বাজার বিশ্লেষণসহ সব সবাই দেখতে পায়

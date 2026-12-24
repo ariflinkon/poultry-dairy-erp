@@ -6,7 +6,7 @@ import { Button, Line, NumberField, Pick, TextField } from './parts';
 const purses = ['cash', 'bkash', 'nagad', 'bank'];
 const taka = () => tr('টাকা', 'taka');
 
-const titles = (kind: string) => ({ hatchery: tr('হ্যাচারি', 'Hatchery'), buyer: tr('কে কিনলেন', 'Who bought'), dealer: tr('ডিলার', 'Dealer') })[kind] ?? tr('কার সঙ্গে', 'With whom');
+const titles = (kind: string) => ({ hatchery: tr('হ্যাচারি', 'Hatchery'), buyer: tr('কে কিনলেন', 'Who bought'), dealer: tr('ডিলার', 'Dealer'), technician: tr('টেকনিশিয়ান', 'Technician'), centre: tr('সংগ্রহ কেন্দ্র', 'Collecting centre') })[kind] ?? tr('কার সঙ্গে', 'With whom');
 
 /** Somebody the farm trades with: chosen from the list, or a new name that is saved together with the form. */
 export type With = { id: string | null; fresh: string; name: string };

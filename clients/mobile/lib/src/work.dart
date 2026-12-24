@@ -1349,9 +1349,7 @@ class _ChooseAnimalState extends State<_ChooseAnimal> {
                 Line(
                   icon: animalIcon(a),
                   title: TaskWords.animalName(a),
-                  under: a['name'] != null && a['tag'] != null
-                      ? tr('ট্যাগ ${Say.digits('${a['tag']}')}', 'Tag ${a['tag']}')
-                      : null,
+                  under: a['name'] != null && a['tag'] != null ? tr('ট্যাগ ${a['tag']}', 'Tag ${a['tag']}') : null,
                   last: i == shown.length - 1,
                   onTap: () {
                     Navigator.pop(context);

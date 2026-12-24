@@ -13,8 +13,8 @@ use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
-Route::get('login', [SignInController::class, 'login'])->middleware('throttle:30,1');
-Route::get('sso', [SignInController::class, 'back'])->middleware('throttle:30,1');
+Route::get('login', [SignInController::class, 'login'])->middleware('throttle:30,1,door');
+Route::get('sso', [SignInController::class, 'back'])->middleware('throttle:30,1,door');
 Route::post('logout', [SignInController::class, 'logout']);
 
 // Signed calls from geckox.net's server: no cookies and no form token.
@@ -26,7 +26,7 @@ Route::prefix('site')->middleware(FromHub::class)->withoutMiddleware([StartSessi
 });
 
 // Cards for people without an account. The address itself is the key.
-Route::middleware(['throttle:60,1', PageHeaders::class])->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, CheckOriginUnlessBearer::class])->group(function () {
+Route::middleware(['throttle:60,1,shown', PageHeaders::class])->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, CheckOriginUnlessBearer::class])->group(function () {
     Route::get('s/{secret}', [SharesController::class, 'page'])->where('secret', '[A-Za-z0-9]{40}');
     Route::get('s/{secret}/{at}', [SharesController::class, 'photo'])->where(['secret' => '[A-Za-z0-9]{40}', 'at' => '[0-3]']);
 });

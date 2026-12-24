@@ -43,12 +43,12 @@ const press = (name) => page.getByRole('button', { name }).first().click();
 const saved = () => page.waitForFunction(() => document.querySelector('.note')?.textContent?.includes('সেভ'));
 
 test('every page opens at two widths, by day and night and with large letters, and nothing sticks out', async () => {
-  const { batches, past: [{ id: past }] } = await state();
+  const { batches, past: [{ id: past }], animals } = await state();
   const batch = batches.find((b) => b.name === 'ব্যাচ ৭').id;
   for (const [width, look, size] of [[1366, 'day', 'normal'], [1920, 'night', 'normal'], [1366, 'night', 'large'], [768, 'day', 'normal']]) {
     await page.setViewportSize({ width, height: 900 });
     await page.evaluate(([l, s]) => localStorage.setItem('farm-choices', JSON.stringify({ lang: 'bn', look: l, size: s, narrow: false, feeds: {} })), [look, size]);
-    for (const path of ['/', '/book', '/farm', `/batch/${batch}`, '/animals', `/keep/${batch}`, '/deaths', '/eggs', '/results', `/card/${past}`, '/plans', '/money', '/history', '/people', '/farms', '/settings', '/no-such-page']) {
+    for (const path of ['/', '/book', '/farm', `/batch/${batch}`, '/animals', `/animal/${animals.find((a) => a.name === 'লালী').id}`, '/herd', '/milk', '/fattening', '/left', `/keep/${batch}`, '/deaths', '/eggs', '/results', `/card/${past}`, '/plans', '/money', '/history', '/people', '/farms', '/settings', '/no-such-page']) {
       await go(path);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, true, `${path} at ${width}, ${look}, ${size}`);
     }
@@ -224,6 +224,124 @@ test('F029 and F038 a plan counts back to the day of the chicks, and a hatch is 
   await page.getByLabel('অনুর্বর, ভেতর পরিষ্কার').fill('30');
   await page.locator('.form-foot button').click();
   await page.waitForFunction(() => document.body.textContent.includes('উর্বর ৯০.০%'));
+});
+
+const cow = async (name) => (await state()).animals.find((a) => a.name === name || a.tag === name);
+const about = async (name, thing) => {
+  await go(`/animal/${(await cow(name)).id}`);
+  await press('এর কথা লিখুন');
+  await page.locator('.drawer').getByRole('button', { name: thing, exact: true }).click();
+};
+const send = async () => {
+  await page.locator('.form-foot button').click();
+  await page.waitForFunction(() => !document.querySelector('.form-foot'));
+};
+
+test('27 on the web alone: from a cow that is added to the bill of her milk', async () => {
+  await go('/animals');
+  await press('পশু যোগ করুন');
+  await page.getByLabel('নাম', { exact: true }).fill('নতুনী');
+  await page.locator('.drawer').getByText('দুধে', { exact: true }).click();
+  await page.getByLabel('শেষ প্রসব কবে').fill(new Date(Date.now() + 6 * 36e5 - 70 * 864e5).toISOString().slice(0, 10));
+  await page.getByLabel('এ পর্যন্ত কতবার প্রসব').fill('২');
+  await send();
+  const before = await state();
+  await go('/milk');
+  await press('দুধ লিখুন');
+  await page.locator('.drawer').getByText('বিকাল', { exact: true }).click();
+  await page.getByLabel('নতুনী').fill('৬.৫');
+  await send();
+  assert.equal((await state()).tank_ml, before.tank_ml + 6500);
+  await press('দুধ বিক্রি');
+  await page.getByLabel('কত লিটার').fill('99999');
+  await page.getByLabel('এক লিটারের দাম').fill('60');
+  await page.getByText('পুরো বাকি', { exact: true }).click();
+  await page.getByLabel('অথবা নতুন নাম').fill('নমুনা মিষ্টির দোকান');
+  assert.equal(await page.locator('.form-foot button').isDisabled(), true, 'not more milk than there is in the can');
+  await page.getByLabel('কত লিটার').fill('6.5');
+  assert.match(await page.locator('.sum').innerText(), /৩৯০/);
+  await send();
+  const after = await state();
+  assert.equal(after.tank_ml, before.tank_ml);
+  assert.equal(after.parties.find((p) => p.name === 'নমুনা মিষ্টির দোকান').owes_us_p, 39000);
+});
+
+test('F051 to F053 a heat, a service and a test turn the wheel of a cow', async () => {
+  await about('ধলী', 'গরম হয়েছে');
+  await page.getByText('অন্যে উঠলে দাঁড়িয়ে থাকে').click();
+  await send();
+  await about('ধলী', 'বীজ দেওয়া');
+  await page.getByLabel('ষাঁড়ের নাম বা স্ট্র নম্বর').fill('নমুনা স্ট্র ৯');
+  await page.getByLabel('খরচ').fill('700');
+  await page.locator('.form-foot button').click();
+  // She calved 34 days ago, so it asks before it writes; an answer is an answer.
+  const sure = page.locator('dialog').getByRole('button', { name: /^হ্যাঁ/ });
+  await Promise.race([sure.waitFor(), page.waitForFunction(() => !document.querySelector('.form-foot'))]);
+  if (await sure.count()) await sure.click();
+  await page.waitForFunction(() => !document.querySelector('.form-foot'));
+  assert.equal((await state()).services.filter((x) => x.sire === 'নমুনা স্ট্র ৯').length, 1);
+  assert.match(await page.locator('.nexts').innerText(), /ফিরে গরম হয় কি না দেখুন[\s\S]*গর্ভ পরীক্ষা/);
+  await about('কাজলী', 'গর্ভ পরীক্ষা');
+  await page.locator('.drawer').getByText('গাভিন', { exact: true }).click();
+  await send();
+  assert.match(await page.locator('.nexts').innerText(), /দুধ শুকানো[\s\S]*সম্ভাব্য প্রসব/);
+});
+
+test('F054 a calving gives a calf with her mother, and the turn begins again', async () => {
+  await about('বুড়ি', 'প্রসব');
+  await press('বাচ্চা হয়েছে, লিখুন');
+  await page.locator('.young').getByLabel('কানের ট্যাগ').fill('G200');
+  await page.locator('.drawer').getByText('নিজে নিজে', { exact: true }).click();
+  await page.locator('.form-foot button').click();
+  await page.waitForFunction(() => document.querySelector('.ring b')?.textContent === '০' || !document.querySelector('.form-foot'));
+  const mother = await cow('বুড়ি'), calf = await cow('G200');
+  assert.equal(calf.mother_id, mother.id);
+  assert.equal(mother.state, 'milking');
+});
+
+test('F061 the tape gives the weight in both ways of measuring', async () => {
+  await about('M1', 'ওজন');
+  await page.getByLabel(/^ক: বুকের বেড়/).fill('60');
+  await page.getByLabel(/^খ: শরীরের দৈর্ঘ্য/).fill('50');
+  // Kept in whole centimetres, 152 by 127: 59.84 × 59.84 × 50 ÷ 300 pounds are 270.7 kg.
+  assert.match(await page.locator('.drawer').innerText(), /২৭০\.৭৩ কেজি/);
+  await page.keyboard.press('Escape');
+});
+
+test('F047 animals that are chosen together change their group together', async () => {
+  await go('/animals');
+  await page.getByLabel('টুনি বাছুন').check();
+  await page.getByLabel('রাঙা বাছুন').check();
+  assert.match(await page.locator('.chosen-bar').innerText(), /২টি বাছা/);
+  assert.match(await page.locator('.chosen-bar a').getAttribute('href'), /papers\/tags\?ids=[0-9a-f-]{36},[0-9a-f-]{36}/);
+  await press('দল বদলান');
+  await page.locator('.drawer').getByText('বেশি দুধ', { exact: true }).click();
+  if (await page.locator('.form-foot').count()) await send();
+  assert.equal((await cow('টুনি')).group, 'high');
+  assert.equal((await cow('রাঙা')).group, 'high');
+});
+
+test('F063 a card for a buyer opens without signing in, and is gone when it is taken back', async () => {
+  await go(`/animal/${(await cow('M1')).id}`);
+  await press('বিক্রির কার্ড');
+  await page.getByLabel(/দাম/).first().fill('95000');
+  await page.locator('.form-foot button').click();
+  const where = (await page.getByLabel('এই লিংক ক্রেতাকে পাঠান').inputValue()).match(/\/s\/[\w-]+/)[0];
+  const stranger = await browser.newContext();
+  const seen = await stranger.newPage();
+  await seen.goto(base + where);
+  assert.match(await seen.locator('body').innerText(), /৯৫,০০০/);
+  const shown = await seen.content();
+  for (const secret of ['কোরবানি ২০২৭', '৭২,০০০', 'মালিক']) assert.equal(shown.includes(secret), false, `${secret} stays in the farm`);
+  const { shares } = await state();
+  assert.equal(shares.length, 1);
+  await page.keyboard.press('Escape');
+  await press('বিক্রির কার্ড');
+  await press('এখনকার কার্ড বন্ধ করুন');
+  await page.locator('dialog').getByRole('button', { name: /^হ্যাঁ|বন্ধ করুন/ }).last().click();
+  await page.waitForFunction(() => document.querySelector('.note')?.textContent.includes('বন্ধ হয়েছে'));
+  assert.equal((await seen.goto(base + where)).status(), 404);
+  await stranger.close();
 });
 
 test('F006 the key of the web is nowhere in the page', async () => {

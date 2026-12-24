@@ -474,7 +474,9 @@ class BarnTurnPage extends StatelessWidget {
           Over(
             males.every((m) => m['species'] == 'goat')
                 ? tr('পাঁঠার তালিকা', 'Bucks')
-                : tr('ষাঁড় ও পাঁঠা', 'Bulls and bucks'),
+                : males.any((m) => m['species'] == 'goat')
+                ? tr('ষাঁড় ও পাঁঠা', 'Bulls and bucks')
+                : tr('ষাঁড়ের তালিকা', 'Bulls'),
           ),
           for (final m in males)
             Line(
@@ -509,7 +511,7 @@ class AnimalView extends StatelessWidget {
     final milk = milkOn(here, id, here.today);
     final held = Holds.on(here.list('holds'), product: 'milk', date: here.today, animalId: id).isNotEmpty;
     final under = [
-      if (a['name'] != null && a['tag'] != null) tr('ট্যাগ ${Say.digits('${a['tag']}')}', 'Tag ${a['tag']}'),
+      if (a['name'] != null && a['tag'] != null) tr('ট্যাগ ${a['tag']}', 'Tag ${a['tag']}'),
       StateWords.animal(Herd.standing(s, a)),
       if ((a['lactation'] as int? ?? 0) > 0)
         tr('${Say.number(a['lactation'] as int)} বার প্রসব', 'calved ${a['lactation']} times'),
@@ -701,7 +703,8 @@ class AnimalView extends StatelessWidget {
           valueColor: grown['stalled'] == true ? look.watch : null,
           onTap: here.can('weigh') ? () => open(context, AnimalWeighPage(id)) : null,
         ),
-      if (grown['kg_cost_p'] != null)
+      // A cow in milk eats for her milk.
+      if (grown['kg_cost_p'] != null && (a['state'] != 'milking' || a['lot'] != null))
         Line(
           icon: 'ui/coins',
           title: tr('১ কেজি বাড়াতে খরচ', 'Cost of one kg gained'),
@@ -775,7 +778,7 @@ class AnimalView extends StatelessWidget {
         ),
       Over(tr('পরিচয়', 'Who it is')),
       for (final (icon, words, value) in [
-        ('farm/ear-tag', tr('ট্যাগ', 'Tag'), a['tag'] == null ? null : Say.digits('${a['tag']}')),
+        ('farm/ear-tag', tr('ট্যাগ', 'Tag'), a['tag'] as String?),
         ('ui/contactless-payment', tr('চিপ বা RFID', 'Chip or RFID'), a['chip'] as String?),
         ('farm/cow', tr('জাত', 'Breed'), a['breed'] as String?),
         ('ui/calendar-blank', tr('জন্ম', 'Born'), a['born_on'] == null ? null : Say.date(a['born_on'] as String)),

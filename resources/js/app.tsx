@@ -7,8 +7,10 @@ import { Button, cx, Empty, Loading, Opening, Pic, useOpen } from './parts';
 import { CardPage, DeathsPage, KeepPage, ResultsPage } from './pages/Birds';
 import { BookPage } from './pages/Book';
 import { EggsPage, PlansPage } from './pages/Eggs';
-import { AnimalPage, AnimalsPage, BatchPage, FarmPage, Gone, UnitPage } from './pages/FarmPages';
+import { AnimalPage, AnimalsPage, FatteningPage, HerdPage, LeftPage } from './pages/Cattle';
+import { BatchPage, FarmPage, Gone, UnitPage } from './pages/FarmPages';
 import { HistoryPage, WaitingPage } from './pages/History';
+import { MilkPage } from './pages/Milk';
 import { MoneyPage } from './pages/Money';
 import { PeoplePage } from './pages/People';
 import { FarmsPage, SettingsPage } from './pages/Settings';
@@ -26,7 +28,7 @@ function usePlaces(): Place[][] {
             { to: '/', words: tr('আজ', 'Today'), icon: 'ui/house-line' },
             ...(sees ? [{ to: '/book', words: tr('খাতা', 'The book'), icon: 'ui/note-pencil' }, { to: '/farm', words: tr('খামার', 'The farm'), icon: 'farm/shed', also: /^\/(batch|unit|keep)\/|^\/deaths$/ }] : []),
             ...(sees && laying(s.batches).length ? [{ to: '/eggs', words: tr('ডিম', 'Eggs'), icon: 'farm/egg', also: /^\/eggs\// }] : []),
-            ...(sees && cattle ? [{ to: '/animals', words: tr('পশু', 'Animals'), icon: 'farm/cow', also: /^\/animal\// }] : []),
+            ...(sees && cattle ? [{ to: '/animals', words: tr('পশু', 'Animals'), icon: 'farm/cow', also: /^\/(animal\/|herd$|milk$|fattening$|left$)/ }] : []),
             ...(can('expense') || can('buy') || can('see.money') ? [{ to: '/money', words: tr('টাকা', 'Money'), icon: 'ui/wallet' }] : []),
             ...(birds && s.past ? [{ to: '/results', words: tr('ফলাফল', 'Results'), icon: 'ui/chart-line-up', also: /^\/card\// }] : []),
             ...(birds && s.plans ? [{ to: '/plans', words: tr('পরিকল্পনা', 'Plans'), icon: 'ui/calendar-check' }] : []),
@@ -42,7 +44,7 @@ function usePlaces(): Place[][] {
 }
 
 function Page({ path }: { path: string }) {
-    const { s, can } = useFarm();
+    const { s, can, cattle } = useFarm();
     const [, first, id] = path.split('/');
     const sees = can('see.production');
     switch (first) {
@@ -59,6 +61,10 @@ function Page({ path }: { path: string }) {
         case 'unit': return <UnitPage key={id} id={id} />;
         case 'animals': return sees ? <AnimalsPage /> : <Gone />;
         case 'animal': return <AnimalPage key={id} id={id} />;
+        case 'herd': return sees && cattle ? <HerdPage /> : <Gone />;
+        case 'milk': return s.milk_days && cattle ? <MilkPage /> : <Gone />;
+        case 'fattening': return sees && cattle ? <FatteningPage /> : <Gone />;
+        case 'left': return s.gone ? <LeftPage /> : <Gone />;
         case 'money': return can('expense') || can('buy') || can('see.money') ? <MoneyPage /> : <Gone />;
         case 'waiting': return can('accept') ? <WaitingPage /> : <Gone />;
         case 'history': return <HistoryPage />;

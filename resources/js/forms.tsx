@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { CollectForm } from './birdforms';
+import { AboutAnimal, SellMilkForm } from './cattleforms';
 import { Core, Say, Units, tr } from './core';
 import { animalIcon, animalName, dayOf, feedsOf, laying, unitOf, useFarm, type Animal, type Batch, type BatchPlan, type Entry, type Unit } from './farm';
 import { Button, DayField, Drawer, Field, Form, NumberField, Pick, TextField, useOpen, type Question } from './parts';
@@ -243,20 +244,31 @@ export function AnimalForm({ animal: old, unit: first }: { animal?: Animal; unit
     const [born, setBorn] = useState(old?.born_on ?? '');
     const [unit, setUnit] = useState<string | null>(old?.unit_id ?? first ?? null);
     const [price, setPrice] = useState<number | null>(null);
+    const [sex, setSex] = useState(old?.sex ?? 'f');
+    const [chip, setChip] = useState(old?.chip ?? '');
+    const [mother, setMother] = useState(old?.mother_id ?? '');
+    const [father, setFather] = useState(old?.father ?? '');
+    const [calved, setCalved] = useState(old?.calved_on ?? '');
+    const [times, setTimes] = useState<number | null>(old?.lactation ?? null);
+    const [pay, setPay] = usePaying();
+    const male = state === 'bull' || (state === 'calf' && sex === 'm');
+    // Once a calving was written here, the days come from that and not from this form.
+    const asksCalving = !male && !['calf', 'heifer'].includes(state) && !(s.calvings ?? []).some((c) => c.animal_id === id);
+    const mothers = (s.animals ?? []).filter((x) => x.sex === 'f' && x.species === mine && x.id !== id && x.state !== 'calf');
     const barns = s.units!.filter((u) => u.type !== 'shed');
     const said = (t: string) => t.trim() || null;
     const save = async () => {
-        await write({
+        await write([...(price ? partyEntry(pay.who, 'dealer') : []), {
             type: 'animal.save',
             data: {
-                id, species: mine, sex: old?.sex ?? (state === 'bull' ? 'm' : 'f'), name: said(name), tag: said(tag), breed: said(breed), born_on: born || null, unit_id: unit, state,
-                ...(price ? { price_p: price } : {}),
+                id, species: mine, sex: male ? 'm' : 'f', name: said(name), tag: said(tag), chip: said(chip), breed: said(breed), born_on: born || null, mother_id: mother || null, father: said(father), unit_id: unit, state,
+                ...(asksCalving ? { calved_on: calved || null, lactation: times } : {}), ...(price ? { price_p: price, ...payData(pay, price) } : {}),
             },
-        });
+        }]);
     };
     return (
-        <Drawer dairy title={old ? animalName(old) : tr('নতুন পশু', 'New animal')} icon={animalIcon({ species: mine, state, sex: old?.sex ?? 'f' })} onClose={() => close(null)}>
-            <Form ready={!!(name.trim() || tag.trim())} onDone={() => close(null)} save={save}>
+        <Drawer dairy title={old ? animalName(old) : tr('নতুন পশু', 'New animal')} icon={animalIcon({ species: mine, state, sex: male ? 'm' : 'f' })} onClose={() => close(null)}>
+            <Form ready={!!(name.trim() || tag.trim()) && (!price || payOk(pay, price))} onDone={() => close(null)} save={save}>
                 {species.length > 1 && !old && (
                     <Pick choices={species.map((x) => ({ value: x, words: x === 'cow' ? tr('গরু', 'Cattle') : Core.kind(x).name, icon: `farm/${x}` }))} chosen={[mine]} onPick={setMine} />
                 )}
@@ -268,6 +280,15 @@ export function AnimalForm({ animal: old, unit: first }: { animal?: Animal; unit
                     <Pick title={tr('এখন কী অবস্থায়?', 'What is it now?')} chosen={[state]} onPick={setState}
                         choices={states.map((x) => ({ value: x, words: Core.animal(x), icon: animalIcon({ species: mine, state: x, sex: 'f' }) }))} />
                 )}
+                {state === 'calf' && <Pick chosen={[sex]} onPick={setSex} choices={[{ value: 'f', words: tr('মাদি', 'Female') }, { value: 'm', words: tr('মর্দা', 'Male') }]} />}
+                {asksCalving && (
+                    <div className="pair">
+                        <Field title={tr('শেষ প্রসব কবে', 'Last calving')} hint={calved ? Say.when(calved) : tr('লিখলে তার চক্র দেখা যাবে', 'With it her turn appears')}>
+                            <input type="date" value={calved} max={s.today} onChange={(e) => setCalved(e.target.value)} />
+                        </Field>
+                        <NumberField title={tr('এ পর্যন্ত কতবার প্রসব', 'Calvings until now')} value={times} onChange={setTimes} hint={optional()} />
+                    </div>
+                )}
                 {barns.length > 0 && (
                     <Pick title={tr('কোন গোয়ালে?', 'In which barn?')} choices={barns.map((b) => ({ value: b.id, words: b.name, icon: 'farm/barn' }))} chosen={unit ? [unit] : []} onPick={setUnit} />
                 )}
@@ -277,7 +298,19 @@ export function AnimalForm({ animal: old, unit: first }: { animal?: Animal; unit
                         <input type="date" value={born} max={s.today} onChange={(e) => setBorn(e.target.value)} />
                     </Field>
                 </div>
+                <div className="pair">
+                    <Field title={tr('মা', 'Mother')} hint={optional()}>
+                        <select value={mother} onChange={(e) => setMother(e.target.value)}>
+                            <option value="">{tr('জানা নেই বা খামারের নয়', 'Not known, or not of this farm')}</option>
+                            {old?.mother_id && !mothers.some((m) => m.id === old.mother_id) && <option value={old.mother_id}>{animalName((s.gone ?? []).find((g) => g.id === old.mother_id) ?? { name: tr('আগের মা', 'As written before'), tag: null })}</option>}
+                            {mothers.map((m) => <option key={m.id} value={m.id}>{animalName(m)}</option>)}
+                        </select>
+                    </Field>
+                    <TextField title={tr('বাবা বা স্ট্র নম্বর', 'Father, or number of the straw')} hint={tr('লিখলে কাছের আত্মীয়ের বীজে সতর্ক করবে', 'With it you are warned about close kin')} value={father} onChange={setFather} maxLength={80} />
+                </div>
+                <TextField title={tr('চিপ বা RFID নম্বর', 'Number of the chip or RFID')} hint={optional()} value={chip} onChange={setChip} maxLength={40} />
                 {!old && can('buy') && <NumberField title={tr('কেনা দাম', 'Price paid')} unit={taka()} places={2} value={price} onChange={setPrice} hint={optional()} />}
+                {!!price && <PayFields pay={pay} onChange={setPay} amount={price} kind="dealer" />}
             </Form>
         </Drawer>
     );
@@ -536,6 +569,8 @@ export function useWriting(): { key: string; words: string; icon: string; form: 
     const list = [
         birds && can('batch.open') ? { key: 'place', words: tr('বাচ্চা তোলা', 'New chicks'), icon: 'farm/chick', form: <PlaceForm /> } : false,
         cattle && can('daily') && s.animals?.length ? { key: 'milk', words: tr('দুধ', 'Milk'), icon: 'farm/milk-can', form: <MilkForm /> } : false,
+        cattle && s.animals?.length && ['daily', 'look', 'weigh', 'sell'].some(can) ? { key: 'about', words: tr('একটি পশুর কথা', 'About one animal'), icon: 'farm/ear-tag', form: <AboutAnimal /> } : false,
+        cattle && can('sell') && s.milk_days?.length ? { key: 'milk-sale', words: tr('দুধ বিক্রি', 'Milk sold'), icon: 'ui/hand-coins', form: <SellMilkForm /> } : false,
         cattle && can('batch.open') ? { key: 'animal', words: tr('নতুন পশু', 'New animal'), icon: 'farm/cow', form: <AnimalForm /> } : false,
         can('expense') ? { key: 'expense', words: tr('খরচ', 'Expense'), icon: 'ui/hand-coins', form: <ExpenseForm /> } : false,
         can('buy') ? { key: 'feed', words: tr('খাদ্য কেনা', 'Feed bought'), icon: 'farm/feed-sack', form: <BuyFeedForm /> } : false,

@@ -11,14 +11,14 @@ use App\Http\Controllers\SignInController;
 use App\Http\Middleware\EnterFarm;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware('throttle:20,1')->prefix('v1')->group(function () {
+Route::middleware('throttle:20,1,door')->prefix('v1')->group(function () {
     Route::post('app-key', [SignInController::class, 'appKey']);
     Route::post('phone/link', [PeopleController::class, 'link']);
     Route::get('phone/people', [PeopleController::class, 'onPhone']);
     Route::post('phone/pin', [PeopleController::class, 'pinSignIn']);
 });
 
-Route::prefix('v1')->middleware(['throttle:240,1', EnterFarm::class])->group(function () {
+Route::prefix('v1')->middleware(['throttle:farm', EnterFarm::class])->group(function () {
     Route::get('state', [EntriesController::class, 'state']);
     Route::post('entries', [EntriesController::class, 'store']);
     Route::get('history', HistoryController::class);

@@ -104,6 +104,70 @@ final _all = <String, Object? Function(List<dynamic> a)>{
   ],
   'hatch': (a) => Hatching.of(a[0] as Json),
 
+  // Cattle: the turn of a cow and of the barn, groups, milk, growth and kin.
+  'rules': (a) {
+    final settings = (_view['farm'] as Map?)?['settings'];
+    final r = Herd.rules(settings is Map ? settings : const {}, a[0] as String);
+    return {'cycle': r.cycle, 'gestation': r.gestation, 'dry': r.dry, 'check': r.check, 'wait': r.wait};
+  },
+  'turn': (a) {
+    final cow = a[0] as Json, standing = Herd.standing(_view, cow), group = Herd.group(_view, cow);
+    return {
+      ...Herd.turn(_view, cow),
+      'standing': standing,
+      'words': StateWords.animal(standing),
+      'group': group,
+      'group_name': HerdWords.group(group),
+    };
+  },
+  'groups': (_) => Herd.grouped(_view),
+  'groupNames': (_) => [
+    for (final g in Herd.groups) {'id': g, 'words': HerdWords.group(g), 'icon': HerdWords.groupIcon(g)},
+  ],
+  'mlPerDay': (a) => Herd.mlPerDay(_view, a[0] as String),
+  'barn': (_) => {
+    'late': Herd.late(_view),
+    'day': Herd.openDayP(_view),
+    'repeats': Herd.repeats(_view),
+    'sires': Herd.results(_view, 'sire'),
+    'hands': Herd.results(_view, 'technician'),
+    'males': Herd.males(_view),
+  },
+  'kin': (a) => switch (Herd.kin(_view, a[0] as Json, sire: a[1] as String?, sireId: a[2] as String?)) {
+    final String k => HerdWords.kin(k),
+    _ => null,
+  },
+  'growth': (a) => Herd.growth(_view, a[0] as Json),
+  'lots': (_) => Herd.lots(_view),
+  'where': (a) => Herd.where(_view, back: a[0] as int),
+  'profits': (_) => Herd.profits(_view),
+  'milkTests': (_) => Herd.tests(_view),
+  'life': (a) => Herd.life(_view, a[0] as Json),
+  'service': (a) => HerdWords.service(a[0] as String),
+  'byTag': (a) => Herd.byTag(_view, a[0] as String)?['id'],
+  'tagMark': (_) => Herd.tagMark,
+  'rump': (a) => [
+    for (final p in Herd.rump(a[0] as int)) [p.x, p.y],
+  ],
+  'cow': (_) => {
+    'signs': [
+      for (final x in HerdWords.signs) {'id': x, 'words': HerdWords.sign(x)},
+    ],
+    'eases': [
+      for (final x in const ['easy', 'helped', 'hard']) {'id': x, 'words': HerdWords.ease(x)},
+    ],
+    'quarters': [
+      for (final x in HerdWords.quarters) {'id': x, 'words': HerdWords.quarter(x)},
+    ],
+    'marks': [
+      for (final n in const [0, 1, 2, 3, 4]) {'mark': n, 'words': HerdWords.cmt(n), 'means': HerdWords.cmtMeans(n)},
+      {'mark': null, 'words': HerdWords.cmt(null), 'means': tr('এই বাঁট বন্ধ', 'This quarter is blind')},
+    ],
+    'scores': [for (var n = 1; n <= 5; n++) HerdWords.score(n)],
+    'prepare': HerdWords.prepare(),
+    'drying': HerdWords.drying(),
+  },
+
   'tasks': (_) => [
     for (final t in Today.tasks(_view)) {...t, ..._words(TaskWords.of(_view, t))},
   ],

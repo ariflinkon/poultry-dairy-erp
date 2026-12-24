@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Core, Say, Units, tr, type Task, type Words } from '../core';
-import { dayOf, milkOn, unitOf, useFarm, Trouble } from '../farm';
+import { dayOf, milkOn, unitOf, useFarm, Trouble, type Animal } from '../farm';
 import { BroodForm, HatchCountForm } from '../birdforms';
+import { CalfForm, CalveForm, CheckForm, DryForm, HeatForm, PlacentaAsk } from '../cattleforms';
 import { AnimalForm, BuyFeedForm, DayForm, MilkForm, PlaceForm, WeighForm } from '../forms';
 import { Band, Button, Empty, Line, Panel, useOpen } from '../parts';
 import { go, Link } from '../route';
@@ -103,7 +104,7 @@ function MilkToday() {
     if (days.every((d) => sum(d, 'am') === null && sum(d, 'pm') === null)) return null;
     const cows = s.animals!.filter((a) => a.state === 'milking' && milkOn(s, a.id, s.today) === null).length;
     return (
-        <Panel title={tr('দুধ, শেষ ৭ দিন', 'Milk, last 7 days')} under={cows ? tr(`আজ ${Say.number(cows)}টি গাভীর দুধ লেখা বাকি`, `${cows} cows not written today`) : undefined} action={<Link className="more" to="/book">{tr('খাতা খুলুন', 'Open the book')}</Link>}>
+        <Panel title={tr('দুধ, শেষ ৭ দিন', 'Milk, last 7 days')} under={cows ? tr(`আজ ${Say.number(cows)}টি গাভীর দুধ লেখা বাকি`, `${cows} cows not written today`) : undefined} action={<Link className="more" to={s.milk_days ? '/milk' : '/book'}>{s.milk_days ? tr('দুধের হিসাব', 'See the milk') : tr('খাতা খুলুন', 'Open the book')}</Link>}>
             <div className="milk-bars" role="img" aria-label={days.map((d) => `${Say.when(d)}: ${Units.litre((sum(d, 'am') ?? 0) + (sum(d, 'pm') ?? 0))}`).join(', ')}>
                 {days.map((d) => {
                     const [am, pm] = [sum(d, 'am'), sum(d, 'pm')];
@@ -137,7 +138,21 @@ function Evening() {
 }
 
 // These are done by writing, so that nobody can say "done" for a number that nobody wrote.
-const byWriting = ['daily', 'missing', 'weigh', 'milk', 'place', 'candle', 'hatch'];
+const byWriting = ['daily', 'missing', 'weigh', 'milk', 'place', 'candle', 'hatch', 'pregnancy', 'dry', 'placenta', 'calf', 'wean'];
+
+/** The form in which the work on an animal is written, when this person may write it. */
+function aboutAnimal(t: Task, a: Animal, can: (ability: string) => boolean) {
+    if (t.kind === 'pregnancy') return can('look') ? <CheckForm animal={a} /> : null;
+    if (!can('daily')) return null;
+    switch (t.kind) {
+        case 'heat': case 'return': return <HeatForm animal={a} />;
+        case 'dry': return <DryForm animal={a} />;
+        case 'calve': return <CalveForm animal={a} />;
+        case 'placenta': return <PlacentaAsk calving={t.task.split(':').at(-1)!} />;
+        case 'calf': case 'wean': return <CalfForm animal={a} />;
+        default: return null;
+    }
+}
 
 function TaskLine({ task: t }: { task: Task & Words }) {
     const { s, can, write, tell } = useFarm();
@@ -146,6 +161,7 @@ function TaskLine({ task: t }: { task: Task & Words }) {
     const batch = s.batches?.find((b) => b.id === t.about);
     const hatch = s.hatches?.find((h) => h.id === t.about);
     const plan = s.plans?.find((p) => p.id === t.about);
+    const animal = s.animals?.find((a) => a.id === t.about);
     const act = async (type: string, data: Record<string, unknown>, said: string) => {
         setBusy(true);
         try {
@@ -165,13 +181,14 @@ function TaskLine({ task: t }: { task: Task & Words }) {
         : batch && t.kind === 'widen' ? <BroodForm batch={batch} />
         : plan && t.kind === 'place' && can('batch.open') ? <PlaceForm plan={plan} />
         : hatch && (t.kind === 'candle' || t.kind === 'hatch') ? <HatchCountForm hatch={hatch} out={t.kind === 'hatch'} />
+        : animal ? aboutAnimal(t, animal, can)
         : null;
-    const to = t.kind === 'light' && batch ? `/eggs/${batch.id}` : t.kind === 'rest' ? `/unit/${t.about}` : t.kind === 'book' && can('see.production') ? '/plans' : undefined;
+    const to = animal ? `/animal/${animal.id}` : t.kind === 'light' && batch ? `/eggs/${batch.id}` : t.kind === 'rest' ? `/unit/${t.about}` : t.kind === 'book' && can('see.production') ? '/plans' : undefined;
     const late = t.due_on < s.today;
     return (
         <Line icon={t.icon} title={t.title} under={t.under} tone={late ? 'watch' : 'soft'} value={t.kind === 'missing' ? null : late ? Say.when(t.due_on) : t.time ? Say.clock(t.time) : null}
             to={form ? undefined : to}
-            onClick={form && (can('daily') || t.kind === 'feed_low') ? () => open(form) : undefined}
+            onClick={form && (animal || can('daily') || t.kind === 'feed_low') ? () => open(form) : undefined}
             after={
                 !byWriting.includes(t.kind) && can('daily') ? (
                     <span className="row-buttons">

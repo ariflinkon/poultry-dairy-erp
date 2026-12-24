@@ -50,6 +50,25 @@ export const Core = {
     hours: (min: number) => ask<string>('hours', min),
     hatchings: () => ask<{ id: string; words: string; days: number }[]>('hatchings'),
     hatch: (h: unknown) => ask<{ check_on: string; out_on: string; fertile_x10: number | null; of_all_x10: number | null; of_fertile_x10: number | null; left: number }>('hatch', h),
+    rules: (species: string) => ask<{ cycle: number | null; gestation: number | null; dry: number | null; check: number | null; wait: number }>('rules', species),
+    turn: (animal: unknown) => ask<Turn>('turn', animal),
+    groups: () => ask<Group[]>('groups'),
+    groupNames: () => ask<{ id: string; words: string; icon: string }[]>('groupNames'),
+    mlPerDay: (animal: string) => ask<number | null>('mlPerDay', animal),
+    barn: () => ask<Barn>('barn'),
+    /** How this male is related to her, in words, or null when nothing is known. */
+    kin: (cow: unknown, sire: string | null, sireId: string | null) => ask<string | null>('kin', cow, sire, sireId),
+    growth: (animal: unknown) => ask<Growth>('growth', animal),
+    lots: () => ask<Lot[]>('lots'),
+    where: (back: number) => ask<MilkWay>('where', back),
+    profits: () => ask<Profit[]>('profits'),
+    milkTests: () => ask<{ on: string; own: MilkTest | null; centre: MilkTest | null; sold_ml: number | null; fat_gap_x100: number | null }[]>('milkTests'),
+    life: (animal: unknown) => ask<{ on: string; icon: string; title: string; under: string | null }[]>('life', animal),
+    service: (state: string) => ask<string>('service', state),
+    byTag: (text: string) => ask<string | null>('byTag', text),
+    tagMark: () => ask<string>('tagMark'),
+    rump: (x100: number) => ask<[number, number][]>('rump', x100),
+    cow: () => ask<CowWords>('cow'),
     tasks: () => ask<(Task & Words)[]>('tasks'),
     evening: () => ask<string>('evening'),
     entry: (type: string, data: unknown) => ask<Words>('entry', type, data),
@@ -88,6 +107,31 @@ export type EggBook = {
     lots: { grade: string; on: string | null; n: number }[];
     cull: { income_p: number; feed_p: number; days: number | null; words: string } | null;
     light: { now_min: number | null; next_min: number | null; next_on: string | null } | null;
+};
+
+export type Turn = {
+    since: number | null; served_on: string | null; served_day: number | null; service_id: string | null; service_state: string | null; pregnant: boolean;
+    calving_on: string | null; days_left: number | null; dry_on: string | null; return_on: string | null; check_on: string | null; heat_on: string | null; last_heat: string | null;
+    open: number | null; lost: number | null; goal: number | null; wait: number; gestation: number | null; dry: number | null; cycle: number | null;
+    standing: string; words: string; group: string; group_name: string;
+};
+export type Group = { group: string; name: string; icon: string; animals: string[]; ml: number };
+export type Result = { name: string; served: number; took: number; not: number; x10: number | null; few: boolean };
+export type Barn = {
+    late: { id: string; name: string; open: number; lost: number; loss_p: number | null }[]; day: { p: number; own: boolean } | null; repeats: { id: string; name: string; times: number }[];
+    sires: Result[]; hands: Result[]; males: { id: string; name: string; species: string; lot: string | null; served: number; took: number; not: number }[];
+};
+export type Growth = {
+    last_g: number | null; last_on?: string; guess?: boolean; weights?: [string, number, boolean][]; gain_g?: number | null; gain_all_g?: number | null; stalled?: boolean;
+    kg_cost_p?: number | null; target_g?: number | null; target_on?: string | null; days_left?: number | null; more_g?: number | null; need_g?: number | null; expect_g?: number | null;
+};
+export type Lot = { lot: string; target_on: string | null; target_g: number | null; days_left: number | null; animals: ({ id: string; name: string } & Growth)[] };
+export type MilkWay = Record<'sold' | 'calf' | 'home' | 'wasted' | 'held' | 'milked' | 'unexplained', number> & { tank: number | null };
+export type Profit = { id: string; name: string; ml: number; feed_p: number; other_p: number; milk_p: number | null; profit_p: number | null };
+export type MilkTest = { fat_x100?: number | null; snf_x100?: number | null; density_x10?: number | null; temp_c10?: number | null; ml?: number | null };
+export type CowWords = {
+    signs: { id: string; words: string }[]; eases: { id: string; words: string }[]; quarters: { id: string; words: string }[];
+    marks: { mark: number | null; words: string; means: string }[]; scores: string[]; prepare: string[]; drying: string[];
 };
 
 export const Say = {
