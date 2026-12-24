@@ -242,7 +242,9 @@ class _OnePage extends StatelessWidget {
     'milk.sell',
     'stock.buy',
     'expense.add',
-    'debt.pay', 'purse.move'};
+    'debt.pay',
+    'purse.move',
+  };
 
   @override
   Widget build(BuildContext context) {

@@ -53,6 +53,9 @@ class FakePhone implements Phone {
   Future<void> remind(List<Reminder> list, {required String channel}) async => reminders = list;
   @override
   Future<void> widget(Map<String, String> words) async => onWidget = words;
+  final asked = StreamController<void>.broadcast();
+  @override
+  Stream<void> get writeAsked => asked.stream;
   @override
   Future<void> stayAwake(bool on) async => awake = on;
   @override

@@ -79,7 +79,7 @@ class MoreTab extends StatelessWidget {
         Over(tr('এই ফোন', 'This phone')),
         Line(
           icon: 'ui/moon-stars',
-          title: tr('গোয়াল মোড', 'Barn mode'),
+          title: here.barnName,
           under: tr('গাঢ়, বড় অক্ষর, স্ক্রিন জেগে থাকে', 'Dark, large, and the screen stays awake'),
           value: here.barnMode ? tr('চালু', 'On') : tr('বন্ধ', 'Off'),
           onTap: () => here.setBarnMode(!here.barnMode),

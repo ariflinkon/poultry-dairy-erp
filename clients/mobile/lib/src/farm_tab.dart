@@ -147,7 +147,9 @@ class FarmTab extends StatelessWidget {
             icon: 'ui/plus',
             title: !here.cattle
                 ? tr('শেড যোগ করুন', 'Add a shed')
-                : (here.birds ? tr('শেড বা গোয়াল যোগ করুন', 'Add a shed or barn') : tr('গোয়াল যোগ করুন', 'Add a barn')),
+                : (here.birds
+                      ? tr('শেড বা গোয়াল যোগ করুন', 'Add a shed or barn')
+                      : tr('গোয়াল যোগ করুন', 'Add a barn')),
             onTap: () => open(context, const UnitPage()),
           ),
         if (manage && houses.length > 1 && here.has('map'))

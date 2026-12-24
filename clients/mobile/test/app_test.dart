@@ -443,6 +443,37 @@ void main() {
     expect((here.stage, here.store.unsent), (Stage.ready, 1));
   });
 
+  testWidgets('barn mode offers itself at night, once, and by day the way back', (tester) async {
+    final phone = FakePhone(), server = busyFarm()..now = DateTime.utc(2027, 2, 1, 14).millisecondsSinceEpoch ~/ 1000; // 20:00
+    final here = await openApp(tester, phone, server);
+    await tapOn(tester, 'গোয়াল মোড চালু করুন');
+    expect(here.barnMode, isTrue);
+    expect(phone.awake, isTrue);
+    expect(find.text('গোয়াল মোড চালু করুন'), findsNothing);
+    server.now = DateTime.utc(2027, 2, 2, 3).millisecondsSinceEpoch ~/ 1000; // 9:00 the next day
+    await tester.runAsync(here.sync);
+    await settle(tester);
+    await tapOn(tester, 'গোয়াল মোড বন্ধ করুন');
+    expect(here.barnMode, isFalse);
+    server.now += 12 * 3600;
+    await tester.runAsync(here.sync);
+    await settle(tester);
+    await tester.tap(find.bySemanticsLabel('আজ আর না'));
+    await settle(tester);
+    expect(find.text('গোয়াল মোড চালু করুন'), findsNothing);
+    expect(here.barnMode, isFalse);
+  });
+
+  testWidgets('F018 the button of the widget opens the writing list, and signing out empties the widget', (tester) async {
+    final phone = FakePhone(), here = await openApp(tester, phone, busyFarm());
+    phone.asked.add(null);
+    await settle(tester);
+    expect(find.text('কী লিখবেন?'), findsOneWidget);
+    await tester.runAsync(here.leave);
+    await settle(tester);
+    expect(phone.onWidget.values.toSet(), {''});
+  });
+
   testWidgets('barn mode is dark, large and awake; pictures read aloud', (tester) async {
     final here = await openApp(tester, phone, busyFarm(), choices: {'theme': 'light'});
     here.setBarnMode(true);

@@ -30,7 +30,12 @@ class MoneyTab extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(sum < 0 ? tr('লেখা হিসাবে ঘাটতি', 'Short, as it is written') : tr('সব মিলিয়ে হাতে আছে', 'In hand, all together'), style: Words.body.copyWith(color: on)),
+                  Text(
+                    sum < 0
+                        ? tr('লেখা হিসাবে ঘাটতি', 'Short, as it is written')
+                        : tr('সব মিলিয়ে হাতে আছে', 'In hand, all together'),
+                    style: Words.body.copyWith(color: on),
+                  ),
                   FittedBox(
                     child: Text(Say.taka(sum, short: true), style: Words.main.copyWith(color: on)),
                   ),
@@ -90,7 +95,12 @@ class MoneyTab extends StatelessWidget {
           Line(
             icon: 'ui/wallet',
             title: tr('জমা, তোলা ও সরানো', 'Put in, take out, move'),
-            under: sum < 0 ? tr('শুরুতে হাতে যা ছিল, তা লিখলে হিসাব মিলবে', 'Write what was there at the start, and this comes right') : null,
+            under: sum < 0
+                ? tr(
+                    'শুরুতে হাতে যা ছিল, তা লিখলে হিসাব মিলবে',
+                    'Write what was there at the start, and this comes right',
+                  )
+                : null,
             onTap: () => open(context, const PursePage()),
           ),
           if (here.list('batches').isNotEmpty) Over(tr('চলতি ব্যাচ', 'Running batches')),

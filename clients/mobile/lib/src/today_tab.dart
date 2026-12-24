@@ -110,6 +110,7 @@ class TodayTab extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const SyncLine(),
+                const _BarnOffer(),
                 if (mine > 0)
                   Line(
                     icon: 'ui/warning-diamond',
@@ -146,6 +147,40 @@ class TodayTab extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Offers the dark, large screen when it is dark outside, and the normal one again by day. "No" is asked once a day.
+class _BarnOffer extends StatelessWidget {
+  const _BarnOffer();
+
+  @override
+  Widget build(BuildContext context) {
+    final here = Here.of(context), look = Look.of(context), dark = here.darkHour;
+    if (dark == here.barnMode || here.choice('barn_not') == here.today) return const SizedBox();
+    return Row(
+      children: [
+        Expanded(
+          child: Line(
+            icon: dark ? 'ui/moon-stars' : 'ui/sun',
+            title: dark
+                ? tr('${here.barnName} চালু করুন', 'Turn on ${here.barnName.toLowerCase()}')
+                : tr('${here.barnName} বন্ধ করুন', 'Turn off ${here.barnName.toLowerCase()}'),
+            under: dark
+                ? tr('গাঢ়, বড় অক্ষর, স্ক্রিন জেগে থাকে', 'Dark, large, and the screen stays awake')
+                : tr('দিন হয়েছে', 'It is day'),
+            onTap: () => here.setBarnMode(dark),
+            last: true,
+          ),
+        ),
+        IconButton(
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 64),
+          onPressed: () => here.choose('barn_not', here.today),
+          icon: Pic('ui/x', size: 22, color: look.soft, label: tr('আজ আর না', 'Not today')),
+        ),
+        const SizedBox(width: 8),
+      ],
     );
   }
 }
@@ -235,7 +270,11 @@ class _TaskLine extends StatelessWidget {
       icon: words.icon,
       title: words.title,
       under: words.under,
-      value: task['kind'] == 'missing' ? null : late ? Say.when(due, here.today) : (time == null ? null : Say.clock(time)),
+      value: task['kind'] == 'missing'
+          ? null
+          : late
+          ? Say.when(due, here.today)
+          : (time == null ? null : Say.clock(time)),
       valueColor: late ? look.watch : look.soft,
       last: last,
       onTap: () => _go(context),

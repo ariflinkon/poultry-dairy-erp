@@ -10,7 +10,9 @@ import 'pages/daily_page.dart';
 import 'parts.dart';
 import 'signs/keypad.dart';
 
-String _saved(Here here) => here.last == SyncResult.done && !here.sending ? tr('সেভ হয়েছে', 'Saved') : tr('ফোনে সেভ হয়েছে, নিজে থেকে পাঠানো হবে', 'Saved on the phone, it is sent by itself');
+String _saved(Here here) => here.last == SyncResult.done && !here.sending
+    ? tr('সেভ হয়েছে', 'Saved')
+    : tr('ফোনে সেভ হয়েছে, নিজে থেকে পাঠানো হবে', 'Saved on the phone, it is sent by itself');
 
 void finish(BuildContext context) {
   HapticFeedback.mediumImpact();
@@ -20,7 +22,8 @@ void finish(BuildContext context) {
 
 Json? dayOf(Json batch, String on) => (batch['days'] as List).cast<Json>().where((d) => d['on'] == on).firstOrNull;
 
-void writeDay(BuildContext context, Json batch, {String? day}) => open(context, DayPage(batch['id'] as String, day: day));
+void writeDay(BuildContext context, Json batch, {String? day}) =>
+    open(context, DayPage(batch['id'] as String, day: day));
 
 /// The daily entry of one shed (F010, F013, F014, F016).
 class DayPage extends StatefulWidget {
@@ -41,7 +44,9 @@ class _DayPageState extends State<DayPage> {
   Json? _item(Here here) {
     final feeds = here.list('items').where((i) => i['kind'] == 'feed').toList()
       ..sort((a, b) => (b['use_per_day'] as int? ?? 0).compareTo(a['use_per_day'] as int? ?? 0));
-    return feeds.where((i) => i['id'] == _feed).firstOrNull ?? feeds.where((i) => i['id'] == here.store.choice('feed:${widget.batch}')).firstOrNull ?? feeds.firstOrNull;
+    return feeds.where((i) => i['id'] == _feed).firstOrNull ??
+        feeds.where((i) => i['id'] == here.store.choice('feed:${widget.batch}')).firstOrNull ??
+        feeds.firstOrNull;
   }
 
   void _changeFeed(Here here) => showModalBottomSheet<void>(
@@ -57,7 +62,9 @@ class _DayPageState extends State<DayPage> {
             children: [
               PickRow<String>(
                 title: tr('কোন এককে লিখবেন?', 'In which unit?'),
-                choices: [for (final u in const ['bag', 'kg', 'mon']) (value: u, words: Units.feedName(u), icon: null)],
+                choices: [
+                  for (final u in const ['bag', 'kg', 'mon']) (value: u, words: Units.feedName(u), icon: null),
+                ],
                 chosen: {_unit ?? here.units.feedUnit},
                 onTap: (u) {
                   setState(() => _unit = u);
@@ -66,7 +73,10 @@ class _DayPageState extends State<DayPage> {
               ),
               PickRow<String>(
                 title: tr('কোন খাদ্য?', 'Which feed?'),
-                choices: [for (final i in here.list('items').where((i) => i['kind'] == 'feed')) (value: i['id'] as String, words: i['name'] as String, icon: null)],
+                choices: [
+                  for (final i in here.list('items').where((i) => i['kind'] == 'feed'))
+                    (value: i['id'] as String, words: i['name'] as String, icon: null),
+                ],
                 chosen: {?_item(here)?['id'] as String?},
                 onTap: (i) {
                   setState(() => _feed = i);
@@ -104,7 +114,9 @@ class _DayPageState extends State<DayPage> {
     final here = Here.of(context), batch = here.find('batches', widget.batch);
     if (batch == null) return const Gone();
     final item = _item(here), unit = _unit ?? here.units.feedUnit;
-    final before = dayOf(batch, Calc.addDays(_day, -1)), now = dayOf(batch, _day), missing = Today.missing(batch, here.today);
+    final before = dayOf(batch, Calc.addDays(_day, -1)),
+        now = dayOf(batch, _day),
+        missing = Today.missing(batch, here.today);
     final each = here.units.feedG(unit, pack: item?['pack'] as int?);
     int? whole(int? g) => g == null || g % each != 0 ? null : g ~/ each;
     int? was(String k) => before?['written'] == true ? before![k] as int? ?? 0 : null;
@@ -112,14 +124,20 @@ class _DayPageState extends State<DayPage> {
     return DailyPage(
       key: ValueKey((_day, unit, item?['id'])),
       shed: here.find('units', batch['unit_id'])?['name'] as String? ?? batch['name'] as String,
-      under: '${Say.when(_day, here.today)}, ${tr('${Say.number(Calc.ageDays(placedOn: batch['placed_on'] as String, on: _day))} দিন বয়স', '${Say.days(Calc.ageDays(placedOn: batch['placed_on'] as String, on: _day))} old')}',
+      under:
+          '${Say.when(_day, here.today)}, ${tr('${Say.number(Calc.ageDays(placedOn: batch['placed_on'] as String, on: _day))} দিন বয়স', '${Say.days(Calc.ageDays(placedOn: batch['placed_on'] as String, on: _day))} old')}',
       icon: Kinds.icon(batch['kind'] as String),
       times: here.setting('unusual_times') as int? ?? 3,
       onBack: () => Navigator.pop(context),
       action: IconButton(
         onPressed: () => addNote(context, {'batch_id': batch['id'] as String, 'work_date': _day}),
         constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-        icon: Pic('ui/camera', size: 28, color: Look.of(context).onField, label: tr('ছবি বা কথা যোগ করুন', 'Add a photo or a spoken note')),
+        icon: Pic(
+          'ui/camera',
+          size: 28,
+          color: Look.of(context).onField,
+          label: tr('ছবি বা কথা যোগ করুন', 'Add a photo or a spoken note'),
+        ),
       ),
       above: written
           ? Padding(
@@ -153,8 +171,22 @@ class _DayPageState extends State<DayPage> {
         ],
       ),
       asks: [
-        Ask(key: 'dead', title: tr('মরেছে', 'Died'), unit: tr('টি', 'birds'), icon: Kinds.icon(batch['kind'] as String), yesterday: was('dead'), least: 5),
-        Ask(key: 'culled', title: tr('বাতিল', 'Culled'), unit: tr('টি', 'birds'), icon: 'ui/x', yesterday: was('culled'), least: 5),
+        Ask(
+          key: 'dead',
+          title: tr('মরেছে', 'Died'),
+          unit: tr('টি', 'birds'),
+          icon: Kinds.icon(batch['kind'] as String),
+          yesterday: was('dead'),
+          least: 5,
+        ),
+        Ask(
+          key: 'culled',
+          title: tr('বাতিল', 'Culled'),
+          unit: tr('টি', 'birds'),
+          icon: 'ui/x',
+          yesterday: was('culled'),
+          least: 5,
+        ),
         if (item != null)
           Ask(
             key: 'feed',
@@ -248,21 +280,26 @@ class _MilkPageState extends State<MilkPage> {
     ]..sort((a, b) => (a['milk_order'] as int? ?? 60000).compareTo(b['milk_order'] as int? ?? 60000));
   }
 
-  Map _written(Here here) => switch (here.list('milk').where((m) => m['on'] == _day && m['session'] == _session).firstOrNull?['cows']) {
-    final Map m => m,
-    _ => const {},
-  };
+  Map _written(Here here) =>
+      switch (here.list('milk').where((m) => m['on'] == _day && m['session'] == _session).firstOrNull?['cows']) {
+        final Map m => m,
+        _ => const {},
+      };
 
   int? _last(Here here, Json cow) {
     for (final m in here.list('milk').reversed) {
-      if (m['session'] == _session && (m['on'] as String).compareTo(_day) < 0 && m['cows'] is Map && (m['cows'] as Map)[cow['id']] != null) {
+      if (m['session'] == _session &&
+          (m['on'] as String).compareTo(_day) < 0 &&
+          m['cows'] is Map &&
+          (m['cows'] as Map)[cow['id']] != null) {
         return (m['cows'] as Map)[cow['id']] as int;
       }
     }
     return null;
   }
 
-  bool _held(Here here, Json cow) => Holds.on(here.list('holds'), product: 'milk', date: _day, animalId: cow['id'] as String).isNotEmpty;
+  bool _held(Here here, Json cow) =>
+      Holds.on(here.list('holds'), product: 'milk', date: _day, animalId: cow['id'] as String).isNotEmpty;
 
   int? get _now {
     if (_typed.isEmpty) return null;
@@ -273,12 +310,26 @@ class _MilkPageState extends State<MilkPage> {
   Future<void> _next(Here here, List<Json> cows) async {
     final cow = cows[_at], value = _now, before = _last(here, cow);
     if (value != null) {
-      if (value > 60000 || Calc.unusual(value: value, yesterday: before, times: here.setting('unusual_times') as int? ?? 3, least: 3000)) {
-        if (value > 60000) return tell(context, tr('এক বেলায় ৬০ লিটারের বেশি লেখা যায় না', 'More than 60 litres at one milking cannot be written'));
+      if (value > 60000 ||
+          Calc.unusual(
+            value: value,
+            yesterday: before,
+            times: here.setting('unusual_times') as int? ?? 3,
+            least: 3000,
+          )) {
+        if (value > 60000) {
+          return tell(
+            context,
+            tr('এক বেলায় ৬০ লিটারের বেশি লেখা যায় না', 'More than 60 litres at one milking cannot be written'),
+          );
+        }
         final right = await sure(
           context,
           title: '${TaskWords.animalName(cow)}: ${Units.litre(value)}',
-          words: tr('আগের বার ছিল ${Units.litre(before!)}। ঠিক আছে?', 'Last time it was ${Units.litre(before)}. Is this right?'),
+          words: tr(
+            'আগের বার ছিল ${Units.litre(before!)}। ঠিক আছে?',
+            'Last time it was ${Units.litre(before)}. Is this right?',
+          ),
           yes: tr('হ্যাঁ, ঠিক আছে', 'Yes, it is right'),
           no: tr('না, আবার লিখি', 'No, write again'),
         );
@@ -297,18 +348,26 @@ class _MilkPageState extends State<MilkPage> {
   void _go(List<Json> cows, int at) => setState(() {
     _at = at;
     final there = _ml[cows[at]['id']];
-    _typed = there == null ? '' : NumberRow.show(there, 3).replaceAllMapped(RegExp('[০-৯]'), (m) => '${'০১২৩৪৫৬৭৮৯'.indexOf(m[0]!)}');
+    _typed = there == null
+        ? ''
+        : NumberRow.show(there, 3).replaceAllMapped(RegExp('[০-৯]'), (m) => '${'০১২৩৪৫৬৭৮৯'.indexOf(m[0]!)}');
   });
 
   Future<void> _save(Here here, List<Json> cows) async {
     if (_ml.isEmpty) return tell(context, tr('অন্তত একটি গাভীর দুধ লিখুন', 'Write the milk of at least one cow'));
-    final held = [for (final c in cows) if (_ml.containsKey(c['id']) && _held(here, c)) c];
+    final held = [
+      for (final c in cows)
+        if (_ml.containsKey(c['id']) && _held(here, c)) c,
+    ];
     var mixed = false;
     if (held.isNotEmpty) {
       mixed = !await sure(
         context,
         title: tr('এই দুধ আলাদা রাখুন', 'Keep this milk apart'),
-        words: tr('${held.map(TaskWords.animalName).join(', ')}: ওষুধের মেয়াদ চলছে। এই দুধ বিক্রির ক্যানে যাবে না, ফেলা হিসেবে লেখা হবে।', '${held.map(TaskWords.animalName).join(', ')}: a medicine is still working. This milk must not go into the can for sale and is written as thrown away.'),
+        words: tr(
+          '${held.map(TaskWords.animalName).join(', ')}: ওষুধের মেয়াদ চলছে। এই দুধ বিক্রির ক্যানে যাবে না, ফেলা হিসেবে লেখা হবে।',
+          '${held.map(TaskWords.animalName).join(', ')}: a medicine is still working. This milk must not go into the can for sale and is written as thrown away.',
+        ),
         yes: tr('আলাদা রেখেছি', 'I kept it apart'),
         no: tr('ক্যানে মিশে গেছে', 'It is already in the can'),
         alarm: true,
@@ -317,14 +376,20 @@ class _MilkPageState extends State<MilkPage> {
     }
     here.write('milk.record', {
       'session': _session,
-      'cows': [for (final c in cows) if (_ml[c['id']] case final int ml) {'animal_id': c['id'], 'ml': ml}],
+      'cows': [
+        for (final c in cows)
+          if (_ml[c['id']] case final int ml) {'animal_id': c['id'], 'ml': ml},
+      ],
       if (mixed) 'mixed_held': true,
     }, day: _day);
     if (mixed) {
       await sure(
         context,
         title: tr('পুরো ক্যানের দুধ সন্দেহের মধ্যে', 'All the milk in this can is in doubt'),
-        words: tr('মালিক ও ডাক্তারের সঙ্গে কথা না বলে এই ক্যান বেচবেন না।', 'Do not sell this can before the owner and the vet have decided.'),
+        words: tr(
+          'মালিক ও ডাক্তারের সঙ্গে কথা না বলে এই ক্যান বেচবেন না।',
+          'Do not sell this can before the owner and the vet have decided.',
+        ),
         yes: tr('বুঝেছি', 'I understand'),
         alarm: true,
       );
@@ -339,7 +404,10 @@ class _MilkPageState extends State<MilkPage> {
     final cows = _cows(here), written = _written(here);
     if (_at >= cows.length) _at = 0;
     final top = PickRow<String>(
-      choices: [(value: 'am', words: tr('সকাল', 'Morning'), icon: 'ui/sun'), (value: 'pm', words: tr('বিকাল', 'Evening'), icon: 'ui/moon-stars')],
+      choices: [
+        (value: 'am', words: tr('সকাল', 'Morning'), icon: 'ui/sun'),
+        (value: 'pm', words: tr('বিকাল', 'Evening'), icon: 'ui/moon-stars'),
+      ],
       chosen: {_session},
       onTap: (s) => setState(() {
         _session = s;
@@ -367,14 +435,34 @@ class _MilkPageState extends State<MilkPage> {
             : null,
         children: [
           top,
-          DayRow(title: tr('কোন দিনের দুধ', 'Day of the milk'), day: _day, today: here.today, onChanged: (d) => setState(() => _day = d)),
+          DayRow(
+            title: tr('কোন দিনের দুধ', 'Day of the milk'),
+            day: _day,
+            today: here.today,
+            onChanged: (d) => setState(() => _day = d),
+          ),
           if (_all)
-            NumberRow(title: tr('মোট দুধ', 'All the milk'), icon: 'farm/milk-can', unit: tr('লিটার', 'litres'), value: _total, places: 3, must: true, onChanged: (v) => setState(() => _total = v))
+            NumberRow(
+              title: tr('মোট দুধ', 'All the milk'),
+              icon: 'farm/milk-can',
+              unit: tr('লিটার', 'litres'),
+              value: _total,
+              places: 3,
+              must: true,
+              onChanged: (v) => setState(() => _total = v),
+            )
           else
             Empty(
               icon: 'farm/milk-can',
-              title: written.isEmpty ? tr('দুধের গাভী যোগ করা নেই', 'No cow in milk yet') : tr('এই বেলার সব গাভীর দুধ লেখা হয়েছে', 'All cows are written for this milking'),
-              words: written.isEmpty ? tr('গাভী যোগ করলে একে একে সবার দুধ লেখা যাবে।', 'Add your cows to write their milk one by one.') : tr('মোট ${Units.litre(written.values.fold(0, (a, b) => a + (b as int)))}', '${Units.litre(written.values.fold(0, (a, b) => a + (b as int)))} in all'),
+              title: written.isEmpty
+                  ? tr('দুধের গাভী যোগ করা নেই', 'No cow in milk yet')
+                  : tr('এই বেলার সব গাভীর দুধ লেখা হয়েছে', 'All cows are written for this milking'),
+              words: written.isEmpty
+                  ? tr('গাভী যোগ করলে একে একে সবার দুধ লেখা যাবে।', 'Add your cows to write their milk one by one.')
+                  : tr(
+                      'মোট ${Units.litre(written.values.fold(0, (a, b) => a + (b as int)))}',
+                      '${Units.litre(written.values.fold(0, (a, b) => a + (b as int)))} in all',
+                    ),
               go: written.isEmpty && here.can('batch.open') ? tr('গাভী যোগ করুন', 'Add a cow') : null,
               onGo: () => open(context, const AnimalPage()),
             ),
@@ -392,7 +480,10 @@ class _MilkPageState extends State<MilkPage> {
               children: [
                 PageHead(
                   title: TaskWords.animalName(cow),
-                  under: tr('${Say.number(cows.length)}টির মধ্যে ${Say.number(_at + 1)}, ${Say.when(_day, here.today)} ${_session == 'am' ? 'সকাল' : 'বিকাল'}', '${_at + 1} of ${cows.length}, ${Say.when(_day, here.today)} ${_session == 'am' ? 'morning' : 'evening'}'),
+                  under: tr(
+                    '${Say.number(cows.length)}টির মধ্যে ${Say.number(_at + 1)}, ${Say.when(_day, here.today)} ${_session == 'am' ? 'সকাল' : 'বিকাল'}',
+                    '${_at + 1} of ${cows.length}, ${Say.when(_day, here.today)} ${_session == 'am' ? 'morning' : 'evening'}',
+                  ),
                   icon: animalIcon(cow),
                   dairy: true,
                   onBack: () => Navigator.maybePop(context),
@@ -409,7 +500,9 @@ class _MilkPageState extends State<MilkPage> {
                     children: [
                       Expanded(
                         child: Text(
-                          before == null ? tr('আগের বার লেখা নেই', 'Not written last time') : tr('আগের বার ${Units.litre(before)}', 'Last time ${Units.litre(before)}'),
+                          before == null
+                              ? tr('আগের বার লেখা নেই', 'Not written last time')
+                              : tr('আগের বার ${Units.litre(before)}', 'Last time ${Units.litre(before)}'),
                           style: Words.body.copyWith(color: on),
                         ),
                       ),
@@ -417,7 +510,10 @@ class _MilkPageState extends State<MilkPage> {
                         _typed.isEmpty ? NumberRow.show(before ?? 0, 3) : Say.digits(_typed),
                         style: Words.main.copyWith(color: on.withValues(alpha: _typed.isEmpty ? .38 : 1)),
                       ),
-                      Padding(padding: const EdgeInsets.only(left: 8, bottom: 8), child: Text(tr('লিটার', 'litres'), style: Words.body.copyWith(color: on))),
+                      Padding(
+                        padding: const EdgeInsets.only(left: 8, bottom: 8),
+                        child: Text(tr('লিটার', 'litres'), style: Words.body.copyWith(color: on)),
+                      ),
                     ],
                   ),
                 ),
@@ -435,7 +531,10 @@ class _MilkPageState extends State<MilkPage> {
                       held: true,
                       icon: 'farm/vial',
                       title: tr('এই দুধ আলাদা রাখুন', 'Keep this milk apart'),
-                      under: tr('ওষুধের মেয়াদ চলছে, বিক্রির ক্যানে নয়', 'A medicine is still working. Not into the can for sale'),
+                      under: tr(
+                        'ওষুধের মেয়াদ চলছে, বিক্রির ক্যানে নয়',
+                        'A medicine is still working. Not into the can for sale',
+                      ),
                     ),
                   top,
                   for (final (i, c) in cows.indexed)
@@ -450,8 +549,18 @@ class _MilkPageState extends State<MilkPage> {
                         onTap: () => _go(cows, i),
                       ),
                     ),
-                  Line(icon: 'farm/milk-can', title: tr('শুধু মোট দুধ লিখব', 'Write only the total'), onTap: () => setState(() => _all = true), last: true),
-                  DayRow(title: tr('কোন দিনের দুধ', 'Day of the milk'), day: _day, today: here.today, onChanged: (d) => setState(() => _day = d)),
+                  Line(
+                    icon: 'farm/milk-can',
+                    title: tr('শুধু মোট দুধ লিখব', 'Write only the total'),
+                    onTap: () => setState(() => _all = true),
+                    last: true,
+                  ),
+                  DayRow(
+                    title: tr('কোন দিনের দুধ', 'Day of the milk'),
+                    day: _day,
+                    today: here.today,
+                    onChanged: (d) => setState(() => _day = d),
+                  ),
                 ],
               ),
             ),
@@ -517,7 +626,13 @@ class _SortPageState extends State<_SortPage> {
           dairy: true,
           child: Padding(
             padding: const EdgeInsets.only(bottom: 16),
-            child: PageHead(title: tr('দোহানোর ক্রম', 'Order of milking'), under: tr('টেনে ওপরে বা নিচে নিন', 'Pull up or down'), icon: 'farm/barn', dairy: true, onBack: widget.done),
+            child: PageHead(
+              title: tr('দোহানোর ক্রম', 'Order of milking'),
+              under: tr('টেনে ওপরে বা নিচে নিন', 'Pull up or down'),
+              icon: 'farm/barn',
+              dairy: true,
+              onBack: widget.done,
+            ),
           ),
         ),
         Expanded(
@@ -526,7 +641,10 @@ class _SortPageState extends State<_SortPage> {
             child: ReorderableListView(
               padding: EdgeInsets.zero,
               onReorderItem: (from, to) => setState(() => _cows.insert(to, _cows.removeAt(from))),
-              children: [for (final c in _cows) Line(key: ValueKey(c['id']), icon: animalIcon(c), title: TaskWords.animalName(c))],
+              children: [
+                for (final c in _cows)
+                  Line(key: ValueKey(c['id']), icon: animalIcon(c), title: TaskWords.animalName(c)),
+              ],
             ),
           ),
         ),
@@ -536,7 +654,9 @@ class _SortPageState extends State<_SortPage> {
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
             child: Go(tr('এই ক্রম রাখুন', 'Keep this order'), () {
               final here = Here.read(context);
-              here.write('milk.order', {'order': [for (final c in _cows) c['id']]});
+              here.write('milk.order', {
+                'order': [for (final c in _cows) c['id']],
+              });
               widget.done();
             }),
           ),
@@ -566,7 +686,9 @@ class _WeighPageState extends State<WeighPage> {
   Widget build(BuildContext context) {
     final here = Here.of(context), look = Look.of(context), on = look.onField;
     final sum = _weights.fold(0, (a, b) => a + b), avg = _weights.isEmpty ? null : Calc.ratio([sum], [_weights.length]);
-    final even = avg == null || _weights.length < 10 ? null : Calc.ratio([_weights.where((w) => (w - avg).abs() * 10 <= avg).length, 100], [_weights.length]);
+    final even = avg == null || _weights.length < 10
+        ? null
+        : Calc.ratio([_weights.where((w) => (w - avg).abs() * 10 <= avg).length, 100], [_weights.length]);
     void add() {
       if (_value == null || _value == 0) return;
       setState(() {
@@ -601,8 +723,14 @@ class _WeighPageState extends State<WeighPage> {
                           style: Words.strong.copyWith(color: on),
                         ),
                       ),
-                      Text(Say.number(_value ?? 0), style: Words.main.copyWith(color: on.withValues(alpha: _value == null ? .38 : 1))),
-                      Padding(padding: const EdgeInsets.only(left: 8, bottom: 8), child: Text(tr('গ্রাম', 'g'), style: Words.body.copyWith(color: on))),
+                      Text(
+                        Say.number(_value ?? 0),
+                        style: Words.main.copyWith(color: on.withValues(alpha: _value == null ? .38 : 1)),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(left: 8, bottom: 8),
+                        child: Text(tr('গ্রাম', 'g'), style: Words.body.copyWith(color: on)),
+                      ),
                     ],
                   ),
                 ),
@@ -639,7 +767,13 @@ class _WeighPageState extends State<WeighPage> {
                   if (_weights.isNotEmpty && _weights.length < 10)
                     Padding(
                       padding: const EdgeInsets.only(top: 10),
-                      child: Text(tr('১০টি বা বেশি মুরগি মাপলে সমতাও দেখা যাবে।', 'With 10 birds or more the uniformity shows too.'), style: Words.small.copyWith(color: look.soft)),
+                      child: Text(
+                        tr(
+                          '১০টি বা বেশি মুরগি মাপলে সমতাও দেখা যাবে।',
+                          'With 10 birds or more the uniformity shows too.',
+                        ),
+                        style: Words.small.copyWith(color: look.soft),
+                      ),
                     ),
                 ],
               ),
@@ -647,7 +781,13 @@ class _WeighPageState extends State<WeighPage> {
           ),
           SafeArea(
             top: false,
-            child: Keypad(value: _value, most: 5, onChanged: (v) => setState(() => _value = v), onNext: add, nextWords: tr('পরের মুরগি', 'Next bird')),
+            child: Keypad(
+              value: _value,
+              most: 5,
+              onChanged: (v) => setState(() => _value = v),
+              onNext: add,
+              nextWords: tr('পরের মুরগি', 'Next bird'),
+            ),
           ),
         ],
       ),
@@ -682,7 +822,10 @@ class _PlacePageState extends State<PlacePage> {
       final go = await sure(
         context,
         title: tr('শেডের বিরতি শেষ হয়নি', 'The shed has not rested yet'),
-        words: tr('পরিষ্কার ও খালি রাখার দিন শেষ না করে বাচ্চা তুললে আগের ব্যাচের রোগ থেকে যেতে পারে।', 'Chicks that come before the shed was cleaned and empty can catch what the last batch had.'),
+        words: tr(
+          'পরিষ্কার ও খালি রাখার দিন শেষ না করে বাচ্চা তুললে আগের ব্যাচের রোগ থেকে যেতে পারে।',
+          'Chicks that come before the shed was cleaned and empty can catch what the last batch had.',
+        ),
         yes: tr('তবু তুলব', 'Go on anyway'),
         alarm: true,
       );
@@ -721,7 +864,10 @@ class _PlacePageState extends State<PlacePage> {
       await sure(
         context,
         title: tr('শেডে জায়গার চেয়ে বেশি পাখি', 'More birds than the shed holds'),
-        words: tr('লেখা হয়েছে। ভিড়ে গরম, ভেজা লিটার ও অসুখ বাড়ে। ধারণক্ষমতা দেখে নিন।', 'It is written. A crowded shed gets hot and wet, and birds fall ill. Look at what the shed holds.'),
+        words: tr(
+          'লেখা হয়েছে। ভিড়ে গরম, ভেজা লিটার ও অসুখ বাড়ে। ধারণক্ষমতা দেখে নিন।',
+          'It is written. A crowded shed gets hot and wet, and birds fall ill. Look at what the shed holds.',
+        ),
         yes: tr('বুঝেছি', 'I understand'),
         alarm: true,
       );
@@ -738,13 +884,34 @@ class _PlacePageState extends State<PlacePage> {
     final placed = _get('bought') + _get('free') - _get('way');
     final left = placed - (_running ? _get('dead') + _get('culled') + _get('sold') : 0);
     final whole = tr('টি', 'birds'), taka = tr('টাকা', 'taka');
-    NumberRow number(String key, String icon, String title, String unit, {int places = 0, bool must = false, String? under}) =>
-        NumberRow(title: title, under: under, icon: icon, unit: unit, value: _n[key], places: places, must: must, onChanged: (v) => setState(() => _n[key] = v));
+    NumberRow number(
+      String key,
+      String icon,
+      String title,
+      String unit, {
+      int places = 0,
+      bool must = false,
+      String? under,
+    }) => NumberRow(
+      title: title,
+      under: under,
+      icon: icon,
+      unit: unit,
+      value: _n[key],
+      places: places,
+      must: must,
+      onChanged: (v) => setState(() => _n[key] = v),
+    );
     return Sheet(
       title: tr('বাচ্চা তোলা', 'New chicks'),
       under: placed > 0 ? tr('শেডে থাকবে ${Say.number(left)}টি', '${Say.number(left)} birds in the shed') : null,
       icon: 'farm/chick',
-      foot: Go(tr('সেভ করুন', 'Save'), _get('bought') > 0 && left >= 0 && (_unit != null || _shed.text.trim().isNotEmpty) ? () => _save(here, kind) : null),
+      foot: Go(
+        tr('সেভ করুন', 'Save'),
+        _get('bought') > 0 && left >= 0 && (_unit != null || _shed.text.trim().isNotEmpty)
+            ? () => _save(here, kind)
+            : null,
+      ),
       children: [
         if (kinds.length > 1)
           PickRow<String>(
@@ -766,13 +933,26 @@ class _PlacePageState extends State<PlacePage> {
             chosen: {_unit},
             onTap: (u) => setState(() => _unit = u),
           ),
-        if (_unit == null) TextRow(title: tr('শেডের নাম', 'Name of the shed'), hint: tr('যেমন: উত্তরের শেড', 'Such as: North shed'), text: _shed..addListener(_typed)),
+        if (_unit == null)
+          TextRow(
+            title: tr('শেডের নাম', 'Name of the shed'),
+            hint: tr('যেমন: উত্তরের শেড', 'Such as: North shed'),
+            text: _shed..addListener(_typed),
+          ),
         PickRow<bool>(
-          choices: [(value: false, words: tr('নতুন বাচ্চা', 'New chicks'), icon: 'farm/chick'), (value: true, words: tr('আগে থেকে চলছে', 'Already running'), icon: Kinds.icon(kind))],
+          choices: [
+            (value: false, words: tr('নতুন বাচ্চা', 'New chicks'), icon: 'farm/chick'),
+            (value: true, words: tr('আগে থেকে চলছে', 'Already running'), icon: Kinds.icon(kind)),
+          ],
           chosen: {_running},
           onTap: (v) => setState(() => _running = v),
         ),
-        DayRow(title: tr('কোন দিন তোলা', 'Day they came'), day: _day, today: here.today, onChanged: (d) => setState(() => _day = d)),
+        DayRow(
+          title: tr('কোন দিন তোলা', 'Day they came'),
+          day: _day,
+          today: here.today,
+          onChanged: (d) => setState(() => _day = d),
+        ),
         number('bought', 'farm/chick', tr('কেনা বাচ্চা', 'Chicks bought'), whole, must: true),
         number('free', 'ui/plus', tr('ফ্রি বাচ্চা', 'Free chicks'), whole),
         number('way', 'ui/truck', tr('পথে মরেছে', 'Died on the way'), whole),
@@ -790,10 +970,19 @@ class _PlacePageState extends State<PlacePage> {
           number('dead', 'ui/x', tr('মরেছে', 'Died'), whole),
           number('culled', 'ui/x', tr('বাতিল', 'Culled'), whole),
           number('sold', 'ui/hand-coins', tr('বিক্রি হয়েছে', 'Sold'), whole),
-          if (_get('sold') > 0) number('sold_g', 'farm/weigh', tr('বিক্রির ওজন', 'Weight sold'), tr('কেজি', 'kg'), places: 3),
+          if (_get('sold') > 0)
+            number('sold_g', 'farm/weigh', tr('বিক্রির ওজন', 'Weight sold'), tr('কেজি', 'kg'), places: 3),
           number('feed_kg', 'farm/feed-sack', tr('খাদ্য লেগেছে', 'Feed used'), tr('কেজি', 'kg')),
-          if (here.can('see.money')) number('cost_p', 'ui/coins', tr('মোট খরচ, বাচ্চার দাম বাদে', 'All costs, without the chicks'), taka, places: 2),
-          if (here.can('see.money') && _get('sold') > 0) number('income_p', 'ui/wallet', tr('বিক্রির টাকা', 'Money from sales'), taka, places: 2),
+          if (here.can('see.money'))
+            number(
+              'cost_p',
+              'ui/coins',
+              tr('মোট খরচ, বাচ্চার দাম বাদে', 'All costs, without the chicks'),
+              taka,
+              places: 2,
+            ),
+          if (here.can('see.money') && _get('sold') > 0)
+            number('income_p', 'ui/wallet', tr('বিক্রির টাকা', 'Money from sales'), taka, places: 2),
         ],
         TextRow(title: tr('ব্যাচের নাম', 'Name of the batch'), hint: tr('না দিলেও চলে', 'Optional'), text: _name),
         const SizedBox(height: 16),
@@ -821,7 +1010,8 @@ class _AnimalPageState extends State<AnimalPage> {
   late final _tag = TextEditingController(text: widget.animal?['tag'] as String?)..addListener(() => setState(() {}));
   late final _breed = TextEditingController(text: widget.animal?['breed'] as String?);
   late String? _species = widget.animal?['species'] as String?, _state = widget.animal?['state'] as String?;
-  late String? _unit = widget.animal?['unit_id'] as String? ?? widget.unit, _born = widget.animal?['born_on'] as String?;
+  late String? _unit = widget.animal?['unit_id'] as String? ?? widget.unit,
+      _born = widget.animal?['born_on'] as String?;
   int? _price;
 
   static const _states = ['milking', 'dry', 'open', 'heifer', 'calf', 'bull'];
@@ -867,16 +1057,26 @@ class _AnimalPageState extends State<AnimalPage> {
       children: [
         if (species.length > 1 && old == null)
           PickRow<String>(
-            choices: [for (final s in species) (value: s, words: s == 'cow' ? tr('গরু', 'Cattle') : Kinds.name(s), icon: 'farm/$s')],
+            choices: [
+              for (final s in species)
+                (value: s, words: s == 'cow' ? tr('গরু', 'Cattle') : Kinds.name(s), icon: 'farm/$s'),
+            ],
             chosen: {mine},
             onTap: (s) => setState(() => _species = s),
           ),
         TextRow(title: tr('নাম', 'Name'), hint: tr('যেমন: লক্ষ্মী', 'Such as: Lakshmi'), text: _name),
-        TextRow(title: tr('কানের ট্যাগ', 'Ear tag'), hint: tr('নাম বা ট্যাগ, একটি দিলেই চলে', 'A name or a tag is enough'), text: _tag),
+        TextRow(
+          title: tr('কানের ট্যাগ', 'Ear tag'),
+          hint: tr('নাম বা ট্যাগ, একটি দিলেই চলে', 'A name or a tag is enough'),
+          text: _tag,
+        ),
         if (old == null)
           PickRow<String>(
             title: tr('এখন কী অবস্থায়?', 'What is it now?'),
-            choices: [for (final s in _states) (value: s, words: StateWords.animal(s), icon: animalIcon({'species': mine, 'state': s, 'sex': 'f'}))],
+            choices: [
+              for (final s in _states)
+                (value: s, words: StateWords.animal(s), icon: animalIcon({'species': mine, 'state': s, 'sex': 'f'})),
+            ],
             chosen: {state},
             onTap: (s) => setState(() => _state = s),
           ),
@@ -888,9 +1088,22 @@ class _AnimalPageState extends State<AnimalPage> {
             onTap: (u) => setState(() => _unit = _unit == u ? null : u),
           ),
         TextRow(title: tr('জাত', 'Breed'), hint: tr('না দিলেও চলে', 'Optional'), text: _breed),
-        DayRow(title: tr('জন্মের দিন', 'Day of birth'), day: _born ?? here.today, today: here.today, first: '${int.parse(here.today.substring(0, 4)) - 20}-01-01', onChanged: (d) => setState(() => _born = d)),
+        DayRow(
+          title: tr('জন্মের দিন', 'Day of birth'),
+          day: _born ?? here.today,
+          today: here.today,
+          first: '${int.parse(here.today.substring(0, 4)) - 20}-01-01',
+          onChanged: (d) => setState(() => _born = d),
+        ),
         if (old == null && here.can('buy'))
-          NumberRow(title: tr('কেনা দাম', 'Price paid'), icon: 'ui/coins', unit: tr('টাকা', 'taka'), places: 2, value: _price, onChanged: (v) => setState(() => _price = v)),
+          NumberRow(
+            title: tr('কেনা দাম', 'Price paid'),
+            icon: 'ui/coins',
+            unit: tr('টাকা', 'taka'),
+            places: 2,
+            value: _price,
+            onChanged: (v) => setState(() => _price = v),
+          ),
         const SizedBox(height: 16),
       ],
     );
@@ -924,8 +1137,12 @@ class _UnitPageState extends State<UnitPage> {
   Widget build(BuildContext context) {
     final here = Here.of(context), feet = tr('ফুট', 'feet');
     return Sheet(
-      title: widget.unit == null ? (_type == 'shed' ? tr('নতুন শেড', 'New shed') : tr('নতুন গোয়াল', 'New barn')) : widget.unit!['name'] as String,
-      under: _long != null && _wide != null ? tr('${Say.number(_long! * _wide!)} বর্গফুট', '${Say.number(_long! * _wide!)} square feet') : null,
+      title: widget.unit == null
+          ? (_type == 'shed' ? tr('নতুন শেড', 'New shed') : tr('নতুন গোয়াল', 'New barn'))
+          : widget.unit!['name'] as String,
+      under: _long != null && _wide != null
+          ? tr('${Say.number(_long! * _wide!)} বর্গফুট', '${Say.number(_long! * _wide!)} square feet')
+          : null,
       icon: _type == 'shed' ? 'farm/shed' : 'farm/barn',
       dairy: _type != 'shed',
       foot: Go(
@@ -948,20 +1165,45 @@ class _UnitPageState extends State<UnitPage> {
       children: [
         if (widget.unit == null && here.birds && here.cattle)
           PickRow<String>(
-            choices: [(value: 'shed', words: tr('মুরগির শেড', 'Shed for birds'), icon: 'farm/shed'), (value: 'barn', words: tr('গোয়াল', 'Barn'), icon: 'farm/barn')],
+            choices: [
+              (value: 'shed', words: tr('মুরগির শেড', 'Shed for birds'), icon: 'farm/shed'),
+              (value: 'barn', words: tr('গোয়াল', 'Barn'), icon: 'farm/barn'),
+            ],
             chosen: {_type},
             onTap: (t) => setState(() => _type = t),
           ),
         TextRow(title: tr('নাম', 'Name'), hint: tr('যেমন: উত্তরের শেড', 'Such as: North shed'), text: _name),
         if (_type == 'shed')
           PickRow<String>(
-            choices: [(value: 'floor', words: tr('মেঝে', 'Floor'), icon: null), (value: 'cage', words: tr('খাঁচা', 'Cages'), icon: null)],
+            choices: [
+              (value: 'floor', words: tr('মেঝে', 'Floor'), icon: null),
+              (value: 'cage', words: tr('খাঁচা', 'Cages'), icon: null),
+            ],
             chosen: {?_floor},
             onTap: (f) => setState(() => _floor = f),
           ),
-        NumberRow(title: tr('কতটি ধরে', 'How many it holds'), under: tr('এর বেশি হলে সতর্ক করবে', 'You are warned when there are more'), icon: 'ui/squares-four', unit: tr('টি', 'animals'), value: _capacity, onChanged: (v) => setState(() => _capacity = v == 0 ? null : v)),
-        NumberRow(title: tr('লম্বা', 'Length'), icon: 'ui/map-trifold', unit: feet, value: _long, onChanged: (v) => setState(() => _long = v == 0 ? null : v)),
-        NumberRow(title: tr('চওড়া', 'Width'), icon: 'ui/map-trifold', unit: feet, value: _wide, onChanged: (v) => setState(() => _wide = v == 0 ? null : v)),
+        NumberRow(
+          title: tr('কতটি ধরে', 'How many it holds'),
+          under: tr('এর বেশি হলে সতর্ক করবে', 'You are warned when there are more'),
+          icon: 'ui/squares-four',
+          unit: tr('টি', 'animals'),
+          value: _capacity,
+          onChanged: (v) => setState(() => _capacity = v == 0 ? null : v),
+        ),
+        NumberRow(
+          title: tr('লম্বা', 'Length'),
+          icon: 'ui/map-trifold',
+          unit: feet,
+          value: _long,
+          onChanged: (v) => setState(() => _long = v == 0 ? null : v),
+        ),
+        NumberRow(
+          title: tr('চওড়া', 'Width'),
+          icon: 'ui/map-trifold',
+          unit: feet,
+          value: _wide,
+          onChanged: (v) => setState(() => _wide = v == 0 ? null : v),
+        ),
         const SizedBox(height: 16),
       ],
     );
@@ -998,13 +1240,31 @@ class _TaskPageState extends State<TaskPage> {
         _title.text.trim().isEmpty
             ? null
             : () {
-                here.write('task.save', {'id': Store.newId(), 'title': _title.text.trim(), 'due_on': _day, 'time': ?_time, 'repeat_days': ?_repeat, 'unit_id': ?_unit, 'for_id': ?_for});
+                here.write('task.save', {
+                  'id': Store.newId(),
+                  'title': _title.text.trim(),
+                  'due_on': _day,
+                  'time': ?_time,
+                  'repeat_days': ?_repeat,
+                  'unit_id': ?_unit,
+                  'for_id': ?_for,
+                });
                 finish(context);
               },
       ),
       children: [
-        TextRow(title: tr('কী করতে হবে', 'What is to be done'), hint: tr('যেমন: চুন দেওয়া', 'Such as: spread lime'), text: _title),
-        DayRow(title: tr('কোন দিন', 'Which day'), day: _day, today: here.today, ahead: true, onChanged: (d) => setState(() => _day = d)),
+        TextRow(
+          title: tr('কী করতে হবে', 'What is to be done'),
+          hint: tr('যেমন: চুন দেওয়া', 'Such as: spread lime'),
+          text: _title,
+        ),
+        DayRow(
+          title: tr('কোন দিন', 'Which day'),
+          day: _day,
+          today: here.today,
+          ahead: true,
+          onChanged: (d) => setState(() => _day = d),
+        ),
         Line(
           icon: 'ui/bell',
           title: tr('কয়টায় মনে করাবে', 'Remind me at'),
@@ -1028,14 +1288,23 @@ class _TaskPageState extends State<TaskPage> {
         if (here.list('units').isNotEmpty)
           PickRow<String>(
             title: tr('কোথায়?', 'Where?'),
-            choices: [for (final u in here.list('units')) (value: u['id'] as String, words: u['name'] as String, icon: u['type'] == 'shed' ? 'farm/shed' : 'farm/barn')],
+            choices: [
+              for (final u in here.list('units'))
+                (
+                  value: u['id'] as String,
+                  words: u['name'] as String,
+                  icon: u['type'] == 'shed' ? 'farm/shed' : 'farm/barn',
+                ),
+            ],
             chosen: {?_unit},
             onTap: (u) => setState(() => _unit = _unit == u ? null : u),
           ),
         if (people.length > 1)
           PickRow<int>(
             title: tr('কার দায়িত্ব?', 'Whose task?'),
-            choices: [for (final p in people) (value: p['id'] as int, words: p['name'] as String, icon: 'ui/user-circle')],
+            choices: [
+              for (final p in people) (value: p['id'] as int, words: p['name'] as String, icon: 'ui/user-circle'),
+            ],
             chosen: {?_for},
             onTap: (p) => setState(() => _for = _for == p ? null : p),
           ),
@@ -1080,14 +1349,25 @@ class _ExpensePageState extends State<ExpensePage> {
                   if (_for.length == 1) 'batch_id': _for.single,
                   // Shared by the birds that are there now.
                   if (_for.length > 1)
-                    'shares': [for (final b in batches) if (_for.contains(b['id'])) {'batch_id': b['id'], 'weight': (b['figures'] as Json)['left']}],
+                    'shares': [
+                      for (final b in batches)
+                        if (_for.contains(b['id'])) {'batch_id': b['id'], 'weight': (b['figures'] as Json)['left']},
+                    ],
                   if (_note.text.trim().isNotEmpty) 'note': _note.text.trim(),
                 }, day: _day);
                 finish(context);
               },
       ),
       children: [
-        NumberRow(title: tr('কত টাকা', 'How much'), icon: 'ui/coins', unit: tr('টাকা', 'taka'), places: 2, must: true, value: _amount, onChanged: (v) => setState(() => _amount = v)),
+        NumberRow(
+          title: tr('কত টাকা', 'How much'),
+          icon: 'ui/coins',
+          unit: tr('টাকা', 'taka'),
+          places: 2,
+          must: true,
+          value: _amount,
+          onChanged: (v) => setState(() => _amount = v),
+        ),
         PickRow<String>(
           title: tr('কিসের খরচ?', 'What for?'),
           choices: [for (final k in MoneyWords.expenses) (value: k, words: MoneyWords.expense(k), icon: null)],
@@ -1096,8 +1376,14 @@ class _ExpensePageState extends State<ExpensePage> {
         ),
         if (batches.isNotEmpty)
           PickRow<String>(
-            title: tr('কোন ব্যাচের? একাধিক বাছলে পাখির সংখ্যায় ভাগ হবে', 'For which batch? With several it is shared by the number of birds'),
-            choices: [for (final b in batches) (value: b['id'] as String, words: b['name'] as String, icon: Kinds.icon(b['kind'] as String))],
+            title: tr(
+              'কোন ব্যাচের? একাধিক বাছলে পাখির সংখ্যায় ভাগ হবে',
+              'For which batch? With several it is shared by the number of birds',
+            ),
+            choices: [
+              for (final b in batches)
+                (value: b['id'] as String, words: b['name'] as String, icon: Kinds.icon(b['kind'] as String)),
+            ],
             chosen: _for,
             many: true,
             onTap: (b) => setState(() => _for.contains(b) ? _for.remove(b) : _for.add(b)),
@@ -1108,7 +1394,12 @@ class _ExpensePageState extends State<ExpensePage> {
           chosen: {_account},
           onTap: (a) => setState(() => _account = a),
         ),
-        DayRow(title: tr('কোন দিন', 'Which day'), day: _day, today: here.today, onChanged: (d) => setState(() => _day = d)),
+        DayRow(
+          title: tr('কোন দিন', 'Which day'),
+          day: _day,
+          today: here.today,
+          onChanged: (d) => setState(() => _day = d),
+        ),
         TextRow(title: tr('মনে রাখার কথা', 'Note'), hint: tr('না দিলেও চলে', 'Optional'), text: _note),
         const SizedBox(height: 16),
       ],
@@ -1157,7 +1448,11 @@ class _PursePageState extends State<PursePage> {
           choices: [
             (value: 'in', words: tr('শুরুর টাকা বা জমা', 'At the start, or put in'), icon: 'ui/arrow-down'),
             (value: 'out', words: tr('মালিক তুললেন', 'Owner takes out'), icon: 'ui/arrow-up'),
-            (value: 'move', words: tr('এক জায়গা থেকে আরেক জায়গায়', 'From one to another'), icon: 'ui/arrows-clockwise'),
+            (
+              value: 'move',
+              words: tr('এক জায়গা থেকে আরেক জায়গায়', 'From one to another'),
+              icon: 'ui/arrows-clockwise',
+            ),
           ],
           chosen: {_way},
           onTap: (w) => setState(() => _way = w),
@@ -1210,7 +1505,8 @@ class BuyFeedPage extends StatefulWidget {
 }
 
 class _BuyFeedPageState extends State<BuyFeedPage> {
-  late String? _item = widget.item ?? Here.read(context).list('items').where((i) => i['kind'] == 'feed').firstOrNull?['id'] as String?;
+  late String? _item =
+      widget.item ?? Here.read(context).list('items').where((i) => i['kind'] == 'feed').firstOrNull?['id'] as String?;
   final _name = TextEditingController();
   int? _bags, _bagKg, _cost;
   String _account = 'cash';
@@ -1230,7 +1526,12 @@ class _BuyFeedPageState extends State<BuyFeedPage> {
     final ready = (_bags ?? 0) > 0 && bag > 0 && (_cost ?? 0) > 0 && (item != null || _name.text.trim().isNotEmpty);
     return Sheet(
       title: tr('খাদ্য কেনা', 'Feed bought'),
-      under: (_bags ?? 0) > 0 && (_cost ?? 0) > 0 ? tr('প্রতি কেজি ${Say.taka(Calc.costPerKg(costP: _cost!, weightG: _bags! * bag)!)}', '${Say.taka(Calc.costPerKg(costP: _cost!, weightG: _bags! * bag)!)} per kg') : null,
+      under: (_bags ?? 0) > 0 && (_cost ?? 0) > 0
+          ? tr(
+              'প্রতি কেজি ${Say.taka(Calc.costPerKg(costP: _cost!, weightG: _bags! * bag)!)}',
+              '${Say.taka(Calc.costPerKg(costP: _cost!, weightG: _bags! * bag)!)} per kg',
+            )
+          : null,
       icon: 'farm/feed-sack',
       foot: Go(
         tr('সেভ করুন', 'Save'),
@@ -1239,9 +1540,19 @@ class _BuyFeedPageState extends State<BuyFeedPage> {
             : () {
                 var id = item?['id'] as String?;
                 if (id == null) {
-                  here.write('item.save', {'id': id = Store.newId(), 'kind': 'feed', 'name': _name.text.trim(), 'pack': bag});
+                  here.write('item.save', {
+                    'id': id = Store.newId(),
+                    'kind': 'feed',
+                    'name': _name.text.trim(),
+                    'pack': bag,
+                  });
                 }
-                here.write('stock.buy', {'item_id': id, 'qty': _bags! * bag, 'cost_p': _cost, 'account': _account}, day: _day);
+                here.write('stock.buy', {
+                  'item_id': id,
+                  'qty': _bags! * bag,
+                  'cost_p': _cost,
+                  'account': _account,
+                }, day: _day);
                 finish(context);
               },
       ),
@@ -1256,17 +1567,48 @@ class _BuyFeedPageState extends State<BuyFeedPage> {
             chosen: {_item},
             onTap: (i) => setState(() => _item = i),
           ),
-        if (_item == null) TextRow(title: tr('খাদ্যের নাম', 'Name of the feed'), hint: tr('যেমন: ব্রয়লার স্টার্টার', 'Such as: Broiler starter'), text: _name),
-        NumberRow(title: tr('কত বস্তা', 'How many bags'), icon: 'farm/feed-sack', unit: tr('বস্তা', 'bags'), must: true, value: _bags, onChanged: (v) => setState(() => _bags = v)),
-        NumberRow(title: tr('এক বস্তায়', 'One bag holds'), icon: 'farm/weigh', unit: tr('কেজি', 'kg'), value: bag ~/ 1000, onChanged: (v) => setState(() => _bagKg = v)),
-        NumberRow(title: tr('মোট দাম', 'Price of all'), icon: 'ui/coins', unit: tr('টাকা', 'taka'), places: 2, must: true, value: _cost, onChanged: (v) => setState(() => _cost = v)),
+        if (_item == null)
+          TextRow(
+            title: tr('খাদ্যের নাম', 'Name of the feed'),
+            hint: tr('যেমন: ব্রয়লার স্টার্টার', 'Such as: Broiler starter'),
+            text: _name,
+          ),
+        NumberRow(
+          title: tr('কত বস্তা', 'How many bags'),
+          icon: 'farm/feed-sack',
+          unit: tr('বস্তা', 'bags'),
+          must: true,
+          value: _bags,
+          onChanged: (v) => setState(() => _bags = v),
+        ),
+        NumberRow(
+          title: tr('এক বস্তায়', 'One bag holds'),
+          icon: 'farm/weigh',
+          unit: tr('কেজি', 'kg'),
+          value: bag ~/ 1000,
+          onChanged: (v) => setState(() => _bagKg = v),
+        ),
+        NumberRow(
+          title: tr('মোট দাম', 'Price of all'),
+          icon: 'ui/coins',
+          unit: tr('টাকা', 'taka'),
+          places: 2,
+          must: true,
+          value: _cost,
+          onChanged: (v) => setState(() => _cost = v),
+        ),
         PickRow<String>(
           title: tr('কোথা থেকে দিলেন?', 'Paid from'),
           choices: [for (final a in MoneyWords.purses) (value: a, words: MoneyWords.purse(a), icon: null)],
           chosen: {_account},
           onTap: (a) => setState(() => _account = a),
         ),
-        DayRow(title: tr('কোন দিন', 'Which day'), day: _day, today: here.today, onChanged: (d) => setState(() => _day = d)),
+        DayRow(
+          title: tr('কোন দিন', 'Which day'),
+          day: _day,
+          today: here.today,
+          onChanged: (d) => setState(() => _day = d),
+        ),
         const SizedBox(height: 16),
       ],
     );

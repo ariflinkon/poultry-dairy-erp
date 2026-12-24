@@ -1,4 +1,4 @@
-package app.farmbook.farm_app
+package app.farmbook
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">খামার</string>
+    <string name="widget_name">খামারের আজ</string>
+    <string name="widget_about">আজ কী কী কাজ বাকি, আর লেখার বোতাম</string>
+    <string name="widget_open">অ্যাপটি একবার খুলুন</string>
+    <string name="widget_write">লিখুন</string>
+</resources>

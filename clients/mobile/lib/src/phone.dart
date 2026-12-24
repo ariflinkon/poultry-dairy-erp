@@ -47,6 +47,9 @@ abstract class Phone {
   /// Replaces all reminders that were set before.
   Future<void> remind(List<Reminder> list, {required String channel});
   Future<void> widget(Map<String, String> words);
+
+  /// Somebody pressed "Write" on the widget of the home screen, also when that opened the app.
+  Stream<void> get writeAsked;
   Future<void> stayAwake(bool on);
 
   /// Something is not sent yet and the app closes: the system sends it when there is a network.
@@ -192,11 +195,22 @@ class RealPhone implements Phone {
 
   @override
   Future<void> widget(Map<String, String> words) async {
-    if (Platform.isIOS) await HomeWidget.setAppGroupId('group.app.farmbook');
+    await _group();
     for (final MapEntry(:key, :value) in words.entries) {
       await HomeWidget.saveWidgetData(key, value);
     }
     await HomeWidget.updateWidget(androidName: 'TodayWidget', iOSName: 'TodayWidget');
+  }
+
+  /// The folder that an iPhone lets the app and its widget share.
+  Future<void> _group() async {
+    if (Platform.isIOS) await HomeWidget.setAppGroupId('group.app.farmbook');
+  }
+
+  @override
+  Stream<void> get writeAsked async* {
+    await _group();
+    yield* HomeWidget.launches((uri) => uri.host == 'write' ? uri : null);
   }
 
   @override

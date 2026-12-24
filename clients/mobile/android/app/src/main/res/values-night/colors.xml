@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="field_1">#5A430D</color>
+    <color name="field_2">#3D2D0B</color>
+    <color name="field_3">#241C0F</color>
+    <color name="on_field">#F3EDE1</color>
+    <color name="ink_button">#FFC21A</color>
+    <color name="on_ink">#1F1B16</color>
+    <color name="ground">#17140F</color>
+</resources>

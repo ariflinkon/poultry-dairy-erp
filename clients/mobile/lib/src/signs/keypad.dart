@@ -91,7 +91,11 @@ class Keypad extends StatelessWidget {
         ),
       ),
     );
-    Widget digit(int d) => key(Text(Say.number(d), style: Words.big.copyWith(color: look.ink)), () => _digit(d), name: '$d');
+    Widget digit(int d) => key(
+      Text(Say.number(d), style: Words.big.copyWith(color: look.ink)),
+      () => _digit(d),
+      name: '$d',
+    );
     return Container(
       color: look.dark ? const Color(0xff100e0a) : const Color(0xffe4e6df),
       padding: const EdgeInsets.fromLTRB(5, 5, 5, 5),

@@ -1,0 +1,82 @@
+name: apps
+
+# The phone app for both systems. Android and iPhone tools are not on every computer, so this is where it is seen to build.
+on:
+  push:
+    paths: &paths
+      - 'clients/**'
+      - '.github/workflows/apps.yml'
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER: 3.50.4
+
+jobs:
+  android:
+    name: Android
+    concurrency: { group: 'apps-android-${{ github.ref }}', cancel-in-progress: true }
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('clients/pubspec.lock', 'clients/**/*.gradle.kts', 'clients/**/gradle-wrapper.properties') }}
+          restore-keys: gradle-
+      - name: Flutter
+        run: |
+          git clone -q --depth 1 -b "$FLUTTER" https://github.com/flutter/flutter.git ~/flutter
+          echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
+          ~/flutter/bin/flutter config --no-analytics > /dev/null
+          cd clients && ~/flutter/bin/flutter pub get --enforce-lockfile
+      - run: |
+          flutter build apk --release --target-platform android-arm,android-arm64
+          flutter build appbundle --release
+        working-directory: clients/mobile
+      - name: What is in it
+        working-directory: clients/mobile/build/app/outputs
+        run: |
+          aapt2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          ls -l flutter-apk/app-release.apk bundle/release/app-release.aab
+          "$aapt2" dump badging flutter-apk/app-release.apk | grep -E "^package|dkVersion:|^uses-permission|^application-label|^native-code"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: |
+            clients/mobile/build/app/outputs/flutter-apk/app-release.apk
+            clients/mobile/build/app/outputs/bundle/release/app-release.aab
+          retention-days: 14
+
+  iphone:
+    name: iPhone
+    # Mac computers are slow to get, so a run on one is not cut off by the next push.
+    concurrency: { group: 'apps-iphone-${{ github.ref }}', cancel-in-progress: false }
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      # The packages need the iOS 26 SDK. It is on this Mac, but is not its first choice.
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Flutter
+        run: |
+          git clone -q --depth 1 -b "$FLUTTER" https://github.com/flutter/flutter.git ~/flutter
+          echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
+          ~/flutter/bin/flutter config --no-analytics > /dev/null
+          cd clients && ~/flutter/bin/flutter pub get --enforce-lockfile
+      - run: flutter build ios --release --no-codesign
+        working-directory: clients/mobile
+      - name: The widget is inside
+        run: ls clients/mobile/build/ios/iphoneos/Runner.app/PlugIns/TodayWidget.appex

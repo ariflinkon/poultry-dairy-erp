@@ -1,0 +1,4 @@
+CFBundleDisplayName = "খামার";
+NSCameraUsageDescription = "অসুস্থ মুরগি, গাভী বা বিলের ছবি তুলতে, আর এই ফোন যুক্ত করার কোড স্ক্যান করতে।";
+NSMicrophoneUsageDescription = "লেখার সঙ্গে মুখের কথা রাখতে।";
+NSPhotoLibraryUsageDescription = "আগে তোলা ছবি লেখার সঙ্গে যোগ করতে।";

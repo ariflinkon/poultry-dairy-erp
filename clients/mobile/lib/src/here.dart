@@ -85,9 +85,20 @@ class Here extends ChangeNotifier with WidgetsBindingObserver {
 
   Object? choice(String name) => _choices[name];
 
+  /// A farm without cattle has no barn.
+  String get barnName => cattle ? tr('গোয়াল মোড', 'Barn mode') : tr('শেড মোড', 'Shed mode');
+
+  /// Dawn and night, the hours in which the barn mode is offered.
+  bool get darkHour {
+    final hour = (store.now + 6 * 3600) % 86400 ~/ 3600;
+    return hour < 6 || hour >= 18;
+  }
+
   /// Dark, large, and the screen stays awake while the hands are wet.
   void setBarnMode(bool on) {
     unawaited(phone.stayAwake(on));
+    // Chosen against the light outside: then the offer of the other one would only be in the way today.
+    if (on != darkHour) _choices['barn_not'] = today;
     choose('barn', on);
   }
 
@@ -307,6 +318,11 @@ class Here extends ChangeNotifier with WidgetsBindingObserver {
     farms.remove('$person');
     await phone.keepSecret('farms', farms.isEmpty ? null : jsonEncode(farms));
     unawaited(phone.remind(const [], channel: ''));
+    unawaited(
+      phone.widget({
+        for (final k in const ['title', 'count', 'line0', 'line1', 'line2', 'write']) k: '',
+      }),
+    );
     _choiceFile.writeAsStringSync(jsonEncode(_choices));
     stage = await phone.secret('linked') == null ? Stage.signIn : Stage.people;
     notifyListeners();

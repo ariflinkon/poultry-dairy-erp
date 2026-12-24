@@ -1,0 +1,4 @@
+CFBundleDisplayName = "Farm";
+NSCameraUsageDescription = "To photograph a sick bird, a cow or a bill, and to scan the code that links this phone.";
+NSMicrophoneUsageDescription = "To keep a spoken note with an entry.";
+NSPhotoLibraryUsageDescription = "To add a photo you already took to an entry.";

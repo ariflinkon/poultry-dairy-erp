@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:farm_core/farm_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -87,6 +89,20 @@ class Home extends StatefulWidget {
 
 class _HomeState extends State<Home> {
   int _at = 0;
+  late final StreamSubscription<void> _asked;
+
+  @override
+  void initState() {
+    super.initState();
+    // On top of whatever is open, so that nothing half written is lost.
+    _asked = Here.read(context).phone.writeAsked.listen((_) => mounted ? writeSomething(context) : null);
+  }
+
+  @override
+  void dispose() {
+    unawaited(_asked.cancel());
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

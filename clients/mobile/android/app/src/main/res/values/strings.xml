@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Farm</string>
+    <string name="widget_name">Today on the farm</string>
+    <string name="widget_about">What is left to do today, and a button to write</string>
+    <string name="widget_open">Open the app once</string>
+    <string name="widget_write">Write</string>
+</resources>
