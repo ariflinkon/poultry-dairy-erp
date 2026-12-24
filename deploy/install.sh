@@ -35,5 +35,8 @@ touch "$WEB/.farm"
 cp -R public/build "$WEB/"
 cp public/icon.svg public/favicon.ico public/robots.txt deploy/public/index.php deploy/public/.htaccess "$WEB/"
 find "$WEB/build" -type f -mtime +30 -exec sh -c 'w=$0; for f; do [ -f "public/build/${f#"$w"/build/}" ] || rm -f "$f"; done' "$WEB" {} +
+# The web server reads the web folder as another user, whatever the umask of the copy was.
+find "$WEB" -type d -exec chmod 755 {} +
+find "$WEB" -type f -exec chmod 644 {} +
 chmod 600 .env
 echo "Installed $(git rev-parse --short HEAD 2>/dev/null || true)"
