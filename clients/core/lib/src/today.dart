@@ -202,6 +202,7 @@ abstract final class Today {
     final today = s['today'] as String, books = s['books'] is Map ? s['books'] as Map : const {};
     for (final (kind, task) in const [
       ('isolate', 'isolated'), ('order', 'arrives'), ('silage', 'silage'), ('plot', 'cut'), //
+      ('visit', 'visit'), ('lift', 'lift'),
     ]) {
       for (final r in _list(books[kind])) {
         final until = r['until'] as String?;
@@ -209,7 +210,7 @@ abstract final class Today {
           add(
             '$task:${r['id']}',
             until,
-            about: (r['batch_id'] ?? r['animal_id'] ?? r['unit_id'] ?? r['party_id']) as String?,
+            about: (r['batch_id'] ?? r['animal_id'] ?? r['unit_id'] ?? r['party_id'] ?? r['grant_id']) as String?,
             more: {if (r['name'] != null) 'title': r['name']},
           );
         }

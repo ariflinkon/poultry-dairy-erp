@@ -18,11 +18,13 @@ abstract final class Kinds {
     'fattening' => tr('গরু মোটাতাজা', 'Beef fattening'),
     'buffalo' => tr('মহিষ', 'Buffalo'),
     'goat' => tr('ছাগল', 'Goat'),
+    'desk' => tr('ডিলার বা কোম্পানির প্যানেল', 'Panel of a dealer or a company'),
     _ => tr('ভেড়া', 'Sheep'),
   };
 
   static String icon(String kind) => switch (kind) {
     'cock' => 'farm/sonali',
+    'desk' => 'ui/storefront',
     'dairy' => 'farm/cow',
     'fattening' => 'farm/bull',
     _ => 'farm/$kind',

@@ -3,6 +3,7 @@
 namespace App\Ops;
 
 use App\Farm\CurrentFarm;
+use App\Farm\Dealers;
 use App\Models\AccessToken;
 use App\Models\Membership;
 use App\Models\Operation;
@@ -13,7 +14,7 @@ use App\Models\User;
 class PeopleOps
 {
     #[Op('person.save', 'people', [
-        'id' => 'nullable|integer', 'name' => 'required|string|max:120', 'phone' => 'nullable|string|max:20', 'role' => 'required|in:manager,worker,vet,accountant',
+        'id' => 'nullable|integer', 'name' => 'required|string|max:120', 'phone' => 'nullable|string|max:20', 'role' => 'required|in:manager,worker,vet,accountant,field',
         'unit_ids' => 'array|max:200', 'unit_ids.*' => 'uuid', 'extra' => 'array', 'extra.*' => 'in:see.money,see.debts',
     ])]
     public function save(Operation $op, array $d, bool $accepted = false): array
@@ -21,6 +22,10 @@ class PeopleOps
         $units = array_values(array_unique($d['unit_ids'] ?? []));
         if (Unit::whereIn('id', $units)->count() !== count($units)) {
             throw new Refused('not_found');
+        }
+        // Field staff visit the farms of a dealer or a company, and nobody else does.
+        if (($d['role'] === 'field') !== Dealers::isDesk() && in_array($d['role'], ['field', 'worker', 'vet'], true)) {
+            throw new Refused('role_not_here');
         }
         $row = ['role' => $d['role'], 'unit_ids' => $d['role'] === 'worker' ? $units : null, 'extra' => $d['role'] === 'manager' ? ($d['extra'] ?? []) : null];
         if (isset($d['id'])) {

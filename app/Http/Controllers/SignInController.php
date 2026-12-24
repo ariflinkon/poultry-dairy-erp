@@ -29,8 +29,9 @@ class SignInController extends Controller
         if ($app === null && $signedIn !== null && (! $request->filled('as') || (int) $request->query('as') === $signedIn)) {
             return redirect('/');
         }
+        $after = $request->session()->get('after');
         $request->session()->invalidate();
-        $request->session()->put(['sso_state' => $state = Str::random(40), 'sso_app' => $app]);
+        $request->session()->put(['sso_state' => $state = Str::random(40), 'sso_app' => $app] + ($after ? ['after' => $after] : []));
 
         return redirect()->away(Hub::openUrl($state));
     }
@@ -63,7 +64,7 @@ class SignInController extends Controller
         $request->session()->regenerate();
         $request->session()->put(['hub_id' => $user->hub_id, 'farm_token' => AccessToken::issue($member, 'web')[1]]);
 
-        return redirect('/');
+        return redirect($request->session()->pull('after', '/'));
     }
 
     /** The phone app trades the code of the browser for its own key. The code works once. */

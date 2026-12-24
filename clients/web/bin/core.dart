@@ -243,8 +243,37 @@ final _all = <String, Object? Function(List<dynamic> a)>{
         'order' => Shelf.forDealer(_view, r),
         _ => null,
       },
+      'contract': r['kind'] == 'contract'
+          ? [
+              for (final x in Contracts.compare(_view, r))
+                {'name': x.name, 'ours': x.ours, 'theirs': x.theirs, 'difference': x.difference},
+            ]
+          : null,
       'portions': r['kind'] == 'ration' ? Portions.of(_view, r) : null,
     };
+  },
+  // Dealers and companies: what a farmer lets them see, and the farms as they see them.
+  'grantParts': (_) => [
+    for (final p in Clients.parts) {'id': p, 'title': Clients.part(p).title, 'about': Clients.part(p).about},
+  ],
+  'grantNote': (a) {
+    final n = Clients.note(a[0] as Json, _today);
+    return {'icon': n.icon, 'title': n.title, 'under': n.under, 'value': n.value};
+  },
+  'clients': (_) {
+    final soon = {for (final c in Clients.soon(_view)) c['id']};
+    return [
+      for (final c in Clients.sorted(_view))
+        {
+          ...c,
+          'soon': soon.contains(c['id']),
+          'feed_words': Clients.feed(c),
+          'debt': Clients.debt(c),
+          'batches': [
+            for (final b in Clients.batches(c)) {...b, 'words': Clients.batch(b, _today)},
+          ],
+        },
+    ];
   },
   'reminder': (a) => Shelf.reminder(_view, a[0] as Json),
   'vaccine': (a) => {

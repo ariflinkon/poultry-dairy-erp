@@ -2327,6 +2327,78 @@
      ]
     }
    ]
+  },
+  {
+   "id": "F124 F125 a visit that was promised for today and birds that were to be lifted yesterday; what is over or still far is not asked for",
+   "state": {
+    "today": "2027-02-01",
+    "me": {
+     "id": 1,
+     "can": [
+      "daily",
+      "visit"
+     ]
+    },
+    "farm": {
+     "settings": null
+    },
+    "batches": [],
+    "animals": [],
+    "books": {
+     "visit": [
+      {
+       "id": "v",
+       "open": true,
+       "until": "2027-02-01",
+       "grant_id": "g"
+      },
+      {
+       "id": "v2",
+       "open": false,
+       "until": "2027-01-20",
+       "grant_id": "g"
+      },
+      {
+       "id": "v3",
+       "open": false,
+       "until": null,
+       "grant_id": "g"
+      }
+     ],
+     "lift": [
+      {
+       "id": "l",
+       "open": true,
+       "until": "2027-01-31",
+       "grant_id": "g"
+      },
+      {
+       "id": "l2",
+       "open": true,
+       "until": "2027-02-02",
+       "grant_id": "g"
+      }
+     ]
+    }
+   },
+   "out": [
+    {
+     "task": "lift:l",
+     "kind": "lift",
+     "due_on": "2027-01-31",
+     "time": null,
+     "about": "g",
+     "n": null
+    },
+    {
+     "task": "visit:v",
+     "kind": "visit",
+     "due_on": "2027-02-01",
+     "time": null,
+     "about": "g",
+     "n": null
+    }
+   ]
   }
  ]
 }

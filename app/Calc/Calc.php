@@ -378,6 +378,37 @@ final class Calc
         return self::ratio([$per100kgG * ($weightG ?? 0) + $perLitreG * $milkMl * 100], 100000) + $fixedG + ($pregnant ? $pregnantG : 0);
     }
 
+    /**
+     * What a company pays for rearing its birds: a fee for each kilogram, a bonus when a figure is under a mark, a cut when it is over one.
+     * Of several marks for the same figure only the one with the largest amount counts. An unknown figure gives neither.
+     *
+     * @param  list<array{what: string, way: string, at: int, p: int}>  $steps  p is for each kilogram
+     */
+    public static function contractPay(int $weightG, int $feeP, ?int $fcrX100, ?int $deathX10, array $steps): array
+    {
+        $best = [];
+        foreach ($steps as $s) {
+            $now = $s['what'] === 'fcr' ? $fcrX100 : $deathX10;
+            if ($now !== null && ($s['way'] === 'under' ? $now < $s['at'] : $now > $s['at'])) {
+                $best[$s['way']][$s['what']] = max($best[$s['way']][$s['what']] ?? 0, $s['p']);
+            }
+        }
+        $fee = self::amount($weightG, $feeP);
+        $bonus = self::amount($weightG, array_sum($best['under'] ?? []));
+        $cut = self::amount($weightG, array_sum($best['over'] ?? []));
+
+        return ['feeP' => $fee, 'bonusP' => $bonus, 'cutP' => $cut, 'totalP' => $fee + $bonus - $cut];
+    }
+
+    /** The profit when feed costs so much more a kilogram and the birds bring so much more or less. */
+    public static function whatIf(int $profitP, int $feedG, int $feedMoreP, int $weightG, int $priceMoreP): array
+    {
+        $feed = self::amount($feedG, $feedMoreP);
+        $sale = self::amount($weightG, $priceMoreP);
+
+        return ['feedP' => $feed, 'saleP' => $sale, 'profitP' => $profitP - $feed + $sale];
+    }
+
     // Withdrawal period
 
     /** Sale is held through the last day of the period. An unknown period is never taken as zero. */

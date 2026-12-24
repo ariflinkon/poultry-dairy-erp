@@ -18,6 +18,7 @@ use App\Models\Item;
 use App\Models\LedgerLine;
 use App\Models\Operation;
 use App\Models\Reading;
+use App\Models\Record;
 use App\Models\Unit;
 
 /** Batches of birds: chicks in, the daily entry, weighing, eggs, sale and the end. */
@@ -139,9 +140,10 @@ class FlockOps
 
     /** What the farmer decided for this batch. Only what is sent changes. */
     #[Op('batch.set', 'batch.open', [
-        'batch_id' => 'required|uuid', 'plan' => 'required|array:widen,light,light_source,lay_months,end_p,rear_p,feed',
+        'batch_id' => 'required|uuid', 'plan' => 'required|array:widen,light,light_source,lay_months,end_p,rear_p,feed,sell_on',
         // From which day the next kind of feed is given.
         'plan.feed' => 'nullable|array|max:6', 'plan.feed.*' => 'array:day,stage', 'plan.feed.*.day' => 'required|integer|between:1,900|distinct', 'plan.feed.*.stage' => 'required|in:starter,grower,finisher,layer',
+        'plan.sell_on' => 'nullable|date_format:Y-m-d',
         'plan.widen' => 'nullable|array|max:20', 'plan.widen.*' => 'integer|between:1,60|distinct',
         'plan.light' => 'nullable|array|max:60', 'plan.light.*' => 'array:day,min', 'plan.light.*.day' => 'required|integer|between:0,900|distinct', 'plan.light.*.min' => 'required|integer|between:0,1440',
         'plan.light_source' => 'nullable|string|max:200',
@@ -245,6 +247,9 @@ class FlockOps
         $batch = $this->open($op, $d['batch_id']);
         if (Ledger::balance('birds', 'shed', ['batch_id' => $batch->id]) !== 0) {
             throw new Refused('birds_left');
+        }
+        if (Record::where('kind', 'contract')->where('batch_id', $batch->id)->where('open', true)->exists()) {
+            throw new Refused('contract_open');
         }
         $figures = FlockFigures::of($batch, $op->work_date);
         $snapshot = $figures + FlockFigures::story($batch) + ['note' => $d['note'] ?? null];

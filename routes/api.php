@@ -5,6 +5,7 @@ use App\Http\Controllers\EntriesController;
 use App\Http\Controllers\FaceController;
 use App\Http\Controllers\FarmsController;
 use App\Http\Controllers\FilesController;
+use App\Http\Controllers\GrantsController;
 use App\Http\Controllers\HistoryController;
 use App\Http\Controllers\MessagesController;
 use App\Http\Controllers\PapersController;
@@ -37,6 +38,9 @@ Route::prefix('v1')->middleware(['throttle:farm', EnterFarm::class])->group(func
     Route::post('shares/end', [SharesController::class, 'end']);
     Route::post('sensors', [SensorsController::class, 'store']);
     Route::post('vet-links', [VetLinkController::class, 'store']);
+    Route::post('grants', [GrantsController::class, 'store']);
+    Route::post('grants/end', [GrantsController::class, 'end']);
+    Route::post('grants/take', [GrantsController::class, 'take'])->middleware('throttle:10,1,grants');
     Route::get('books/{what}', BooksController::class)->whereIn('what', ['profit', 'balance', 'buyers', 'feeds', 'party', 'antibiotics', 'excel']);
     Route::middleware('throttle:20,1,papers')->group(function () {
         Route::get('papers/animal/{id}', [PapersController::class, 'animal'])->whereUuid('id');

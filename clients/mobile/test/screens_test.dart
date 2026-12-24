@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:farm_app/src/around.dart';
 import 'package:farm_app/src/books.dart';
+import 'package:farm_app/src/dealers.dart';
 import 'package:farm_app/src/debts.dart';
 import 'package:farm_app/src/entry_page.dart';
 import 'package:farm_app/src/reports.dart';
@@ -44,6 +45,8 @@ const _herd = {
 const _books = {
   'health', 'vaccines', 'vaccine', 'medicines', 'treat', 'sick', 'signal', 'store', 'stock', 'thing', 'buy', 'mix', 'ration', 'debts', 'party', 'statement', 'round', 'profit', 'ahead', 'balance', 'antibiotics', 'around', 'vet-links', 'loan', //
 };
+
+const _company = {'contract', 'grant', 'sell-company'}, _desk = {'desk', 'client', 'visit'};
 
 /// The page takes the batch itself.
 class _Weigh extends StatelessWidget {
@@ -150,6 +153,12 @@ void main() {
     'antibiotics': () => const AntibioticsPage(),
     'around': () => const AroundPage(),
     'vet-links': () => const VetLinksPage(),
+    'contract': () => const RecordPage('contract', contractId),
+    'grant': () => const GrantPage(id: grantId),
+    'sell-company': () => const SellPage(batchId),
+    'desk': null,
+    'client': () => const ClientPage(grantId),
+    'visit': () => const EntryPage('visit.save', given: {'grant_id': grantId, 'flock': 'ব্যাচ ৩'}),
   };
   for (final MapEntry(key: name, value: page) in pages.entries) {
     for (final MapEntry(key: tail, value: size) in sizes.entries) {
@@ -160,12 +169,12 @@ void main() {
         if (tail == '-tall' && _night.contains(name)) ('-en', {'theme': 'light', 'locale': 'en'}),
       ]) {
         testWidgets('$name$tail$mark', (tester) async {
-          await openApp(tester, FakePhone()..says = 'উত্তরের শেডে পাঁচটা মরেছে, খাদ্য চার বস্তা', _books.contains(name) ? bookFarm() : _birds.contains(name) ? birdFarm() : _herd.contains(name) ? cattleFarm() : busyFarm(), size: size, choices: choices);
+          await openApp(tester, FakePhone()..says = 'উত্তরের শেডে পাঁচটা মরেছে, খাদ্য চার বস্তা', _company.contains(name) ? contractFarm() : _desk.contains(name) ? deskFarm() : _books.contains(name) ? bookFarm() : _birds.contains(name) ? birdFarm() : _herd.contains(name) ? cattleFarm() : busyFarm(), size: size, choices: choices);
           if (page != null) {
             open(tester.element(find.byType(Scaffold).first), page());
           } else if (name != 'today' && name != 'herd-today') {
             final en = mark == '-en';
-            await tester.tap(find.text(switch (name) { 'farm' => en ? 'Farm' : 'খামার', 'money' => en ? 'Money' : 'টাকা', _ => en ? 'More' : 'আরও' }).last);
+            await tester.tap(find.text(switch (name) { 'farm' => en ? 'Farm' : 'খামার', 'desk' => 'খামারিরা', 'money' => en ? 'Money' : 'টাকা', _ => en ? 'More' : 'আরও' }).last);
           }
           await settle(tester);
           await shot(tester, '$name$tail$mark');

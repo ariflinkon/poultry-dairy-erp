@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'around.dart';
 import 'books.dart';
+import 'dealers.dart';
 import 'entry_page.dart';
 import 'chicks.dart';
 import 'cattle.dart';
@@ -149,7 +150,10 @@ class TodayTab extends StatelessWidget {
                       'The next task comes here at its time, and the phone reminds you.',
                     ),
                   ),
-                if (here.list('batches').isEmpty && here.list('animals').isEmpty) FirstSteps(here),
+                if (here.desk)
+                  ...deskToday(context)
+                else if (here.list('batches').isEmpty && here.list('animals').isEmpty)
+                  FirstSteps(here),
                 for (final (i, t) in tasks.indexed) _TaskLine(t, last: i == tasks.length - 1),
                 const SizedBox(height: 12),
               ],
@@ -280,6 +284,7 @@ class _TaskLine extends StatelessWidget {
     'arrives' => RecordPage('order', _id),
     'silage' => RecordPage('silage', _id),
     'cut' => RecordPage('plot', _id),
+    'visit' || 'lift' => RecordPage('${task['kind']}', _id),
     'hold_ends' => MedicinePage(_id),
     'feed_step' => BatchScreen(task['about'] as String),
     'hot' || 'cold' => const AroundPage(),

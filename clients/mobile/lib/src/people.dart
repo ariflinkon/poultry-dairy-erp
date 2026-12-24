@@ -78,7 +78,7 @@ class PersonPage extends StatefulWidget {
 class _PersonPageState extends State<PersonPage> {
   late final _name = TextEditingController(text: widget.person?['name'] as String?),
       _phone = TextEditingController(text: widget.person?['phone'] as String?);
-  late String _role = widget.person?['role'] as String? ?? 'worker';
+  late String _role = widget.person?['role'] as String? ?? (Here.read(context).desk ? 'field' : 'worker');
   late final Set<String> _units = {...(widget.person?['unit_ids'] as List? ?? const []).cast<String>()};
   late final Set<String> _extra = {...(widget.person?['extra'] as List? ?? const []).cast<String>()};
 
@@ -90,6 +90,10 @@ class _PersonPageState extends State<PersonPage> {
     'manager' => tr(
       'ব্যাচ, খাদ্য, খরচ ও বিক্রি লেখেন। লাভ দেখেন শুধু অনুমতি দিলে।',
       'Writes batches, feed, costs and sales. Sees profit only when you allow it.',
+    ),
+    'field' => tr(
+      'খামারে গিয়ে যা দেখেন তা লেখেন। টাকা দেখেন না।',
+      'Writes what they saw at the farms. Does not see money.',
     ),
     'vet' => tr('চিকিৎসা ও টিকা লেখেন। টাকা দেখেন না।', 'Writes treatments and vaccines. Does not see money.'),
     _ => tr('খরচ, বাকি ও রিপোর্ট দেখেন ও লেখেন।', 'Sees and writes costs, debts and reports.'),
@@ -158,7 +162,10 @@ class _PersonPageState extends State<PersonPage> {
         PickRow<String>(
           title: tr('কী কাজ করেন?', 'What do they do?'),
           choices: [
-            for (final r in const ['worker', 'manager', 'vet', 'accountant'])
+            for (final r
+                in here.desk
+                    ? const ['field', 'manager', 'accountant']
+                    : const ['worker', 'manager', 'vet', 'accountant'])
               (value: r, words: StateWords.role(r), icon: null),
           ],
           chosen: {_role},

@@ -94,8 +94,12 @@ export const Core = {
     records: (kind: string) => ask<(Row & { record: BookRecord })[]>('records', kind),
     recordNext: (r: BookRecord) => ask<{
         next: { icon: string; words: string; type: string; given: Json }[]; again: Json | null; ends: boolean; text: string | null;
+        contract: CompareLine[] | null;
         portions: { animal_id: string; g: number | null; morning_g?: number | null; lines: { name: string; g: number }[] }[] | null;
     }>('recordNext', r),
+    grantParts: () => ask<{ id: string; title: string; about: string }[]>('grantParts'),
+    grantNote: (n: unknown) => ask<Row>('grantNote', n),
+    clients: () => ask<Client[]>('clients'),
     reminder: (party: unknown) => ask<string>('reminder', party),
     vaccine: (v: unknown) => ask<Row & { vials: { item_id: string; n: number }[] }>('vaccine', v),
     /** The first day on which each may be sold again; null is not known. */
@@ -121,6 +125,12 @@ export type Question = {
     choices: { value: string; words: string; icon: string | null }[]; lines: Question[]; rows?: Question[][];
 };
 export type FormNow = { type: string; icon: string; title: string; words: string | null; dated: boolean; asks: Question[]; lacks: string | null; notes: { stop: boolean; words: string }[] };
+export type CompareLine = { name: string; ours: string | null; theirs: string | null; difference: string | null };
+/** A farm that lets this desk look. What the farmer did not allow is not there at all. */
+export type Client = {
+    id: string; name: string; district?: string | null; upazila?: string | null; until: string | null; soon: boolean; feed_words: string | null; debt: string | null; owes_us_p?: number; feed?: { g: number; days: number | null };
+    batches?: { id: string; name: string; kind: string; age_days: number; left: number; fcr_x100?: number | null; sell_on?: string | null; words: string[] }[];
+};
 export type Row = { icon: string; title: string; under: string | null; value: string | null };
 export type ShelfBook = { book: string; icon: string; title: string; about: string; type: string };
 export type BookRecord = { id: string; kind: string; on: string; open: boolean; note?: string | null } & Json;

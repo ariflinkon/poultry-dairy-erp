@@ -566,15 +566,16 @@ export function MilkForm({ session: first, day: firstDay }: { session?: 'am' | '
 
 /** What can be written, for this person on this farm. */
 export function useWriting(): { key: string; words: string; icon: string; form: React.ReactNode }[] {
-    const { s, can, birds, cattle, has } = useFarm();
+    const { s, can, birds, cattle, has, desk } = useFarm();
     const list = [
+        ...['visit.save', 'lift.save'].map((t) => (desk && Core.formMay(t) ? { key: t, words: Core.formTitle(t).title, icon: Core.formTitle(t).icon, form: <EntryForm type={t} /> } : false)),
         birds && can('batch.open') ? { key: 'place', words: tr('বাচ্চা তোলা', 'New chicks'), icon: 'farm/chick', form: <PlaceForm /> } : false,
         cattle && can('daily') && s.animals?.length ? { key: 'milk', words: tr('দুধ', 'Milk'), icon: 'farm/milk-can', form: <MilkForm /> } : false,
         cattle && s.animals?.length && ['daily', 'look', 'weigh', 'sell'].some(can) ? { key: 'about', words: tr('একটি পশুর কথা', 'About one animal'), icon: 'farm/ear-tag', form: <AboutAnimal /> } : false,
         cattle && can('sell') && s.milk_days?.length ? { key: 'milk-sale', words: tr('দুধ বিক্রি', 'Milk sold'), icon: 'ui/hand-coins', form: <SellMilkForm /> } : false,
         cattle && can('batch.open') ? { key: 'animal', words: tr('নতুন পশু', 'New animal'), icon: 'farm/cow', form: <AnimalForm /> } : false,
         can('expense') ? { key: 'expense', words: tr('খরচ', 'Expense'), icon: 'ui/hand-coins', form: <ExpenseForm /> } : false,
-        can('buy') ? { key: 'feed', words: tr('খাদ্য কেনা', 'Feed bought'), icon: 'farm/feed-sack', form: <BuyFeedForm /> } : false,
+        can('buy') && !desk ? { key: 'feed', words: tr('খাদ্য কেনা', 'Feed bought'), icon: 'farm/feed-sack', form: <BuyFeedForm /> } : false,
         ...['treatment.save', 'sick.save'].map((t) => (Core.formMay(t) && (s.batches?.length || s.animals?.length) ? { key: t, words: t === 'sick.save' ? tr('অসুস্থ মনে হচ্ছে', 'Something looks ill') : tr('ওষুধ দেওয়া', 'Medicine given'), icon: t === 'sick.save' ? 'ui/stethoscope' : 'farm/syringe', form: <EntryForm type={t} /> } : false)),
         Core.formMay('debt.pay') && s.parties?.length ? { key: 'debt', words: tr('বাকির টাকা', 'Money of a debt'), icon: 'ui/coins', form: <EntryForm type="debt.pay" /> } : false,
         can('see.money') && can('expense') ? { key: 'purse', words: tr('জমা, তোলা ও সরানো', 'Put in, take out, move'), icon: 'ui/wallet', form: <PurseForm /> } : false,

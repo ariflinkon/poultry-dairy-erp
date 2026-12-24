@@ -58,16 +58,17 @@ const roleUnder = (role: string) =>
     ({
         worker: tr('নিজের শেডের দৈনিক হিসাব লেখেন। টাকা দেখেন না।', 'Writes the day of their own sheds. Does not see money.'),
         manager: tr('ব্যাচ, খাদ্য, খরচ ও বিক্রি লেখেন। লাভ দেখেন শুধু অনুমতি দিলে।', 'Writes batches, feed, costs and sales. Sees profit only when you allow it.'),
+        field: tr('খামারে গিয়ে যা দেখেন তা লেখেন। টাকা দেখেন না।', 'Writes what they saw at the farms. Does not see money.'),
         vet: tr('চিকিৎসা ও টিকা লেখেন। টাকা দেখেন না।', 'Writes treatments and vaccines. Does not see money.'),
         accountant: tr('খরচ, বাকি ও রিপোর্ট দেখেন ও লেখেন।', 'Sees and writes costs, debts and reports.'),
     })[role];
 
 function PersonForm({ person: old }: { person?: Person }) {
-    const { s, write } = useFarm();
+    const { s, write, desk } = useFarm();
     const open = useOpen();
     const [name, setName] = useState(old?.name ?? '');
     const [phone, setPhone] = useState(old?.phone ?? '');
-    const [role, setRole] = useState(old?.role ?? 'worker');
+    const [role, setRole] = useState(old?.role ?? (desk ? 'field' : 'worker'));
     const [units, setUnits] = useState<string[]>(old?.unit_ids ?? []);
     const [extra, setExtra] = useState<string[]>(old?.extra ?? []);
     const flip = (list: string[], x: string) => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x]);
@@ -88,7 +89,7 @@ function PersonForm({ person: old }: { person?: Person }) {
             <Form ready={name.trim() !== ''} save={save} onDone={() => open(null)}>
                 <TextField title={tr('নাম', 'Name')} value={name} onChange={setName} maxLength={120} />
                 <TextField title={tr('ফোন নম্বর', 'Phone number')} placeholder={tr('না দিলেও চলে', 'Optional')} value={phone} onChange={setPhone} inputMode="tel" maxLength={20} />
-                <Pick title={tr('কী কাজ করেন?', 'What do they do?')} choices={['worker', 'manager', 'vet', 'accountant'].map((r) => ({ value: r, words: Core.role(r) }))} chosen={[role]} onPick={setRole} />
+                <Pick title={tr('কী কাজ করেন?', 'What do they do?')} choices={(desk ? ['field', 'manager', 'accountant'] : ['worker', 'manager', 'vet', 'accountant']).map((r) => ({ value: r, words: Core.role(r) }))} chosen={[role]} onPick={setRole} />
                 <p className="hint">{roleUnder(role)}</p>
                 {role === 'worker' && (s.units ?? []).length > 0 && <Pick many title={tr('কোন কোন শেড দেখবেন?', 'Which sheds?')} choices={s.units!.map((u) => ({ value: u.id, words: u.name, icon: u.type === 'shed' ? 'farm/shed' : 'farm/barn' }))} chosen={units} onPick={(u) => setUnits(flip(units, u))} />}
                 {role === 'manager' && <Pick many title={tr('আর কী দেখতে পারবেন?', 'What else may they see?')} choices={[{ value: 'see.money', words: tr('খরচ ও লাভ', 'Costs and profit') }, { value: 'see.debts', words: tr('দেনা-পাওনা', 'Debts') }]} chosen={extra} onPick={(x) => setExtra(flip(extra, x))} />}

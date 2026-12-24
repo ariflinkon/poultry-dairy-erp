@@ -104,7 +104,7 @@ export function HerdRulesForm() {
 }
 
 export function SettingsPage() {
-    const { s, can, birds, cattle, has, setting, write, tell, choices, choose } = useFarm();
+    const { s, can, birds, cattle, desk, has, setting, write, tell, choices, choose } = useFarm();
     const open = useOpen();
     const manage = can('farm.manage');
     const easy = s.farm.mode === 'easy';
@@ -129,7 +129,7 @@ export function SettingsPage() {
             <div className="columns">
                 {manage && (
                     <div className="stack">
-                        <Panel title={tr('খামার', 'The farm')} action={<Button icon="ui/squares-four" onClick={() => open(<KindsForm />)}>{tr('কী পালন করেন', 'What you keep')}</Button>}>
+                        <Panel title={tr('খামার', 'The farm')} action={!desk && <Button icon="ui/squares-four" onClick={() => open(<KindsForm />)}>{tr('কী পালন করেন', 'What you keep')}</Button>}>
                             <div className="settings">
                                 <NameField name={s.farm.name} onSave={(name) => save({ name })} />
                                 <p className="hint">{s.farm.kinds.map((k) => Core.kind(k).name).join(', ')}</p>
@@ -294,14 +294,17 @@ async function enterFarm(person: number) {
 }
 
 function NewFarmForm() {
+    const { s } = useFarm();
     const open = useOpen();
     const [name, setName] = useState('');
     const [kinds, setKinds] = useState<string[]>([]);
+    const panel = kinds.includes('desk');
     return (
         <Drawer title={tr('নতুন খামার', 'New farm')} under={tr('এর হিসাব আলাদা থাকবে', 'It has books of its own')} icon="ui/house-line" onClose={() => open(null)}>
             <Form go={tr('খামার খুলুন', 'Open the farm')} ready={name.trim() !== '' && kinds.length > 0} onDone={() => open(null)} save={async () => enterFarm((await call<{ person: number }>('POST', 'farms', { name: name.trim(), kinds })).person)}>
                 <TextField title={tr('খামারের নাম', 'Name of the farm')} value={name} onChange={setName} maxLength={160} />
-                <KindsPick chosen={kinds} onPick={(k) => setKinds(kinds.includes(k) ? kinds.filter((x) => x !== k) : [...kinds, k])} />
+                {s.may_desk && <Pick<boolean> title={tr('কী খুলছেন?', 'What do you open?')} chosen={[panel]} onPick={(p) => setKinds(p ? ['desk'] : [])} choices={[{ value: false, words: tr('খামার', 'A farm'), icon: 'farm/shed' }, { value: true, words: Core.kind('desk').name, icon: Core.kind('desk').icon }]} />}
+                {panel ? <p className="hint">{tr('যে খামারিরা অনুমতি দেবেন, তাদের খামার এখানে এক জায়গায় দেখবেন।', 'The farms of those who allow it stand here in one place.')}</p> : <KindsPick chosen={kinds} onPick={(k) => setKinds(kinds.includes(k) ? kinds.filter((x) => x !== k) : [...kinds, k])} />}
             </Form>
         </Drawer>
     );

@@ -203,6 +203,43 @@ class Asks extends StatelessWidget {
         );
       case 'day' || 'ahead' || 'any':
         return _DayAnswer(q, v as String?, (d) => _set(q.key, d));
+      case 'choose':
+        final now = q.choices.where((c) => c.value == v).firstOrNull;
+        return Line(
+          icon: q.icon ?? 'ui/list-checks',
+          title: q.title,
+          under: q.choices.isEmpty
+              ? tr('বেছে নেওয়ার কিছু নেই', 'There is nothing to choose from')
+              : now?.words ?? q.hint,
+          value: now == null ? (q.must ? tr('বেছে দিন', 'Choose') : optional) : tr('বদলান', 'Change'),
+          valueColor: now == null && q.must ? Look.of(context).watch : Look.of(context).soft,
+          onTap: q.choices.isEmpty
+              ? null
+              : () => showModalBottomSheet<void>(
+                  context: context,
+                  isScrollControlled: true,
+                  constraints: roomAbove(context),
+                  backgroundColor: Look.of(context).sheet,
+                  builder: (sheet) => SafeArea(
+                    child: ListView(
+                      shrinkWrap: true,
+                      children: [
+                        Over(q.title),
+                        for (final c in q.choices)
+                          Line(
+                            icon: c.value == v ? 'ui/check-circle' : q.icon ?? 'ui/storefront',
+                            title: c.words,
+                            last: c == q.choices.last,
+                            onTap: () {
+                              Navigator.pop(sheet);
+                              _set(q.key, c.value);
+                            },
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+        );
       case 'party':
         return PartyRow(kind: q.of ?? 'other', chosen: v as String?, must: q.must, onChanged: (p) => _set(q.key, p));
       case 'unit':

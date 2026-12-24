@@ -73,6 +73,7 @@ class Here extends ChangeNotifier with WidgetsBindingObserver {
 
   /// What this farm keeps decides which words and pages there are.
   List<String> get kinds => ((farm['farm'] as Json)['kinds'] as List).cast<String>();
+  bool get desk => Clients.desk(farm);
   bool get birds => kinds.any(Kinds.birds.contains);
   bool get cattle => kinds.any(Kinds.cattle.contains);
 

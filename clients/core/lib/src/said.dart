@@ -274,6 +274,15 @@ abstract final class EntryWords {
             : tr('ডাক্তারের লিঙ্ক বন্ধ', 'Link of a vet ended'),
         under: d['name'] as String?,
       ),
+      'grant.save' || 'grant.end' || 'grant.take' => (
+        icon: 'ui/eye',
+        title: switch (type) {
+          'grant.save' => tr('ডিলার বা কোম্পানিকে দেখতে দেওয়া', 'A dealer or a company may look'),
+          'grant.end' => tr('খামার দেখা বন্ধ', 'May no longer look'),
+          _ => tr('নতুন খামার যোগ হয়েছে', 'A farm was added'),
+        },
+        under: named('parties', d['party_id']),
+      ),
       'support.open' || 'support.end' || 'support.look' => (
         icon: 'ui/question',
         title: switch (type) {
@@ -404,6 +413,7 @@ abstract final class MoneyWords {
     'milk' => tr('দুধ', 'Milk'),
     'animal' => tr('পশু', 'Animals'),
     'interest' => tr('সুদ', 'Interest'),
+    'contract' => tr('চুক্তির পালন ফি', 'Contract fee'),
     'lost' => tr('নষ্ট ও ঘাটতি', 'Lost from the store'),
     'count' => tr('গোনার অমিল', 'Difference when counted'),
     'dung' => tr('গোবর', 'Dung'),
@@ -473,6 +483,7 @@ abstract final class StateWords {
     'manager' => tr('ম্যানেজার', 'Manager'),
     'worker' => tr('কর্মী', 'Worker'),
     'vet' => tr('ডাক্তার', 'Vet'),
+    'field' => tr('মাঠকর্মী', 'Field staff'),
     _ => tr('হিসাবরক্ষক', 'Accountant'),
   };
 }

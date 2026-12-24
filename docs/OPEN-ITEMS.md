@@ -29,3 +29,5 @@
 - নিজে যাওয়া SMS বা WhatsApp চাইলে তার account (টাকা লাগে); না দিলে বন্ধ থাকে, নিজের WhatsApp-এ শেয়ার চলে
 - Play Store ও App Store account, signing key
 - তিনটি repo-ই GitHub-এ public; নির্দেশনার বাজার বিশ্লেষণসহ সব সবাই দেখতে পায়
+- `v1-sellable` tag: commit `b6e2cd5`-এ, এখান থেকে tag push করার অনুমতি নেই (HTTP 403); GitHub-এ Releases থেকে বানানো যায়
+- `APP_KEY` ও `BACKUP_KEY`-এর এক কপি সার্ভারের বাইরে নিরাপদে রাখা

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'entry_page.dart';
 import 'cattle.dart';
+import 'dealers.dart';
 import 'farm_tab.dart';
 import 'milk.dart';
 import 'hear.dart';
@@ -117,7 +118,7 @@ class _HomeState extends State<Home> {
       child: Scaffold(
         body: switch (_at) {
           0 => const TodayTab(),
-          1 => const FarmTab(),
+          1 => here.desk ? const ClientsTab() : const FarmTab(),
           2 => const MoneyTab(),
           _ => const MoreTab(),
         },
@@ -126,6 +127,7 @@ class _HomeState extends State<Home> {
           onGo: (i) => setState(() => _at = i),
           onWrite: () => writeSomething(context),
           money: money,
+          desk: here.desk,
         ),
       ),
     );
@@ -138,6 +140,12 @@ void writeSomething(BuildContext context) {
   final running = here.list('batches').where((b) => const {'running', 'selling'}.contains(b['state'])).toList();
   final daily = here.can('daily');
   final things = <(String, String, VoidCallback)>[
+    for (final (type, words) in [
+      ('visit.save', tr('খামার পরিদর্শন', 'Visit to a farm')),
+      ('lift.save', tr('মুরগি তোলার পরিকল্পনা', 'Plan to lift birds')),
+    ])
+      if (here.desk && Forms.may(here.farm, type))
+        (Forms.of(here.farm, type).icon, words, () => open(context, EntryPage(type))),
     if (daily && here.voice && running.isNotEmpty)
       ('ui/microphone', tr('মুখে বলে লিখুন', 'Write by voice'), () => open(context, const HearPage())),
     if (daily)
@@ -170,7 +178,8 @@ void writeSomething(BuildContext context) {
     if (here.can('sell') && here.list('milk').isNotEmpty)
       ('ui/hand-coins', tr('দুধ বিক্রি', 'Milk sold'), () => open(context, const SellMilkPage())),
     if (here.can('expense')) ('ui/hand-coins', tr('খরচ', 'Expense'), () => open(context, const ExpensePage())),
-    if (here.can('buy')) ('farm/feed-sack', tr('খাদ্য কেনা', 'Feed bought'), () => open(context, const BuyFeedPage())),
+    if (here.can('buy') && !here.desk)
+      ('farm/feed-sack', tr('খাদ্য কেনা', 'Feed bought'), () => open(context, const BuyFeedPage())),
     if (Forms.may(here.farm, 'treatment.save'))
       ('farm/syringe', tr('ওষুধ দেওয়া', 'Medicine given'), () => open(context, const EntryPage('treatment.save'))),
     if (Forms.may(here.farm, 'sick.save'))

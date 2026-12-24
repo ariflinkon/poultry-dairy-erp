@@ -555,7 +555,25 @@ class BatchScreen extends StatelessWidget {
           ),
       ],
       rest: [
-        if (left > 0 && !laying && f['no_loss_price_p'] != null)
+        if (left > 0 && !laying && (here.can('batch.open') || batch['plan']?['sell_on'] != null))
+          DayRow(
+            title: tr('কবে বিক্রি করবেন', 'When you want to sell'),
+            day: (batch['plan'] as Map?)?['sell_on'] as String?,
+            today: here.today,
+            first: here.today,
+            ahead: true,
+            under: tr(
+              'ডিলার বা কোম্পানি দেখতে পারেন, যদি অনুমতি দেন',
+              'A dealer or a company sees it, if you allow it',
+            ),
+            onChanged: (d) => here.can('batch.open')
+                ? here.write('batch.set', {
+                    'batch_id': id,
+                    'plan': {'sell_on': d},
+                  })
+                : null,
+          ),
+        if (left > 0 && !laying && f['no_loss_price_p'] != null && batch['company_id'] == null)
           Line(
             icon: 'ui/scales',
             title: tr('আজ বেচব, না রাখব', 'Sell today, or keep them'),

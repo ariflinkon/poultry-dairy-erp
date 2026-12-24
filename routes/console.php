@@ -7,3 +7,4 @@ Schedule::command('farm:weather')->everyThreeHours(20)->withoutOverlapping();
 Schedule::call(fn () => Cache::put('scheduler-ran', now()->timestamp))->everyMinute();
 Schedule::command('farm:releases')->hourly()->withoutOverlapping();
 Schedule::command('farm:check-ledgers')->timezone('Asia/Dhaka')->dailyAt('02:10')->withoutOverlapping();
+Schedule::command('farm:backup')->timezone('Asia/Dhaka')->dailyAt('02:40')->withoutOverlapping();

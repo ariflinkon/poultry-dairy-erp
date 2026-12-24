@@ -9,11 +9,12 @@ import { EntryForm } from '../entryform';
 import { go, Link } from '../route';
 import { AroundToday } from './Around';
 import { RecordDrawer, SignalDrawer } from './Books';
+import { ClientsToday } from './Dealers';
 import { MedicineDrawer } from './Health';
 import { KindsForm } from './Settings';
 
 export function TodayPage() {
-    const { s, birds, cattle, can } = useFarm();
+    const { s, birds, cattle, can, desk } = useFarm();
     const tasks = Core.tasks();
     const day = s.day;
     const facts = day
@@ -25,13 +26,13 @@ export function TodayPage() {
               day.income_p !== undefined && { words: tr('বিক্রি', 'Sales'), value: Say.taka(day.income_p) },
           ].filter((x) => !!x)
         : [];
-    const nothing = !s.batches?.length && !s.animals?.length;
+    const nothing = !desk && !s.batches?.length && !s.animals?.length;
     const waiting = (s.waiting ?? []).filter((w) => w.status === 'review').length;
     return (
         <div className="page">
             <Band dairy={cattle && !birds} title={tasks.length ? tr(`${Say.number(tasks.length)}টি কাজ বাকি`, `${tasks.length} ${tasks.length === 1 ? 'task' : 'tasks'} open`) : tr('আজকের সব কাজ শেষ', 'All done for today')}
                 under={`${Say.weekday(s.today)}, ${Say.date(s.today)}`}>
-                {!nothing && facts.length > 0 && (
+                {!nothing && !desk && facts.length > 0 && (
                     <dl className="facts">
                         {facts.map((f) => <div key={f.words}><dt>{tr(`আজ ${f.words}`, `${f.words} today`)}</dt><dd>{f.value}</dd></div>)}
                     </dl>
@@ -49,8 +50,8 @@ export function TodayPage() {
                 <div className="stack">
                     {birds && !!s.batches?.length && <ShedsToday />}
                     {cattle && !!s.animals?.length && <MilkToday />}
-                    <AroundToday />
-                    {can('see.production') && !nothing && <Evening />}
+                    {desk ? <ClientsToday /> : <AroundToday />}
+                    {can('see.production') && !nothing && !desk && <Evening />}
                 </div>
             </div>
         </div>
@@ -157,6 +158,7 @@ function aboutBooks(t: Task & Words, can: (ability: string) => boolean) {
         case 'isolated': return <RecordDrawer kind="isolate" id={id} />;
         case 'arrives': return can('buy') ? <RecordDrawer kind="order" id={id} /> : null;
         case 'silage': return <RecordDrawer kind="silage" id={id} />;
+        case 'visit': case 'lift': return <RecordDrawer kind={t.kind} id={id} />;
         case 'cut': return <RecordDrawer kind="plot" id={id} />;
         case 'hold_ends': return can('see.health') ? <MedicineDrawer id={id} /> : null;
         default: return null;

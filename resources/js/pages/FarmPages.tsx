@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Core, Say, Units, tr } from '../core';
-import { animalIcon, animalName, dayOf, heldNow, laying, milkOn, Trouble, unitOf, url, useFarm, type Animal, type Batch } from '../farm';
+import { animalIcon, animalName, dayOf, heldNow, laying, milkOn, planOf, Trouble, unitOf, url, useFarm, type Animal, type Batch } from '../farm';
 import { BroodForm, RestForm, SellForm, SignsForm } from '../birdforms';
 import { AnimalForm, DayForm, ExpenseForm, PlaceForm, UnitForm, WeighForm } from '../forms';
 import { Band, Button, cx, Empty, Line, Panel, Pic, useOpen } from '../parts';
+import { SellOnForm } from './Dealers';
 import { Photos } from '../Photos';
 import { go, Link } from '../route';
 import { Arrange, FarmMap, housesOf, type Place } from '../signs/FarmMap';
@@ -180,7 +181,8 @@ export function BatchPage({ id }: { id: string }) {
                 <div className="stack">
                     <Panel>
                         <ul className="list">
-                            {f.left > 0 && can('see.money') && <Line icon="ui/scales" title={tr('আজ বেচব, না রাখব', 'Sell today, or keep')} under={tr('সামনের ৭ দিনের হিসাব', 'The sum of the next 7 days')} to={`/keep/${id}`} />}
+                            {f.left > 0 && !laying([b]).length && (can('batch.open') || planOf(b).sell_on) && <Line icon="ui/calendar-blank" title={tr('কবে বিক্রি করবেন', 'When you want to sell')} under={tr('ডিলার বা কোম্পানি দেখবেন শুধু আপনি অনুমতি দিলে', 'A dealer or a company sees it only if you allow it')} value={planOf(b).sell_on ? Say.when(planOf(b).sell_on!) : tr('ঠিক করুন', 'Set it')} onClick={can('batch.open') ? () => open(<SellOnForm batch={b} />) : undefined} />}
+                            {f.left > 0 && !b.company_id && can('see.money') && <Line icon="ui/scales" title={tr('আজ বেচব, না রাখব', 'Sell today, or keep')} under={tr('সামনের ৭ দিনের হিসাব', 'The sum of the next 7 days')} to={`/keep/${id}`} />}
                             {laying([b]).length > 0 && <Line icon="farm/egg" title={tr('ডিম', 'Eggs')} under={tr('হার, খরচ, মজুদ ও আলো', 'Rate, cost, store and light')} to={`/eggs/${id}`} />}
                             {f.dead > 0 && can('daily') && b.days.some((d) => (d.dead ?? 0) > 0) && <Line icon="farm/heap" title={tr('কী দেখে মরেছে', 'What was seen on the dead')} under={tr('লক্ষণ লিখলে ধরন ধরা যায়', 'Written signs show a pattern')} onClick={() => open(<SignsForm batch={b} />)} />}
                             {f.age_days <= 35 && f.left > 0 && can('daily') && <Line icon="farm/brooder" title={tr('ব্রুডিং', 'Brooding')} under={tr('বাচ্চার ছড়ানো, তাপ ও জায়গা', 'How they lie, warmth and room')} onClick={() => open(<BroodForm batch={b} />)} />}

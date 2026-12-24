@@ -97,6 +97,9 @@ return [
 
     'cipher' => 'AES-256-CBC',
 
+    // Another key than APP_KEY: 32 random bytes as base64. A copy of both is kept away from the server.
+    'backup_key' => env('BACKUP_KEY'),
+
     'key' => env('APP_KEY'),
 
     'previous_keys' => [

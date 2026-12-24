@@ -30,9 +30,10 @@ Read first: `docs/SPEC.md` (the owner's full brief), `docs/PROGRESS.md` (state o
 
 ## Commands
 
-- `sh tools/check.sh` runs everything. Needs MariaDB with databases `farm` and `farm_test`, user `farm`, password `farm-local`.
+- `sh tools/check.sh` runs everything. Needs MariaDB with databases `farm` and `farm_test`, user `farm`, password `farm-local`, who may also make `farm_restore`.
 - `vendor/bin/phpunit --filter Name`, `cd clients/core && dart test test`
 - `php artisan dev:farm` makes an empty farm and prints a key for the API (not in production)
 - `npm run dev`, `npm run types`, `npm test`, `npm run build` (commit the result); after a change in `clients/core`: `sh tools/web_core.sh`
 - Web with invented data: `key=$(php artisan dev:farm --client=web)`, `node tools/demo_farm.mjs http://127.0.0.1:8000 $key`, open `/dev/enter?key=$key`
 - `php artisan farm:check-ledgers` compares stored totals with the lines (also every night)
+- `sh deploy/install.sh` puts a version on the server (`docs/GO-LIVE.md`); `farm:backup` every night, `farm:restore` into an empty database

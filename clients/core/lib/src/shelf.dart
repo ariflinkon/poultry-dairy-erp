@@ -1,4 +1,5 @@
 import 'calc.dart';
+import 'dealers.dart';
 import 'forms.dart';
 import 'plan.dart';
 import 'text.dart';
@@ -18,13 +19,15 @@ abstract final class Shelf {
     'health': ['vaccines', 'medicines', 'sick', 'inquiry', 'advice', 'isolate', 'care'],
     'safety': ['visitor', 'safety', 'power', 'air', 'waste'],
     'store': ['stock', 'recipe', 'ration', 'nutrient', 'order', 'plot', 'silage'],
-    'money': ['parties', 'customer', 'loan', 'machine', 'partner', 'statement', 'own'],
+    'clients': ['visit', 'lift'],
+    'money': ['parties', 'contract', 'customer', 'loan', 'machine', 'partner', 'statement', 'own'],
   };
 
   static String shelf(String s) => switch (s) {
     'health' => tr('স্বাস্থ্য', 'Health'),
     'safety' => tr('জৈব নিরাপত্তা ও ঘরের অবস্থা', 'Biosecurity and the houses'),
     'store' => tr('খাদ্য ও মজুদ', 'Feed and store'),
+    'clients' => tr('পরিদর্শন ও তোলা', 'Visits and liftings'),
     _ => tr('দেনা-পাওনা ও সম্পদ', 'Debts and assets'),
   };
 
@@ -149,6 +152,24 @@ abstract final class Shelf {
       about: tr('ডিলার, ক্রেতা, কোম্পানি', 'Dealers, buyers, companies'),
       type: 'party.save',
     ),
+    'contract' => (
+      icon: 'ui/handshake',
+      title: tr('কোম্পানির চুক্তি', 'Contracts'),
+      about: tr('পালন ফি, বোনাস, কোম্পানির হিসাব মেলানো', 'Fee, bonus, and comparing the account'),
+      type: 'contract.save',
+    ),
+    'visit' => (
+      icon: 'ui/note-pencil',
+      title: tr('পরিদর্শন', 'Visits'),
+      about: tr('কোন খামারে কবে, কী দেখা ও বলা হলো', 'Which farm, when, what was seen and said'),
+      type: 'visit.save',
+    ),
+    'lift' => (
+      icon: 'ui/truck',
+      title: tr('তোলার পরিকল্পনা', 'Liftings'),
+      about: tr('কোন খামার থেকে কোন দিন কত', 'From which farm, on which day, how many'),
+      type: 'lift.save',
+    ),
     'customer' => (
       icon: 'farm/milk-can',
       title: tr('রোজকার দুধের বাড়ি', 'Houses with daily milk'),
@@ -226,7 +247,21 @@ abstract final class Shelf {
     'The device sends a POST to this address:\n$url\n\nHeader:\nAuthorization: Bearer $key\nContent-Type: application/json\n\nWhat it measures, and only that:\n{"temp_c": 30.5, "humidity": 65, "ammonia_ppm": 12}\n\nOnce in 5 to 15 minutes is enough.',
   );
 
-  static bool _reads(Json view, String b) => switch (b) {
+  /// A desk keeps no animals: of the shelves there are its visits and its own money.
+  static bool _reads(Json view, String b) => Clients.desk(view)
+      ? switch (b) {
+          'visit' => true,
+          'lift' => _can(view, 'lift'),
+          'parties' || 'statement' => _can(view, 'see.debts'),
+          'loan' || 'machine' => _can(view, 'see.money'),
+          'partner' => _can(view, 'farm.manage'),
+          _ => false,
+        }
+      : _keeps(view, b);
+
+  static bool _keeps(Json view, String b) => switch (b) {
+    'visit' || 'lift' => false,
+    'contract' => (_can(view, 'see.money') || _can(view, 'buy')) && _keepsBirds(view),
     'vaccines' => view['vaccinations'] != null,
     'medicines' => _can(view, 'see.health'),
     'care' || 'ration' => _list(view['animals']).isNotEmpty && (b == 'ration' || _can(view, 'look')),
@@ -239,6 +274,10 @@ abstract final class Shelf {
     'plot' || 'silage' => _keepsCattle(view),
     _ => true,
   };
+
+  static bool _keepsBirds(Json view) => ((view['farm'] as Json)['kinds'] as List? ?? const []).any(
+    const {'broiler', 'sonali', 'layer', 'cock', 'duck', 'quail', 'turkey', 'pigeon'}.contains,
+  );
 
   static bool _keepsCattle(Json view) => ((view['farm'] as Json)['kinds'] as List? ?? const []).any(
     const {'dairy', 'fattening', 'buffalo', 'goat', 'sheep'}.contains,
@@ -367,6 +406,37 @@ abstract final class Shelf {
         if (r['pm_ml'] != 0)
           tr('বিকালে ${Units.litre(r['pm_ml'] as int)}', 'evening ${Units.litre(r['pm_ml'] as int)}'),
       ], open() ?? taka('price_p')),
+      'contract' => row(
+        where ?? '',
+        [
+          _named(view, 'parties', r['party_id'])?['name'] as String?,
+          if (r['fee_p'] is int) tr('কেজিতে ${taka('fee_p')}', '${taka('fee_p')} a kg'),
+          for (final s in _list(r['steps'])) Contracts.step(s),
+          if (Contracts.feed(r) > 0)
+            tr('কোম্পানির খাদ্য ${Units.kg(Contracts.feed(r))}', 'feed of the company ${Units.kg(Contracts.feed(r))}'),
+          if (r['open'] == true && Contracts.ours(view, r) != null) tr('পাওনা আনুমানিক', 'an estimate until now'),
+        ],
+        switch (r['settled'] ?? Contracts.ours(view, r)) {
+          final Map m => Say.taka(m['amount_p'] as int, short: true),
+          _ => null,
+        },
+      ),
+      'visit' => row(_client(view, r), [
+        r['flock'] as String?,
+        if (r['avg_g'] is int) tr('ওজন ${Units.kg(r['avg_g'] as int)}', 'weight ${Units.kg(r['avg_g'] as int)}'),
+        if (r['dead'] is int) tr('মৃত ${Say.number(r['dead'] as int)}', '${r['dead']} dead'),
+        r['seen'] as String?,
+        if (r['advice'] != null) tr('বলা হয়েছে: ${r['advice']}', 'told: ${r['advice']}'),
+        if (until != null && r['open'] == true)
+          tr('আবার যাবেন ${Say.when(until, today)}', 'next visit ${Say.when(until, today)}'),
+      ], on),
+      'lift' => row(_client(view, r), [
+        r['flock'] as String?,
+        tr('${Say.number(r['birds'] as int)}টি', '${Say.number(r['birds'] as int)} birds'),
+        if (r['g'] is int) Units.kg(r['g'] as int),
+        r['vehicle'] as String?,
+        r['buyer'] as String?,
+      ], open() ?? (until == null ? on : Say.when(until, today))),
       'own' => row(Forms.word('own', '${r['what']}'), [on, where, r['note'] as String?], taka('amount_p')),
       'loan' => row(
         where ?? '',
@@ -402,6 +472,9 @@ abstract final class Shelf {
     };
   }
 
+  static String _client(Json view, Json r) =>
+      Clients.find(view, r['grant_id'])?['name'] as String? ?? tr('এখন দেখার অনুমতি নেই', 'No longer open to you');
+
   static String _hours(int min) => min < 60
       ? tr('${Say.number(min)} মিনিট', '$min minutes')
       : tr(
@@ -428,6 +501,23 @@ abstract final class Shelf {
       'loan' when r['open'] == true => [
         ('ui/coins', tr('কিস্তি দিন', 'Pay an instalment'), 'loan.pay', {'id': r['id']}),
       ],
+      'contract' when r['open'] == true => () {
+        // When the birds are gone, the settlement is what comes next.
+        final things = (
+              'farm/feed-sack',
+              tr('কোম্পানির খাদ্য এলো বা গেল', 'Feed of the company'),
+              'contract.give',
+              {'id': r['id']},
+            ),
+            settle = (
+              'ui/receipt',
+              tr('কোম্পানির হিসাব মেলান', 'Settle with the company'),
+              'contract.settle',
+              _settleWith(view, r),
+            );
+        final left = (_named(view, 'batches', r['batch_id'])?['figures'] as Map?)?['left'];
+        return left == 0 ? [settle, things] : [things, settle];
+      }(),
       'partner' => [
         ('ui/coins', tr('টাকা দিলেন বা তুললেন', 'Put in or took out'), 'partner.move', {'id': r['id']}),
       ],
@@ -467,16 +557,32 @@ abstract final class Shelf {
       if (Forms.may(view, type)) (icon: icon, words: words, type: type, given: given),
   ];
 
+  /// What we know already is filled in; the farmer puts the figures of the company in its place.
+  static Json _settleWith(Json view, Json r) {
+    final ours = Contracts.ours(view, r);
+    return {
+      'id': r['id'],
+      if (ours != null)
+        for (final k in const ['birds', 'weight_g', 'fee_p', 'bonus_p', 'cut_p'])
+          if ((ours[k] as int) > 0) k: ours[k],
+      if (ours != null && (ours['feed_g'] as int) > 0) 'feed_g': ours['feed_g'],
+    };
+  }
+
   /// The form of this line filled with what stands there. A loan and a machine moved money, so they are corrected and not rewritten.
   static Json? again(Json view, Json r) {
     final type = '${r['kind']}.save';
-    if (const {'loan', 'machine'}.contains(r['kind']) || !Forms.may(view, type)) return null;
+    if (const {'loan', 'machine'}.contains(r['kind']) ||
+        (r['kind'] == 'contract' && r['open'] != true) ||
+        !Forms.may(view, type)) {
+      return null;
+    }
     return {
       for (final e in r.entries)
-        if (!const {
+        if (!{
           'kind',
           'on',
-          'batch_id',
+          if (r['kind'] != 'contract') 'batch_id',
           'animal_id',
           'good',
           'of',
@@ -486,9 +592,12 @@ abstract final class Shelf {
           'open',
           'ended_on',
           'end_note',
+          'gave',
+          'settled',
+          'ours',
         }.contains(e.key))
           e.key: e.value,
-      'about': ?(r['batch_id'] ?? r['animal_id']),
+      if (r['kind'] != 'contract') 'about': ?(r['batch_id'] ?? r['animal_id']),
     };
   }
 

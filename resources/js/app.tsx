@@ -14,6 +14,7 @@ import { MilkPage } from './pages/Milk';
 import { MoneyPage } from './pages/Money';
 import { AroundPage } from './pages/Around';
 import { ShelfPage, shelfIcons, shelfPath, useShelves, type Shelf } from './pages/Books';
+import { ClientPage, ClientsPage, JoinPage } from './pages/Dealers';
 import { PartyPage } from './pages/Debts';
 import { AheadPage, BalancePage, BuyersPage, FeedsPage, ProfitPage } from './pages/Reports';
 import { PeoplePage } from './pages/People';
@@ -24,15 +25,16 @@ import { Link, usePath } from './route';
 type Place = { to: string; words: string; icon: string; count?: number; also?: RegExp };
 
 function usePlaces(): Place[][] {
-    const { s, can, birds, cattle } = useFarm();
+    const { s, can, birds, cattle, desk } = useFarm();
     const waiting = (s.waiting ?? []).filter((w) => w.status === 'review').length;
-    const sees = can('see.production');
-    const words: Record<Shelf, string> = { health: tr('স্বাস্থ্য', 'Health'), safety: tr('জৈব নিরাপত্তা', 'Biosecurity'), store: tr('মজুদ', 'Store'), money: tr('দেনা-পাওনা', 'Debts') };
+    const sees = can('see.production') && !desk;
+    const words: Record<Shelf, string> = { health: tr('স্বাস্থ্য', 'Health'), safety: tr('জৈব নিরাপত্তা', 'Biosecurity'), store: tr('মজুদ', 'Store'), money: tr('দেনা-পাওনা', 'Debts'), clients: tr('পরিদর্শন ও তোলা', 'Visits and liftings') };
     const shelf = Object.fromEntries(useShelves().map(({ shelf: x }) => [x, { to: shelfPath(x), words: words[x], icon: shelfIcons[x], also: new RegExp(`^${shelfPath(x)}/${x === 'money' ? '|^/party/' : ''}`) }])) as Partial<Record<Shelf, Place>>;
     const these = (...x: Shelf[]) => x.flatMap((k) => shelf[k] ?? []);
     return [
         [
             { to: '/', words: tr('আজ', 'Today'), icon: 'ui/house-line' },
+            ...(desk ? [{ to: '/clients', words: tr('খামারিরা', 'Farmers'), icon: 'farm/shed', also: /^\/client\// }, ...these('clients')] : []),
             ...(sees ? [{ to: '/book', words: tr('খাতা', 'The book'), icon: 'ui/note-pencil' }, { to: '/farm', words: tr('খামার', 'The farm'), icon: 'farm/shed', also: /^\/(batch|unit|keep)\/|^\/deaths$/ }] : []),
             ...(sees && laying(s.batches).length ? [{ to: '/eggs', words: tr('ডিম', 'Eggs'), icon: 'farm/egg', also: /^\/eggs\// }] : []),
             ...(sees && cattle ? [{ to: '/animals', words: tr('পশু', 'Animals'), icon: 'farm/cow', also: /^\/(animal\/|herd$|milk$|fattening$|left$)/ }] : []),
@@ -53,7 +55,7 @@ function usePlaces(): Place[][] {
 }
 
 function Page({ path }: { path: string }) {
-    const { s, can, cattle } = useFarm();
+    const { s, can, cattle, desk } = useFarm();
     const [, first, id] = path.split('/');
     const sees = can('see.production');
     switch (first) {
@@ -78,6 +80,10 @@ function Page({ path }: { path: string }) {
             if (!id) return can('expense') || can('buy') || can('see.money') ? <MoneyPage /> : <Gone />;
             return (can('see.money') && { profit: <ProfitPage />, ahead: <AheadPage />, balance: <BalancePage />, buyers: can('see.debts') && <BuyersPage />, feeds: <FeedsPage /> }[id]) || <Gone />;
         case 'health': case 'safety': case 'store': return <ShelfPage key={first} shelf={first} at={id} />;
+        case 'clients': return desk ? <ClientsPage /> : <Gone />;
+        case 'client': return desk ? <ClientPage key={id} id={id} /> : <Gone />;
+        case 'visits': return <ShelfPage key="visits" shelf="clients" at={id} />;
+        case 'join': return <JoinPage secret={id} />;
         case 'debts': return <ShelfPage key="debts" shelf="money" at={id} />;
         case 'party': return <PartyPage key={id} id={id} />;
         case 'around': return <AroundPage />;
@@ -108,7 +114,7 @@ function WriteMenu({ narrow }: { narrow: boolean }) {
 }
 
 function Shell() {
-    const { s, choices, choose, trouble, reload } = useFarm();
+    const { s, choices, choose, trouble, reload, desk } = useFarm();
     const path = usePath();
     const [drawer, setDrawer] = useState<ReactNode>(null);
     const narrow = choices.narrow;
@@ -129,7 +135,7 @@ function Shell() {
         <Opening value={setDrawer}>
             <div className={cx('shell', narrow && 'narrow')}>
                 <nav className="side" aria-label={tr('প্রধান', 'Main')}>
-                    <Link to="/farm" className="roof" title={s.farm.name}><img src={s.face?.icon ?? url('icon.svg')} alt="" width="40" height="40" /><b>{s.farm.name}</b></Link>
+                    <Link to={desk ? '/clients' : '/farm'} className="roof" title={s.farm.name}><img src={s.face?.icon ?? url('icon.svg')} alt="" width="40" height="40" /><b>{s.farm.name}</b></Link>
                     <WriteMenu narrow={narrow} />
                     <div className="places">{places.map((group, i) => (
                         <ul key={i}>

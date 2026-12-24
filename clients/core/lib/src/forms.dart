@@ -1,5 +1,6 @@
 import 'birds.dart';
 import 'calc.dart';
+import 'dealers.dart';
 import 'herd.dart';
 import 'kinds.dart';
 import 'plan.dart';
@@ -29,7 +30,7 @@ class Ask {
   final String key, title;
 
   /// text, long, number, qty (in the unit of the thing named by [of]), pick, many, yes, checks, day (up to today),
-  /// ahead (from today), any (both), party, unit, batch, animal, about, animals, item, pay, lines.
+  /// ahead (from today), any (both), party, unit, batch, animal, about, animals, item, pay, lines, choose (one of a longer list).
   final String kind;
   final bool must;
   final String unit;
@@ -946,6 +947,141 @@ abstract final class Forms {
         'No money moves. The profit is shown both with and without it.',
       ),
     ),
+    'contract.save': (view) => EntryForm(
+      'contract.save',
+      'see.money',
+      'ui/handshake',
+      tr('কোম্পানির সঙ্গে চুক্তি', 'Contract with a company'),
+      [
+        Ask('batch_id', tr('কোন ব্যাচ', 'Which batch'), 'batch', must: true),
+        Ask('party_id', tr('কোন কোম্পানি', 'Which company'), 'party', of: 'company', must: true),
+        _money('fee_p', tr('প্রতি কেজিতে পালন ফি', 'Fee for each kilogram'), must: true),
+        Ask(
+          'steps',
+          tr('বোনাস ও কাটার নিয়ম', 'Rules for a bonus or a cut'),
+          'lines',
+          hint: tr('চুক্তির কাগজে যেমন আছে', 'As the paper of the contract says'),
+          lines: [
+            Ask(
+              'what',
+              tr('কী দেখে?', 'By what?'),
+              'pick',
+              must: true,
+              choices: [_c('fcr', 'FCR'), _c('death', tr('মৃত্যুর হার', 'Deaths'))],
+            ),
+            Ask(
+              'way',
+              tr('কখন?', 'When?'),
+              'pick',
+              must: true,
+              choices: [
+                _c('under', tr('এর নিচে হলে বোনাস', 'Under this: a bonus')),
+                _c('over', tr('এর বেশি হলে কাটা', 'Over this: a cut')),
+              ],
+            ),
+            Ask('at_fcr', 'FCR', 'number', places: 2, must: true, least: 1, when: const ('what', ['fcr'])),
+            Ask(
+              'at_death',
+              tr('মৃত্যু', 'Deaths'),
+              'number',
+              unit: '%',
+              places: 1,
+              must: true,
+              least: 1,
+              when: const ('what', ['death']),
+            ),
+            _money('p', tr('কেজিতে কত', 'For each kilogram'), must: true),
+          ],
+        ),
+        _note(),
+      ],
+      words: tr(
+        'কোম্পানির বাচ্চা ও খাদ্য আপনার খরচ নয়। বাচ্চা তোলার সময় দাম খালি রাখুন, আর কোম্পানির খাদ্য এই চুক্তির ভেতর থেকে লিখুন।',
+        'Chicks and feed of the company are no cost of yours. Leave the price of the chicks empty, and write the feed of the company here in the contract.',
+      ),
+      dated: false,
+    ),
+    'contract.give': (_) => EntryForm(
+      'contract.give',
+      'buy',
+      'farm/feed-sack',
+      tr('কোম্পানির দেওয়া জিনিস', 'Things from the company'),
+      [
+        Ask(
+          'way',
+          tr('কোন দিকে?', 'Which way?'),
+          'pick',
+          must: true,
+          choices: [_c('in', tr('কোম্পানি দিল', 'The company brought it')), _c('back', tr('ফেরত গেল', 'It went back'))],
+        ),
+        Ask('kind', tr('কী?', 'What?'), 'pick', must: true, choices: _words('item', ['feed', 'medicine'])),
+        Ask('name', tr('নাম', 'Name'), 'text', must: true, hint: tr('যেমন: স্টার্টার', 'Such as starter')),
+        Ask('qty', tr('কত', 'How much'), 'qty', of: 'kind', must: true, least: 1, icon: 'farm/weigh'),
+      ],
+      id: false,
+    ),
+    'contract.settle': (_) => EntryForm(
+      'contract.settle',
+      'see.money',
+      'ui/receipt',
+      tr('কোম্পানির হিসাব', 'Account of the company'),
+      [
+        Ask('birds', tr('কত মুরগি নিয়েছে', 'Birds taken'), 'number', unit: tr('টি', ''), icon: 'farm/chick'),
+        Ask(
+          'weight_g',
+          tr('মোট ওজন', 'Weight'),
+          'number',
+          must: true,
+          least: 1,
+          unit: _kg,
+          places: 3,
+          icon: 'farm/weigh',
+        ),
+        Ask(
+          'feed_g',
+          tr('কত খাদ্য দিয়েছে বলছে', 'Feed it says it gave'),
+          'number',
+          unit: _kg,
+          places: 3,
+          icon: 'farm/feed-sack',
+        ),
+        _money('fee_p', tr('পালন ফি', 'Fee'), must: true),
+        _money('bonus_p', tr('বোনাস', 'Bonus')),
+        _money('cut_p', tr('কাটা হয়েছে', 'Cut off')),
+        _money('paid_p', tr('এখন কত পেলেন', 'Paid now'), hint: tr('খালি রাখলে পুরোটা', 'Empty means all of it')),
+        _account,
+        _note(),
+      ],
+      id: false,
+      words: tr(
+        'কোম্পানির কাগজে যা আছে তাই লিখুন। আপনার খাতার হিসাব পাশাপাশি দেখানো হবে।',
+        'Write what the paper of the company says. Your own figures are shown beside it.',
+      ),
+    ),
+    'visit.save': (view) =>
+        EntryForm('visit.save', 'visit', 'ui/note-pencil', tr('খামার পরিদর্শন', 'Visit to a farm'), [
+          _client(view),
+          Ask('avg_g', tr('গড় ওজন', 'Average weight'), 'number', unit: tr('গ্রাম', 'g'), icon: 'farm/weigh'),
+          Ask('dead', tr('আজ মৃত দেখলেন', 'Dead today'), 'number', unit: tr('টি', ''), icon: 'ui/warning'),
+          Ask('seen', tr('কী দেখলেন', 'What you saw'), 'long'),
+          Ask(
+            'advice',
+            tr('খামারিকে কী বললেন', 'What you told the farmer'),
+            'long',
+            hint: tr('খামারি এটি নিজের অ্যাপে দেখবেন', 'The farmer reads this in their app'),
+          ),
+          Ask('until', tr('আবার কবে যাবেন', 'Next visit'), 'ahead'),
+        ]),
+    'lift.save': (view) =>
+        EntryForm('lift.save', 'lift', 'ui/truck', tr('মুরগি তোলার পরিকল্পনা', 'Plan to lift birds'), [
+          _client(view),
+          Ask('until', tr('কোন দিন', 'Which day'), 'any', must: true),
+          Ask('birds', tr('কতটি', 'How many'), 'number', must: true, least: 1, unit: tr('টি', ''), icon: 'farm/chick'),
+          Ask('g', tr('আনুমানিক ওজন', 'Weight, about'), 'number', unit: _kg, places: 3, icon: 'farm/weigh'),
+          Ask('vehicle', tr('গাড়ি', 'Vehicle'), 'text', hint: _optional),
+          Ask('buyer', tr('ক্রেতা', 'Buyer'), 'text', hint: tr('খামারি এটি দেখবেন না', 'The farmer does not see this')),
+          _note(),
+        ], dated: false),
     'statement.save': (_) =>
         EntryForm('statement.save', 'see.debts', 'ui/receipt', tr('ডিলারের হিসাব মেলানো', 'Compare with the dealer'), [
           Ask('party_id', tr('কোন ডিলার', 'Which dealer'), 'party', of: 'dealer', must: true),
@@ -1016,6 +1152,22 @@ abstract final class Forms {
     ),
   };
 
+  /// A farm that lets this dealer look, with the batch it is about.
+  static Ask _client(Json view) => Ask(
+    'client',
+    tr('কোন খামার', 'Which farm'),
+    'choose',
+    icon: 'farm/shed',
+    must: true,
+    choices: [
+      for (final c in Clients.sorted(view))
+        if (Clients.batches(c) case final b when b.isNotEmpty)
+          for (final x in b) _c('${c['id']}#${x['name']}', '${c['name']}, ${x['name']}')
+        else
+          _c('${c['id']}#', '${c['name']}'),
+    ],
+  );
+
   static List<Ask> get _mixLines => [
     Ask('item_id', tr('উপকরণ', 'Ingredient'), 'item', of: 'feed', must: true),
     Ask('g', tr('কত কেজি', 'How much'), 'number', must: true, least: 1, unit: _kg, places: 3, icon: 'farm/weigh'),
@@ -1075,7 +1227,14 @@ abstract final class Forms {
     final today = view['today'] as String;
     final base = switch (type) {
       'treatment.save' => {'starts_on': today, 'last_dose_on': today},
-      'loan.save' || 'loan.pay' || 'partner.move' || 'debt.pay' || 'feed.mix' || 'purse.count' => {'account': 'cash'},
+      'loan.save' ||
+      'loan.pay' ||
+      'partner.move' ||
+      'debt.pay' ||
+      'feed.mix' ||
+      'purse.count' ||
+      'contract.settle' => {'account': 'cash'},
+      'contract.give' => {'way': 'in', 'kind': 'feed'},
       _ => <String, dynamic>{},
     };
     final out = <String, dynamic>{...base, ...given};
@@ -1084,6 +1243,13 @@ abstract final class Forms {
         out['values.$key'] = value;
       }
     }
+    if (type == 'contract.save') {
+      out['steps'] = [
+        for (final s in (out['steps'] as List? ?? const []).cast<Json>())
+          {...s, 'at_${s['what']}': ?s['at']}..remove('at'),
+      ];
+    }
+    if (out['grant_id'] != null) out['client'] = '${out.remove('grant_id')}#${out.remove('flock') ?? ''}';
     if (type == 'statement.save') {
       out['lines'] = [
         for (final l in (out['lines'] as List? ?? const []).cast<Json>())
@@ -1206,6 +1372,17 @@ abstract final class Forms {
         for (final l in (out['lines'] as List).cast<Json>())
           {'on': l['on'], 'p': l['side'] == 'paid' ? -(l['p'] as int) : l['p'], 'what': ?l['what']},
       ];
+    }
+    if (type == 'contract.save') {
+      out['steps'] = [
+        for (final s in (out['steps'] as List? ?? const []).cast<Json>())
+          {'what': s['what'], 'way': s['way'], 'at': s['at_${s['what']}'], 'p': s['p']},
+      ];
+    }
+    if (out.remove('client') case final String client) {
+      final [grant, ...flock] = client.split('#');
+      out['grant_id'] = grant;
+      if (flock.join('#') case final String name when name.isNotEmpty) out['flock'] = name;
     }
     if (type == 'order.save') {
       out['lines'] = [

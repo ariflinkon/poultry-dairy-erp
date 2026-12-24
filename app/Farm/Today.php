@@ -168,10 +168,10 @@ final class Today
     private static function books(array $s, callable $add): void
     {
         $today = $s['today'];
-        foreach (['isolate' => 'isolated', 'order' => 'arrives', 'silage' => 'silage', 'plot' => 'cut'] as $kind => $task) {
+        foreach (['isolate' => 'isolated', 'order' => 'arrives', 'silage' => 'silage', 'plot' => 'cut', 'visit' => 'visit', 'lift' => 'lift'] as $kind => $task) {
             foreach ($s['books'][$kind] ?? [] as $r) {
                 if ($r['open'] && ($r['until'] ?? null) !== null && $r['until'] <= $today && ! isset($r['opened_on'])) {
-                    $add("$task:{$r['id']}", $r['until'], null, $r['batch_id'] ?? $r['animal_id'] ?? $r['unit_id'] ?? $r['party_id'] ?? null, null, isset($r['name']) ? ['title' => $r['name']] : []);
+                    $add("$task:{$r['id']}", $r['until'], null, $r['batch_id'] ?? $r['animal_id'] ?? $r['unit_id'] ?? $r['party_id'] ?? $r['grant_id'] ?? null, null, isset($r['name']) ? ['title' => $r['name']] : []);
                 }
             }
         }

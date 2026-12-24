@@ -10,6 +10,7 @@ return [
     'hub_silent' => 'geckox.net does not answer now. Try again in a moment.',
     'support' => 'Support',
     'kind' => [
+        'desk' => 'Dealer or company: I look after many farms',
         'broiler' => 'Broiler',
         'sonali' => 'Sonali',
         'layer' => 'Layer',

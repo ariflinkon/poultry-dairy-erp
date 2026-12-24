@@ -20,7 +20,11 @@ abstract final class TaskWords {
     if (batch != null) return '${_named(s, 'units', batch['unit_id'])?['name'] ?? batch['name']}';
     final animal = Herd.find(s, id);
     if (animal != null) return animalName(animal);
-    return (_named(s, 'units', id) ?? _named(s, 'items', id) ?? _named(s, 'parties', id))?['name'] as String?;
+    return (_named(s, 'units', id) ??
+            _named(s, 'items', id) ??
+            _named(s, 'parties', id) ??
+            _named(s, 'clients', id))?['name']
+        as String?;
   }
 
   static String animalName(Json a) => switch ((a['name'], a['tag'])) {
@@ -244,6 +248,8 @@ abstract final class TaskWords {
         under: tr('সুস্থ কি না দেখে দলে নিন', 'look at them before they go back'),
       ),
       'arrives' => (icon: 'ui/truck', title: tr('অর্ডার আসার কথা', 'An order is to come'), under: where),
+      'visit' => (icon: 'ui/note-pencil', title: tr('খামারে যাওয়ার কথা', 'A visit is due'), under: where),
+      'lift' => (icon: 'ui/truck', title: tr('মুরগি তোলার দিন', 'Birds are to be lifted'), under: where),
       'silage' => (
         icon: 'farm/silage',
         title: tr('সাইলেজ খোলার দিন: ${task['title']}', 'Time to open the silage: ${task['title']}'),

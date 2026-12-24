@@ -4,6 +4,7 @@ import 'package:farm_core/farm_core.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'cattle_forms.dart' show Small;
 import 'form.dart';
 import 'here.dart';
 import 'look.dart';
@@ -60,30 +61,35 @@ class _SellPageState extends State<SellPage> {
   final _pay = Pay(), _reason = TextEditingController();
   late String _day = Here.read(context).today;
 
+  /// Birds of a company go to the company: nothing is paid for them until the settlement.
+  late bool _company = Here.read(context).find('batches', widget.batch)?['company_id'] != null;
+
   @override
   Widget build(BuildContext context) {
     final here = Here.of(context), batch = here.find('batches', widget.batch);
     if (batch == null) return const Gone();
+    final company = here.find('parties', batch['company_id'])?['name'] ?? tr('কোম্পানি', 'the company');
     final f = batch['figures'] as Json, left = f['left'] as int, floor = f['no_loss_price_p'] as int?;
     final amount = _weight == null || _price == null ? 0 : Calc.amount(qty: _weight!, priceP: _price!);
     final holds = Holds.on(here.list('holds'), product: 'meat', date: _day, batchId: widget.batch);
     final tooMany = (_birds ?? 0) > left;
     final each = (_birds ?? 0) > 0 && _weight != null ? Calc.ratio([_weight!], [_birds!]) : null;
-    final verdict = floor == null || _price == null ? null : Calc.saleVerdict(priceP: _price!, costP: floor);
+    final verdict = _company || floor == null || _price == null
+        ? null
+        : Calc.saleVerdict(priceP: _price!, costP: floor);
     final ready =
         (_birds ?? 0) > 0 &&
         !tooMany &&
         (_weight ?? 0) > 0 &&
-        _price != null &&
-        _pay.ok(amount) &&
+        (_company || _price != null && _pay.ok(amount)) &&
         HoldPart.ok(here, holds, _reason);
     return Sheet(
       title: tr('মুরগি বিক্রি', 'Sell birds'),
       under: batch['name'] as String,
       icon: Kinds.icon(batch['kind'] as String),
       top: MainNumber(
-        over: tr('মোট দাম', 'Together'),
-        number: Say.taka(amount, short: true),
+        over: _company ? tr('যাবে', 'They go to') : tr('মোট দাম', 'Together'),
+        number: _company ? '$company' : Say.taka(amount, short: true),
         under: switch (verdict) {
           'loss' => tr('কেজিতে ${Say.taka(floor! - _price!)} লোকসান', '${Say.taka(floor - _price!)} lost on each kg'),
           'even' => tr('লাভও নেই, লোকসানও নেই', 'No profit and no loss'),
@@ -100,16 +106,26 @@ class _SellPageState extends State<SellPage> {
                   'batch_id': widget.batch,
                   'birds': _birds,
                   'weight_g': _weight,
-                  'price_p': _price,
-                  ..._pay.data(amount),
+                  'price_p': _company ? 0 : _price,
+                  if (_company) 'party_id': batch['company_id'] else ..._pay.data(amount),
                   if (holds.isNotEmpty) 'override_reason': _reason.text.trim(),
                 }, day: _day);
-                here.store.choose('price:${widget.batch}', '$_price');
+                if (!_company) here.store.choose('price:${widget.batch}', '$_price');
                 finish(context);
               },
       ),
       children: [
         HoldPart(holds: holds, product: 'meat', reason: _reason, onChanged: () => setState(() {})),
+        if (batch['company_id'] != null)
+          PickRow<bool>(
+            title: tr('কে নিচ্ছেন?', 'Who takes them?'),
+            choices: [
+              (value: true, words: '$company', icon: 'ui/handshake'),
+              (value: false, words: tr('অন্য কেউ, দাম দিয়ে', 'Somebody else, for money'), icon: 'ui/coins'),
+            ],
+            chosen: {_company},
+            onTap: (v) => setState(() => _company = v),
+          ),
         NumberRow(
           title: tr('কয়টি', 'How many'),
           under: tooMany
@@ -131,17 +147,26 @@ class _SellPageState extends State<SellPage> {
           value: _weight,
           onChanged: (v) => setState(() => _weight = v),
         ),
-        NumberRow(
-          title: tr('১ কেজির দাম', 'Price of 1 kg'),
-          under: floor == null ? null : tr('${Say.taka(floor)}-এর নিচে লোকসান', 'Below ${Say.taka(floor)} is a loss'),
-          icon: 'ui/coins',
-          unit: _taka(),
-          places: 2,
-          must: true,
-          value: _price,
-          onChanged: (v) => setState(() => _price = v),
-        ),
-        PayPart(_pay, amount: amount, kind: 'buyer', onChanged: () => setState(() {})),
+        if (!_company)
+          NumberRow(
+            title: tr('১ কেজির দাম', 'Price of 1 kg'),
+            under: floor == null ? null : tr('${Say.taka(floor)}-এর নিচে লোকসান', 'Below ${Say.taka(floor)} is a loss'),
+            icon: 'ui/coins',
+            unit: _taka(),
+            places: 2,
+            must: true,
+            value: _price,
+            onChanged: (v) => setState(() => _price = v),
+          ),
+        if (_company)
+          Small(
+            tr(
+              'কোম্পানির মুরগিতে এখন কোনো দাম ধরা হয় না। টাকা আসবে চুক্তির হিসাব মেলালে।',
+              'No price is counted for birds of the company. The money comes when you settle the contract.',
+            ),
+          )
+        else
+          PayPart(_pay, amount: amount, kind: 'buyer', onChanged: () => setState(() {})),
         DayRow(
           title: tr('কোন দিন', 'Which day'),
           day: _day,

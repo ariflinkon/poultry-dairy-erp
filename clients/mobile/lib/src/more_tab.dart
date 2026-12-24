@@ -1,6 +1,7 @@
 import 'package:farm_core/farm_core.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'cattle_forms.dart' show Small;
 import 'face.dart';
 import 'form.dart';
 import 'hear.dart';
@@ -50,7 +51,7 @@ class MoreTab extends StatelessWidget {
             title: tr('কর্মী ও ফোন', 'People and phones'),
             onTap: () => open(context, const PeopleAndPhonesPage()),
           ),
-        if (here.can('people'))
+        if (here.can('people') && !here.desk)
           Line(
             icon: 'ui/stethoscope',
             title: tr('ডাক্তারকে দেখতে দিন', 'Let a vet look'),
@@ -68,12 +69,13 @@ class MoreTab extends StatelessWidget {
         ),
         if (manage) ...[
           Over(tr('খামার', 'The farm')),
-          Line(
-            icon: 'ui/squares-four',
-            title: tr('কী কী পালন করেন', 'What you keep'),
-            under: here.kinds.map(Kinds.name).join(', '),
-            onTap: () => open(context, const KindsPage()),
-          ),
+          if (!here.desk)
+            Line(
+              icon: 'ui/squares-four',
+              title: tr('কী কী পালন করেন', 'What you keep'),
+              under: here.kinds.map(Kinds.name).join(', '),
+              onTap: () => open(context, const KindsPage()),
+            ),
           Line(
             icon: 'ui/scales',
             title: tr('একক', 'Units'),
@@ -99,7 +101,7 @@ class MoreTab extends StatelessWidget {
             onTap: () => open(context, const ModePage()),
           ),
         ],
-        if (here.can('see.production') && here.can('see.money'))
+        if (here.can('see.production') && here.can('see.money') && !here.desk)
           Line(
             icon: 'ui/file-pdf',
             title: tr('খামারের ফাইল (PDF)', 'File of the farm (PDF)'),
@@ -332,7 +334,28 @@ class _NewFarmPageState extends State<NewFarmPage> {
     ),
     children: [
       TextRow(title: tr('খামারের নাম', 'Name of the farm'), text: _name, onChanged: (_) => setState(() {})),
-      KindsPick(_kinds, (k) => setState(() => _kinds.contains(k) ? _kinds.remove(k) : _kinds.add(k))),
+      if (Here.of(context).farm['may_desk'] == true)
+        PickRow<bool>(
+          title: tr('কী খুলছেন?', 'What do you open?'),
+          choices: [
+            (value: false, words: tr('খামার', 'A farm'), icon: 'farm/shed'),
+            (value: true, words: Kinds.name('desk'), icon: Kinds.icon('desk')),
+          ],
+          chosen: {_kinds.contains('desk')},
+          onTap: (desk) => setState(() {
+            _kinds.clear();
+            if (desk) _kinds.add('desk');
+          }),
+        ),
+      if (_kinds.contains('desk'))
+        Small(
+          tr(
+            'যে খামারিরা অনুমতি দেবেন, তাদের খামার এখানে এক জায়গায় দেখবেন।',
+            'The farms of those who allow it stand here in one place.',
+          ),
+        )
+      else
+        KindsPick(_kinds, (k) => setState(() => _kinds.contains(k) ? _kinds.remove(k) : _kinds.add(k))),
     ],
   );
 }

@@ -25,6 +25,9 @@ class TradeOps
     public function buy(Operation $op, array $d, bool $accepted = false): array
     {
         $item = Item::lockForUpdate()->findOr($d['item_id'], fn () => throw new Refused('not_found'));
+        if ($item->party_id !== null) {
+            throw new Refused('company_item');
+        }
         // The purchase stands in one account for a moment, so that cash and credit are split in one place.
         Pays::cost($op, 'buying', [], $d['cost_p'], $d['paid_p'] ?? $d['cost_p'], $d['account'] ?? 'cash', $d['party_id'] ?? null);
         Store::buy($op, $item, $d['qty'], $d['cost_p'], ['buying']);

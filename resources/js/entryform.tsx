@@ -139,6 +139,7 @@ function Answer({ q, answers, put, withs, setWith, askNew }: Asked) {
                 </div>
             );
         }
+        case 'choose': return <div className="wide">{select([{ list: q.choices.map((c) => ({ id: c.value, words: c.words })) }])}</div>;
         case 'unit': return s.units?.length ? select([{ list: s.units.map((u) => ({ id: u.id, words: u.name })) }]) : null;
         case 'batch': return batches.length ? select([{ list: batches }]) : null;
         case 'about': return select([{ title: tr('ব্যাচ', 'Batches'), list: batches }, { title: tr('পশু', 'Animals'), list: animals }].filter((g) => g.list.length));

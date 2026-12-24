@@ -19,9 +19,9 @@ export type Figures = {
 };
 export type Batch = {
     id: string; unit_id: string; name: string; kind: string; breed: string | null; state: string; placed_on: string; counted_from: string;
-    standard_id: number | null; days: BatchDay[]; crowded: boolean; figures: Figures; plan: Plan | unknown[] | null;
+    standard_id: number | null; days: BatchDay[]; crowded: boolean; company_id?: string; figures: Figures; plan: Plan | unknown[] | null;
 };
-export type Plan = { widen?: number[]; light?: { day: number; min: number }[]; light_source?: string | null; lay_months?: number | null; end_p?: number | null; rear_p?: number | null };
+export type Plan = { widen?: number[]; light?: { day: number; min: number }[]; light_source?: string | null; lay_months?: number | null; end_p?: number | null; rear_p?: number | null; sell_on?: string | null };
 export type Past = { id: string; unit_id: string; name: string; kind: string; breed: string | null; placed_on: string; closed_on: string; hatchery_id: string | null; figures: Figures };
 export type BatchPlan = { id: string; unit_id: string | null; kind: string; title: string | null; birds: number; place_on: string; sell_on: string; cost_p?: number | null };
 export type Hatch = {
@@ -63,6 +63,7 @@ export type Person = { id: number; name: string; role: string; phone: string | n
 export type Waiting = { id: number; type: string; work_date: string; data: Record<string, unknown>; status: string; who: string | null; code: string | null; message: string };
 export type FileRow = { id: string; kind: string; unit_id: string | null; batch_id: string | null; animal_id: string | null; about_id?: string | null; work_date: string; note: string | null; part?: 'face' | 'left' | 'right' | null };
 export type Sensor = { id: string; name: string; unit_id: string; at: number | null; wrong: 'hot' | 'cold' | 'ammonia' | 'silent' | null; until: string };
+export type Grant = { id: string; party_id: string; name: string; sees: string[]; until: string | null; taken: string | null; notes: Record<string, unknown>[] };
 export type State = {
     today: string;
     me: { id: number; name: string; role: string; can: string[] };
@@ -72,7 +73,7 @@ export type State = {
     channels?: Partial<Record<'sms' | 'whatsapp' | 'email' | 'share', { mode: string; left: number | null }>>;
     help?: string | null; support_until?: number | null;
     breeds: { kind: string; code: string; name: string }[];
-    units?: Unit[]; batches?: Batch[]; animals?: Animal[]; items?: Item[]; milk?: Milking[]; people?: Person[]; past?: Past[]; plans?: BatchPlan[]; hatches?: Hatch[]; vaccinations?: Vaccination[]; vaccine_plans?: { id: number; name: string; source: string; kinds: string[] }[]; holds?: Hold[]; books?: Record<string, Record<string, unknown>[]>; around?: Around; links?: { id: string; name: string; until: string }[]; sensors?: Sensor[]; parties?: Party[]; services?: Service[]; calvings?: { id: string; animal_id: string; placenta: string }[]; gone?: Left[]; shares?: Share[]; milk_days?: { on: string }[]; tank_ml?: number; milk_price_p?: number | null; waiting?: Waiting[]; files?: FileRow[];
+    units?: Unit[]; batches?: Batch[]; animals?: Animal[]; items?: Item[]; milk?: Milking[]; people?: Person[]; past?: Past[]; plans?: BatchPlan[]; hatches?: Hatch[]; vaccinations?: Vaccination[]; vaccine_plans?: { id: number; name: string; source: string; kinds: string[] }[]; holds?: Hold[]; books?: Record<string, Record<string, unknown>[]>; around?: Around; links?: { id: string; name: string; until: string }[]; sensors?: Sensor[]; grants?: Grant[]; may_desk?: boolean; parties?: Party[]; services?: Service[]; calvings?: { id: string; animal_id: string; placenta: string }[]; gone?: Left[]; shares?: Share[]; milk_days?: { on: string }[]; tank_ml?: number; milk_price_p?: number | null; waiting?: Waiting[]; files?: FileRow[];
     standards?: Record<string, { days?: { day: number; weight_g?: number | null; temp_c10?: number | null; light_min?: number | null }[]; source?: string }>;
     purses?: Record<string, number>;
     day?: { on: string; dead: number; culled: number; feed_g: number; eggs: number; milk_ml: number; cost_p?: number; income_p?: number };
@@ -157,6 +158,7 @@ export type Farm = {
     choose: (c: Partial<Choices>) => void;
     can: (ability: string) => boolean;
     /** Birds, cattle: what this farm keeps decides which words and pages there are. */
+    desk: boolean;
     birds: boolean;
     cattle: boolean;
     has: (extra: string) => boolean;
@@ -248,6 +250,7 @@ export function FarmProvider({ children, loading, closed }: { children: ReactNod
                     return now;
                 }),
             can: (a) => state.me.can.includes(a),
+            desk: state.farm.kinds.includes('desk'),
             birds: state.farm.kinds.some((k) => birds.includes(k)),
             cattle: state.farm.kinds.some((k) => cattle.includes(k)),
             has: (extra) => state.farm.mode !== 'easy' || ((settings.extras as string[] | undefined) ?? []).includes(extra),

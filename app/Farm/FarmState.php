@@ -61,10 +61,13 @@ final class FarmState
         // What the vet wrote with their own key is told apart from what the farm wrote.
         $byVet = Operation::where('type', 'treatment.save')->where('status', 'done')->whereIn('user_id', Membership::where('role', 'vet')->select('user_id'))->get()->pluck('data.id')->all();
         $units = ($own === null ? Unit::query() : Unit::whereIn('id', $own))->orderBy('name')->get()->keyBy('id');
+        // Birds of a company are not sold by the farm, so whoever writes the sale has to know it.
+        $companies = Record::where('kind', 'contract')->where('open', true)->pluck('party_id', 'batch_id');
         $days = DayBook::flocks($batches->pluck('id')->all(), $today, $money);
         $state += [
             'units' => $units->values()->map->only('id', 'name', 'type', 'inside_id', 'floor', 'length_cm', 'width_cm', 'capacity', 'state', 'state_since', 'rest_until', 'place'),
             'batches' => $batches->map(fn ($b) => $b->only('id', 'unit_id', 'name', 'kind', 'breed', 'state', 'isolated', 'placed_on', 'counted_from', 'standard_id', 'hatchery_id')
+                + (isset($companies[$b->id]) ? ['company_id' => $companies[$b->id]] : [])
                 + ['plan' => (object) array_diff_key($b->plan ?? [], $money ? [] : ['rear_p' => 1, 'end_p' => 1]), 'lay_weeks' => self::layWeeks($b, $today), 'days' => $days[$b->id] ?? [], 'crowded' => Standards::crowded($units->get($b->unit_id), Ledger::balance('birds', 'shed', ['batch_id' => $b->id])), 'figures' => ['missing_days' => count(Today::missing($b->only('placed_on', 'counted_from') + ['days' => $days[$b->id] ?? []], $today))]
                     + array_diff_key(FlockFigures::of($b, $today), $money ? [] : array_flip(self::MONEY))]),
             'standards' => (object) Standards::rows($batches->pluck('standard_id')->filter()->unique()),
@@ -114,12 +117,20 @@ final class FarmState
             $state['people'] = Membership::with('user')->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>', now()))->orderBy('id')->get()
                 ->map(fn ($m) => $m->only('id', 'role', 'unit_ids', 'extra') + ['name' => $m->user->name, 'phone' => $m->user->phone, 'pin' => $m->pin_hash !== null]);
         }
+        if (in_array(Dealers::KIND, $farm->kinds, true)) {
+            $state['clients'] = Dealers::clients($today, $member->can('see.debts'));
+        } elseif ($member->can('people')) {
+            $state['grants'] = Dealers::given();
+        }
         $state['books'] = self::books($member, $own, $today);
         // A price is for those who sell or see the money.
         $state['around'] = array_diff_key(Around::of($farm, $today), $money || $member->can('sell') ? [] : ['market' => 1, 'farmers' => 1]);
         if ($member->can('people')) {
             $state['links'] = Share::where('kind', VetLinkController::KIND)->whereNull('revoked_at')->where('expires_at', '>', now())->orderBy('expires_at')->get()
                 ->map(fn ($l) => ['id' => $l->id, 'name' => $l->data['name'], 'until' => Calc::dhakaDate($l->expires_at->timestamp)]);
+        }
+        if ($member->role === 'owner') {
+            $state['may_desk'] = (bool) (License::access()['entitlements']['dealer_panel'] ?? false);
         }
         if ($member->can('batch.open')) {
             $state['room'] = License::room();
@@ -149,14 +160,14 @@ final class FarmState
 
         return (object) Record::with('batch:id,unit_id', 'animal:id,unit_id')->where(fn ($q) => $q->where('open', true)->orWhere('on', '>=', Calc::addDays($today, -120)))->orderByDesc('on')->orderByDesc('created_at')->limit(1500)->get()
             ->filter(fn ($r) => $sees($r->kind) && ($own === null || ($unit = $r->unit_id ?? $r->batch?->unit_id ?? $r->animal?->unit_id) === null || in_array($unit, $own, true)))
-            ->map(fn ($r) => ['kind' => $r->kind] + $r->only('id', 'on', 'until', 'open', 'unit_id', 'batch_id', 'animal_id', 'party_id') + $r->data)->groupBy('kind')->map->values()->all();
+            ->map(fn ($r) => ['kind' => $r->kind] + $r->only('id', 'on', 'until', 'open', 'unit_id', 'batch_id', 'animal_id', 'party_id') + ($r->kind !== 'contract' || $member->can('see.money') ? $r->data : array_diff_key($r->data, ['fee_p' => 1, 'steps' => 1, 'settled' => 1, 'ours' => 1])))->groupBy('kind')->map->values()->all();
     }
 
     public static function seesBook(Membership $member, string $kind): bool
     {
         return match ($kind) {
             'loan', 'machine', 'partner', 'own' => $member->can('see.money'),
-            'statement' => $member->can('see.debts'), 'customer' => $member->can('sell'), 'order', 'recipe', 'nutrient' => $member->can('buy'),
+            'statement' => $member->can('see.debts'), 'customer' => $member->can('sell'), 'order', 'recipe', 'nutrient', 'contract' => $member->can('buy') || $member->can('see.money'),
             'sick', 'inquiry', 'advice' => $member->can('see.health') || $member->can('look'), default => true,
         };
     }
@@ -204,6 +215,6 @@ final class FarmState
         $used = DayBook::usePerDay($today);
         $lots = StockLot::where('void', false)->orderByDesc('work_date')->orderByDesc('id')->get()->groupBy('item_id');
 
-        return Item::orderBy('name')->get()->map(fn ($i) => $i->only('id', 'kind', 'name', 'maker', 'stage', 'pack', 'cold', 'low_qty', ...($money ? ['price_p'] : [])) + ($money ? ['value_p' => (int) ($worth[$i->id] ?? 0)] : []) + ['in_store' => (int) ($stock[$i->id] ?? 0), 'use_per_day' => $used[$i->id] ?? 0, 'expires_on' => self::spoils($lots->get($i->id), (int) ($stock[$i->id] ?? 0))])->all();
+        return Item::orderBy('name')->get()->map(fn ($i) => $i->only('id', 'kind', 'name', 'maker', 'stage', 'pack', 'cold', 'low_qty', 'party_id', ...($money ? ['price_p'] : [])) + ($money ? ['value_p' => (int) ($worth[$i->id] ?? 0)] : []) + ['in_store' => (int) ($stock[$i->id] ?? 0), 'use_per_day' => $used[$i->id] ?? 0, 'expires_on' => self::spoils($lots->get($i->id), (int) ($stock[$i->id] ?? 0))])->all();
     }
 }

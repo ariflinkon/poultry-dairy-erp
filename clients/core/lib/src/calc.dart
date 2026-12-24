@@ -6,6 +6,9 @@ library;
 /// An amount of money on a day.
 typedef Dated = ({String on, int p});
 
+/// A mark in a contract: under it a bonus, over it a cut, for each kilogram.
+typedef Step = ({String what, String way, int at, int p});
+
 typedef Sale = ({int birds, int weightG, int amountP});
 
 abstract final class Calc {
@@ -346,6 +349,37 @@ abstract final class Calc {
   }) => per100kgG > 0 && weightG == null
       ? null
       : ratio([per100kgG * (weightG ?? 0) + perLitreG * milkMl * 100], [100000]) + fixedG + (pregnant ? pregnantG : 0);
+
+  /// What a company pays for rearing its birds: a fee for each kilogram, a bonus when a figure is under a mark, a cut when it is over one.
+  /// Of several marks for the same figure only the one with the largest amount counts. An unknown figure gives neither.
+  static ({int feeP, int bonusP, int cutP, int totalP}) contractPay({
+    required int weightG,
+    required int feeP,
+    required int? fcrX100,
+    required int? deathX10,
+    required List<Step> steps,
+  }) {
+    final best = {'under': <String, int>{}, 'over': <String, int>{}};
+    for (final s in steps) {
+      final now = s.what == 'fcr' ? fcrX100 : deathX10, way = best[s.way]!;
+      if (now != null && (s.way == 'under' ? now < s.at : now > s.at) && s.p > (way[s.what] ?? 0)) way[s.what] = s.p;
+    }
+    int each(String way) => amount(qty: weightG, priceP: _sum(best[way]!.values));
+    final fee = amount(qty: weightG, priceP: feeP), bonus = each('under'), cut = each('over');
+    return (feeP: fee, bonusP: bonus, cutP: cut, totalP: fee + bonus - cut);
+  }
+
+  /// The profit when feed costs so much more a kilogram and the birds bring so much more or less.
+  static ({int feedP, int saleP, int profitP}) whatIf({
+    required int profitP,
+    required int feedG,
+    required int feedMoreP,
+    required int weightG,
+    required int priceMoreP,
+  }) {
+    final feed = amount(qty: feedG, priceP: feedMoreP), sale = amount(qty: weightG, priceP: priceMoreP);
+    return (feedP: feed, saleP: sale, profitP: profitP - feed + sale);
+  }
 
   // Withdrawal period
 

@@ -34,7 +34,8 @@ final class FlockFigures
         $feedThen = $feed - $after('stock', ['used']);
         $weightThen = $soldG + ($left + $after('birds', ['dead', 'culled'])) * ($last->value ?? 0);
         $ageThen = $basis === null ? $age : Calc::ageDays($batch->placed_on, $basis);
-        $known = $last !== null && $ageThen > 0;
+        // When all are sold, the weight that was paid for is known without any weighing before.
+        $known = ($last !== null || ($left === 0 && $soldG > 0)) && $ageThen > 0;
 
         $eggs = LedgerBalance::where('ledger', 'eggs')->whereIn('account', ['laid', 'store'])->where($about)->where('qty', '!=', 0)->get();
         $lay = $eggs->isEmpty() ? null : self::layFrom($batch);

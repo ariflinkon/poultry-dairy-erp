@@ -5,7 +5,8 @@ part of 'view.dart';
 /// Entries `<kind>.save` that are one line of a small book and nothing else.
 const _lines = {
   'visitor', 'safety', 'isolate', 'power', 'air', 'waste', 'inquiry', 'sick', 'advice', 'plot', 'silage', 'ration',
-  'recipe', 'nutrient', 'order', 'statement', 'customer', 'own', 'loan', 'machine', 'partner', //
+  'recipe', 'nutrient', 'order', 'statement', 'customer', 'own', 'loan', 'machine', 'partner',
+  'contract', 'visit', 'lift', //
 };
 
 /// Lines about something that is over when it is written.
@@ -34,6 +35,9 @@ void _keep(Json s, String kind, Json d, String on, [Json more = const {}]) {
         'cuts',
         'ended_on',
         'end_note',
+        'gave',
+        'settled',
+        'ours',
       }.contains(k),
     );
     old.addAll({...d, ...more});
@@ -195,7 +199,52 @@ bool _applyBooks(Json s, String type, Json d, String on, String today) {
         ...(record['cuts'] as List? ?? const []),
         {'on': on, 'g': g},
       ];
+    case 'contract.save':
+      _keep(s, 'contract', d, on);
+      FarmView._find(s, 'batches', d['batch_id'])?['company_id'] = d['party_id'];
+    case 'contract.give' when record != null:
+      final id = const Uuid().v5(d['id'] as String, '${d['kind']}:${(d['name'] as String).trim()}'),
+          qty = d['qty'] as int;
+      if (item(id) == null) {
+        FarmView._list(s, 'items').add({
+          'id': id, 'kind': d['kind'], 'name': d['name'], 'maker': null, 'stage': null, 'pack': null, 'cold': false, //
+          'low_qty': null, 'party_id': record['party_id'], 'in_store': 0, 'use_per_day': 0, 'expires_on': null,
+          if (money) ...{'price_p': 0, 'value_p': 0},
+        });
+      }
+      _in(item(id), d['way'] == 'in' ? qty : -qty, 0);
+      record['gave'] = [
+        ...(record['gave'] as List? ?? const []),
+        {
+          'on': on,
+          ...{...d}..remove('id'),
+        },
+      ];
+    case 'contract.settle' when record != null:
+      final p = (d['fee_p'] as int) + (d['bonus_p'] as int? ?? 0) - (d['cut_p'] as int? ?? 0),
+          way = {...d, 'party_id': record['party_id']};
+      record['ours'] = Contracts.ours(s, record);
+      record['settled'] = {
+        'on': on,
+        'amount_p': p,
+        ...{...d}..remove('id'),
+      };
+      record['open'] = false;
+      final batch = FarmView._find(s, 'batches', record['batch_id']), f = batch?['figures'] as Json?;
+      batch?.remove('company_id');
+      if (p >= 0) {
+        if (f?['income_p'] is int) FarmView._more(f, 'income_p', p);
+        if (money) FarmView._more(day, 'income_p', p);
+        FarmView._purse(s, way, p);
+        FarmView._owe(s, way, p, us: true);
+      } else {
+        final cost = {...way, 'paid_p': d['paid_p'] ?? 0};
+        if (batch != null) FarmView._cost(batch, 'contract', -p, on);
+        FarmView._purse(s, cost, p);
+        FarmView._owe(s, cost, -p, us: false);
+      }
     case 'record.end' when record != null:
+      if (record['kind'] == 'contract') FarmView._find(s, 'batches', record['batch_id'])?.remove('company_id');
       record.addAll({'open': false, 'ended_on': on, 'end_note': ?d['note']});
     case 'safety.save':
       final checks = (d['checks'] as Map).values;

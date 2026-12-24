@@ -25,6 +25,10 @@ class WebAppController extends Controller
         if ($ended) {
             // An old key would send the person around in a circle between here and the sign-in.
             $request->session()->forget(['farm_token', 'hub_id']);
+            // The invitation of a farmer to a dealer works once, so it is still there after the sign-in.
+            if (preg_match('~^join/[A-Za-z0-9]{40}$~', $request->path())) {
+                $request->session()->put('after', '/'.$request->path());
+            }
 
             return redirect('/login');
         }

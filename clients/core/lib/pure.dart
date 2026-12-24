@@ -5,6 +5,7 @@ export 'src/ahead.dart';
 export 'src/birds.dart';
 export 'src/by_name.dart';
 export 'src/calc.dart';
+export 'src/dealers.dart';
 export 'src/eggs.dart';
 export 'src/flock.dart';
 export 'src/forms.dart';

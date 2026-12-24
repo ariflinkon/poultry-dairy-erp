@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Farm\CurrentFarm;
+use App\Farm\Dealers;
 use App\Hub\Hub;
 use App\Models\AccessToken;
 use App\Models\Account;
@@ -36,7 +37,7 @@ class HubController extends Controller
 
         return response()->json(['ready' => false, 'member' => $member, 'fields' => [[
             'name' => 'kinds', 'type' => 'choices', 'label' => __('setup.kinds'), 'hint' => __('setup.kinds_hint'),
-            'options' => array_map(fn ($k) => ['value' => $k, 'label' => __("setup.kind.$k")], FarmOps::KINDS),
+            'options' => array_map(fn ($k) => ['value' => $k, 'label' => __("setup.kind.$k")], self::kinds($request)),
         ]]]);
     }
 
@@ -44,7 +45,7 @@ class HubController extends Controller
     {
         app()->setLocale($request->json('locale') === 'en' ? 'en' : 'bn');
         $check = Validator::make($request->json()->all(), [
-            'answers.company' => 'required|string|max:160', 'answers.kinds' => 'required|array|min:1', 'answers.kinds.*' => 'in:'.implode(',', FarmOps::KINDS),
+            'answers.company' => 'required|string|max:160', 'answers.kinds' => 'required|array|min:1', 'answers.kinds.*' => 'in:'.implode(',', self::kinds($request)),
         ], attributes: ['answers.kinds' => __('setup.kinds'), 'answers.company' => __('setup.name')]);
         if ($check->fails()) {
             return response()->json(['errors' => $check->errors()], 422);
@@ -57,11 +58,17 @@ class HubController extends Controller
             }
             $account = Account::create(['owner_id' => $user->id, 'name' => $request->json('answers.company')]);
             Hub::keepAccess($account, $request->json('access'));
-            $farm = Farm::create(['account_id' => $account->id, 'name' => $account->name, 'kinds' => array_values(array_unique($request->json('answers.kinds')))]);
+            $farm = Farm::create(['account_id' => $account->id, 'name' => $account->name, 'kinds' => in_array(Dealers::KIND, $request->json('answers.kinds'), true) ? [Dealers::KIND] : array_values(array_unique($request->json('answers.kinds')))]);
             app(CurrentFarm::class)->run($farm->id, fn () => Membership::create(['user_id' => $user->id, 'role' => 'owner']));
         });
 
         return response()->json(['ok' => true]);
+    }
+
+    /** A package for dealers and companies offers their panel first. */
+    private static function kinds(Request $request): array
+    {
+        return [...(($request->json('access')['entitlements']['dealer_panel'] ?? false) ? [Dealers::KIND] : []), ...FarmOps::KINDS];
     }
 
     public function accessChanged(Request $request): JsonResponse

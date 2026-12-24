@@ -525,3 +525,50 @@ Future<void> tapOn(WidgetTester tester, String words) async {
   await tester.tap(it.last);
   await settle(tester);
 }
+
+const contractId = '21212121-2121-7121-8121-212121212121', grantId = '23232323-2323-7323-8323-232323232323';
+
+/// The busy shed, reared for a company, and a dealer who may look.
+FakeServer contractFarm() {
+  final s = busyFarm(kinds: const ['broiler']);
+  s.state.addAll({'books': <String, dynamic>{...?(s.state['books'] as Map?)?.cast<String, dynamic>()}, 'grants': <Json>[]});
+  before(s, 'party.save', {'id': party(0), 'kind': 'company', 'name': 'সবুজ কোম্পানি'});
+  before(s, 'contract.save', {
+    'id': contractId, 'batch_id': batchId, 'party_id': party(0), 'fee_p': 1650, //
+    'steps': [
+      {'what': 'fcr', 'way': 'under', 'at': 155, 'p': 100},
+      {'what': 'death', 'way': 'over', 'at': 50, 'p': 50},
+    ],
+  }, '2027-01-01');
+  before(s, 'contract.give', {'id': contractId, 'way': 'in', 'kind': 'feed', 'name': 'কোম্পানির গ্রোয়ার', 'qty': 2500000}, '2027-01-02');
+  s.state['grants'] = [
+    {
+      'id': grantId, 'party_id': party(0), 'name': 'সবুজ কোম্পানি', 'sees': ['flocks', 'growth'], 'until': null, 'taken': 'সবুজ অফিস', //
+      'notes': [
+        {'kind': 'visit', 'on': '2027-01-30', 'until': '2027-02-05', 'open': true, 'who': 'রাসেল', 'avg_g': 1500, 'advice': 'পর্দা নামিয়ে রাখুন', 'flock': 'ব্যাচ ৭'},
+        {'kind': 'lift', 'on': '2027-01-31', 'until': '2027-02-03', 'open': true, 'who': 'রাসেল', 'birds': 900, 'g': 1500000, 'vehicle': 'ঢাকা মেট্রো ১১', 'flock': 'ব্যাচ ৭'},
+      ],
+    },
+  ];
+  return s;
+}
+
+/// The panel of a dealer: three farms, one of which runs out of feed.
+FakeServer deskFarm({String role = 'owner', List<String> can = const [...everything, 'visit', 'lift']}) {
+  final s = FakeServer(emptyFarm(kinds: const ['desk'], can: can, role: role));
+  Json flock(int i, String name, int left, int age, {String? sell}) => {
+    'id': cowId(i), 'name': name, 'kind': 'broiler', 'breed': 'কব ৫০০', 'placed_on': Calc.addDays('2027-02-01', -age), 'state': 'running', 'age_days': age, 'left': left, //
+    'placed': left + 40, 'dead': 40, 'culled': 0, 'death_x10': 38, 'avg_g': 1420, 'avg_on': '2027-01-30', 'fcr_x100': 158, 'sell_on': sell,
+  };
+  s.state.addAll({
+    'books': <String, dynamic>{},
+    'clients': [
+      {'id': grantId, 'sees': Clients.parts, 'until': null, 'name': 'রহিম পোল্ট্রি', 'district': 'Bogra', 'upazila': 'Sherpur', 'batches': [flock(0, 'ব্যাচ ৩', 960, 29, sell: '2027-02-06')], 'feed': {'g': 900000, 'days': 9}, 'owes_us_p': 12500000, 'we_owe_p': 0},
+      {'id': oldId(1), 'sees': ['flocks', 'feed'], 'until': '2027-06-30', 'name': 'সালমা ফার্ম', 'district': 'Bogra', 'upazila': 'Dhunat', 'batches': [flock(1, 'ব্যাচ ১', 1960, 18), flock(2, 'ব্যাচ ২', 500, 4)], 'feed': {'g': 150000, 'days': 2}},
+      {'id': oldId(2), 'sees': ['debt'], 'until': null, 'name': 'হক এগ্রো', 'district': 'Bogra', 'upazila': null, 'owes_us_p': 3000000, 'we_owe_p': 0},
+    ],
+  });
+  before(s, 'visit.save', {'id': oldId(3), 'grant_id': grantId, 'flock': 'ব্যাচ ৩', 'avg_g': 1400, 'dead': 2, 'seen': 'লিটার ভেজা', 'advice': 'লিটার উল্টে দিন', 'until': '2027-02-01'}, '2027-01-28');
+  before(s, 'lift.save', {'id': oldId(4), 'grant_id': grantId, 'flock': 'ব্যাচ ৩', 'until': '2027-02-06', 'birds': 950, 'g': 1700000, 'vehicle': 'ঢাকা মেট্রো ১১', 'buyer': 'জামাল পাইকার'}, '2027-01-31');
+  return s;
+}

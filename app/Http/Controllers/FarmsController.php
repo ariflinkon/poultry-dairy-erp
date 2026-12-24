@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Calc\Calc;
 use App\Farm\CurrentFarm;
 use App\Farm\DayBook;
+use App\Farm\Dealers;
 use App\Farm\License;
 use App\Hub\Phones;
 use App\Models\AccessToken;
@@ -56,9 +57,9 @@ class FarmsController extends Controller
         if (! License::mayWrite($token->client, null)) {
             return $this->no('package_ended', 403);
         }
-        $d = $request->validate(['name' => 'required|string|max:160', 'kinds' => 'required|array|min:1', 'kinds.*' => [Rule::in(FarmOps::KINDS)]]);
+        $d = $request->validate(['name' => 'required|string|max:160', 'kinds' => 'required|array|min:1', 'kinds.*' => [Rule::in([...FarmOps::KINDS, ...((License::access()['entitlements']['dealer_panel'] ?? false) ? [Dealers::KIND] : [])])]]);
         $member = DB::transaction(function () use ($d, $mine) {
-            $farm = Farm::create(['account_id' => Farm::findOrFail($mine->farm_id)->account_id, 'name' => $d['name'], 'kinds' => array_values(array_unique($d['kinds']))]);
+            $farm = Farm::create(['account_id' => Farm::findOrFail($mine->farm_id)->account_id, 'name' => $d['name'], 'kinds' => in_array(Dealers::KIND, $d['kinds'], true) ? [Dealers::KIND] : array_values(array_unique($d['kinds']))]);
 
             return app(CurrentFarm::class)->run($farm->id, fn () => Membership::create(['user_id' => $mine->user_id, 'role' => 'owner']));
         });

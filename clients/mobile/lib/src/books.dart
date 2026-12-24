@@ -2,6 +2,7 @@ import 'package:farm_core/farm_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'cattle_forms.dart';
+import 'dealers.dart';
 import 'debts.dart';
 import 'entry_page.dart';
 import 'form.dart';
@@ -32,6 +33,7 @@ String shelfIcon(String shelf) => switch (shelf) {
   'health' => 'ui/first-aid-kit',
   'safety' => 'ui/lock-key',
   'store' => 'farm/feed-sack',
+  'clients' => 'ui/storefront',
   _ => 'ui/handshake',
 };
 
@@ -60,6 +62,14 @@ List<Widget> shelfLines(BuildContext context, String shelf, {Set<String>? only})
         ),
       const VetLine(),
     ],
+    if (shelf == 'money' && here.can('people') && !here.desk)
+      Line(
+        icon: 'ui/eye',
+        title: tr('ডিলার বা কোম্পানিকে দেখতে দিন', 'Let a dealer or a company look'),
+        under: tr('কী দেখবেন, কত দিন দেখবেন, আপনি ঠিক করবেন', 'You choose what they see and for how long'),
+        value: here.list('grants').isEmpty ? null : Say.number(here.list('grants').length),
+        onTap: () => open(context, const GrantsPage()),
+      ),
     if (shelf == 'store') ...[
       if (here.can('see.money'))
         Line(
@@ -183,6 +193,7 @@ class RecordPage extends StatelessWidget {
           Small(tr('নিয়মটি দিয়েছেন: ${r['source']}', 'Set by: ${r['source']}')),
         ],
         if (kind == 'statement') CompareBooks(r),
+        if (kind == 'contract') ContractTable(r),
         for (final n in Shelf.next(here.farm, r))
           Line(
             icon: n.icon,
@@ -222,7 +233,17 @@ class RecordPage extends StatelessWidget {
               finish(context);
             },
           ),
-        if (const {'inquiry', 'sick', 'advice', 'loan', 'machine', 'order', 'waste'}.contains(kind))
+        if (const {
+          'inquiry',
+          'sick',
+          'advice',
+          'loan',
+          'machine',
+          'order',
+          'waste',
+          'visit',
+          'contract',
+        }.contains(kind))
           Notes(field: 'about_id', id: id),
         const SizedBox(height: 16),
       ],

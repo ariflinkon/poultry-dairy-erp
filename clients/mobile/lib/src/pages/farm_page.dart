@@ -57,12 +57,19 @@ class FarmPage extends StatelessWidget {
 
 /// The five places at the bottom. Writing stands in the middle, larger than the rest.
 class FarmBar extends StatelessWidget {
-  const FarmBar({super.key, required this.at, required this.onGo, required this.onWrite, this.money = true});
+  const FarmBar({
+    super.key,
+    required this.at,
+    required this.onGo,
+    required this.onWrite,
+    this.money = true,
+    this.desk = false,
+  });
 
   final int at;
   final ValueChanged<int> onGo;
   final VoidCallback onWrite;
-  final bool money;
+  final bool money, desk;
 
   @override
   Widget build(BuildContext context) {
@@ -110,7 +117,7 @@ class FarmBar extends StatelessWidget {
           child: Row(
             children: [
               place(0, 'ui/list-checks', tr('আজ', 'Today')),
-              place(1, 'farm/shed', tr('খামার', 'Farm')),
+              place(1, 'farm/shed', desk ? tr('খামারিরা', 'Farmers') : tr('খামার', 'Farm')),
               Expanded(
                 child: Center(
                   heightFactor: 1,

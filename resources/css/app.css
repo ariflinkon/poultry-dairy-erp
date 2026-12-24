@@ -889,7 +889,7 @@ table {
     & tbody th {
         font-weight: 620;
     }
-    & tbody td {
+    & tbody td:not(.wrap) {
         white-space: nowrap;
     }
     & tbody:last-of-type tr:last-child > * {
@@ -3512,4 +3512,26 @@ th[aria-sort] .sort {
         font-weight: 650;
         font-size: 0.875rem;
     }
+}
+
+/* What somebody may see, one line each, with what it means below. */
+.check-line {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+    cursor: pointer;
+}
+
+.check-line input {
+    width: 22px;
+    height: 22px;
+    margin-top: 2px;
+    accent-color: var(--ink);
+}
+
+.check-line small {
+    display: block;
+    color: var(--soft);
 }

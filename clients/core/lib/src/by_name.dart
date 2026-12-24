@@ -71,6 +71,27 @@ Object? calcByName(String fn, Map<String, dynamic> i) {
         on: i['on'],
       );
       return {'monthP': r.monthP, 'worthP': r.worthP};
+    case 'contractPay':
+      final r = Calc.contractPay(
+        weightG: i['weightG'],
+        feeP: i['feeP'],
+        fcrX100: i['fcrX100'],
+        deathX10: i['deathX10'],
+        steps: [
+          for (final s in (i['steps'] as List).cast<Map>())
+            (what: s['what'] as String, way: s['way'] as String, at: s['at'] as int, p: s['p'] as int),
+        ],
+      );
+      return {'feeP': r.feeP, 'bonusP': r.bonusP, 'cutP': r.cutP, 'totalP': r.totalP};
+    case 'whatIf':
+      final r = Calc.whatIf(
+        profitP: i['profitP'],
+        feedG: i['feedG'],
+        feedMoreP: i['feedMoreP'],
+        weightG: i['weightG'],
+        priceMoreP: i['priceMoreP'],
+      );
+      return {'feedP': r.feedP, 'saleP': r.saleP, 'profitP': r.profitP};
     case 'milkUnexplained':
       return Calc.milkUnexplained(totalMl: i['totalMl'], usedMl: List<int>.from(i['usedMl']));
   }

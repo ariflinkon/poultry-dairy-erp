@@ -1,3 +1,4 @@
+import { CompanyPick } from './pages/Dealers';
 import { useState } from 'react';
 import { Core, Say, Units, tr } from './core';
 import { dayOf, eggStore, planOf, unitOf, useFarm, type Batch, type BatchPlan, type Hatch, type Unit } from './farm';
@@ -19,6 +20,8 @@ export function SellForm({ batch }: { batch: Batch }) {
     const [pay, setPay] = usePaying();
     const [reason, setReason] = useState('');
     const [day, setDay] = useState(s.today);
+    const company = batch.company_id ? (s.parties?.find((p) => p.id === batch.company_id)?.name ?? tr('কোম্পানি', 'The company')) : null;
+    const [theirs, setTheirs] = useState(company !== null);
     const { left, no_loss_price_p: floor } = batch.figures;
     const amount = weight && price !== null ? Core.calc('amount', { qty: weight, priceP: price }) : 0;
     const until = heldUntil('meat', day, { batch: batch.id });
@@ -29,23 +32,24 @@ export function SellForm({ batch }: { batch: Batch }) {
         : tr(`কেজিতে ${Say.taka(price - floor, false)} লাভ`, `${Say.taka(price - floor, false)} earned on each kg`);
     return (
         <Drawer title={tr('মুরগি বিক্রি', 'Sell birds')} icon={Core.kind(batch.kind).icon} under={batch.name} onClose={() => close(null)}>
-            <Form ready={!!n && n <= left && !!weight && price !== null && payOk(pay, amount) && holdOk(until, reason)} onDone={() => close(null)} go={tr('বিক্রি সেভ করুন', 'Save the sale')}
+            <Form ready={!!n && n <= left && !!weight && (theirs || (price !== null && payOk(pay, amount))) && holdOk(until, reason)} onDone={() => close(null)} go={tr('বিক্রি সেভ করুন', 'Save the sale')}
                 save={async () => {
-                    await write([...partyEntry(pay.who, 'buyer'), {
+                    await write([...(theirs ? [] : partyEntry(pay.who, 'buyer')), {
                         type: 'batch.sell', day,
-                        data: { batch_id: batch.id, birds: n, weight_g: weight, price_p: price, ...payData(pay, amount), ...(until ? { override_reason: reason.trim() } : {}) },
+                        data: { batch_id: batch.id, birds: n, weight_g: weight, ...(theirs ? { price_p: 0, party_id: batch.company_id } : { price_p: price, ...payData(pay, amount) }), ...(until ? { override_reason: reason.trim() } : {}) },
                     }]);
-                    choose({ prices: { ...choices.prices, [batch.id]: price! } });
+                    if (!theirs) choose({ prices: { ...choices.prices, [batch.id]: price! } });
                 }}>
                 <HoldField until={until} reason={reason} onChange={setReason} />
+                {company && <CompanyPick name={company} value={theirs} onChange={setTheirs} />}
                 <div className="pair">
                     <NumberField title={tr('কয়টি', 'How many')} unit={birds()} value={n} onChange={setN}
                         hint={<span className={cx((n ?? 0) > left && 'watch')}>{tr(`শেডে আছে ${Say.number(left)}টি`, `${Say.number(left)} in the shed`)}</span>} />
                     <NumberField title={tr('মোট ওজন', 'Weight of all')} unit={tr('কেজি', 'kg')} places={3} value={weight} onChange={setWeight} hint={each ? tr(`একটি গড়ে ${Say.number(each)} গ্রাম`, `${Say.number(each)} g each`) : undefined} />
                 </div>
-                <NumberField title={tr('১ কেজির দাম', 'Price of 1 kg')} unit={taka()} places={2} value={price} onChange={setPrice} hint={floor == null ? undefined : tr(`${Say.taka(floor, false)}-এর নিচে লোকসান`, `Below ${Say.taka(floor, false)} is a loss`)} />
+                {!theirs && <><NumberField title={tr('১ কেজির দাম', 'Price of 1 kg')} unit={taka()} places={2} value={price} onChange={setPrice} hint={floor == null ? undefined : tr(`${Say.taka(floor, false)}-এর নিচে লোকসান`, `Below ${Say.taka(floor, false)} is a loss`)} />
                 {amount > 0 && <p className="sum"><b>{Say.taka(amount)}</b>{verdict && <span>{verdict}</span>}</p>}
-                <PayFields pay={pay} onChange={setPay} amount={amount} kind="buyer" />
+                <PayFields pay={pay} onChange={setPay} amount={amount} kind="buyer" /></>}
                 <DayField title={tr('কোন দিন', 'Which day')} day={day} first={batch.placed_on} onChange={setDay} />
             </Form>
         </Drawer>
