@@ -18,7 +18,7 @@
 
 ## License Panel
 
-Database-এর copy রেখে code বসান, তারপর Admin → System → Database Updates (migration `022_farm_product_and_plans`)। পুরোনো কোনো টেবিল বা কলাম বদলায় না।
+Database-এর copy রেখে code বসান, তারপর Admin → System → Database Updates (migration `024_farm_product_and_plans`)। পুরোনো কোনো টেবিল বা কলাম বদলায় না।
 
 ## Hub
 
