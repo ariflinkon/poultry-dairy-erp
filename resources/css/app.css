@@ -3650,3 +3650,23 @@ th[aria-sort] .sort {
         color: var(--soft);
     }
 }
+
+.asking {
+    display: flex;
+    gap: 0.75rem;
+    max-width: 46rem;
+
+    & input {
+        flex: 1;
+        min-width: 0;
+    }
+}
+.with-pic {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+h3.from {
+    margin: 0.25rem 0;
+    font-size: 0.9375rem;
+}

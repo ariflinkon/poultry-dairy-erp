@@ -2,6 +2,7 @@
 library;
 
 export 'src/ahead.dart';
+export 'src/answers.dart';
 export 'src/birds.dart';
 export 'src/by_name.dart';
 export 'src/calc.dart';

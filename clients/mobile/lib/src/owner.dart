@@ -2,6 +2,7 @@ import 'package:farm_core/farm_core.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'asking.dart';
 import 'cattle.dart';
 import 'cattle_forms.dart';
 import 'debts.dart';
@@ -140,6 +141,12 @@ class OwnerPage extends StatelessWidget {
         Over(tr('সামনে', 'Ahead')),
         for (final c in Seasons.ahead(here.farm, days: 60).take(4))
           Line(icon: c['icon'] as String, title: c['title'] as String, value: Say.date(c['on'] as String)),
+        Line(
+          icon: 'ui/users-three',
+          title: tr('অন্য খামারের তুলনায়', 'Beside other farms'),
+          under: tr('একই ধরনের খামারের গড়, নাম ছাড়া', 'The average of the same kind, without a name'),
+          onTap: () => open(context, const OthersPage()),
+        ),
         Line(
           icon: 'ui/calendar-blank',
           title: tr('খামারের ক্যালেন্ডার', 'Calendar of the farm'),

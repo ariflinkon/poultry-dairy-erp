@@ -48,7 +48,7 @@ test('every page opens at two widths, by day and night and with large letters, a
   for (const [width, look, size] of [[1366, 'day', 'normal'], [1920, 'night', 'normal'], [1366, 'night', 'large'], [768, 'day', 'normal']]) {
     await page.setViewportSize({ width, height: 900 });
     await page.evaluate(([l, s]) => localStorage.setItem('farm-choices', JSON.stringify({ lang: 'bn', look: l, size: s, narrow: false, feeds: {} })), [look, size]);
-    for (const path of ['/', '/owner', '/calendar', '/money/whatif', '/book', '/farm', `/batch/${batch}`, '/animals', `/animal/${animals.find((a) => a.name === 'লালী').id}`, '/herd', '/milk', '/fattening', '/left', `/keep/${batch}`, '/deaths', '/eggs', '/results', `/card/${past}`, '/plans', '/money', '/health', '/health/medicines', '/health/illness', '/health/antibiotics', '/health/vet', '/safety', '/store', '/store/mix', '/store/order', '/debts', '/debts/loan', `/party/${parties[0].id}`, '/money/profit', '/money/ahead', '/money/balance', '/money/buyers', '/money/feeds', '/staff', '/staff/attend', '/staff/ill', '/papers', '/reports', '/around', '/history', '/people', '/farms', '/settings', '/no-such-page']) {
+    for (const path of ['/', '/owner', '/calendar', '/money/whatif', '/book', '/farm', `/batch/${batch}`, '/animals', `/animal/${animals.find((a) => a.name === 'লালী').id}`, '/herd', '/milk', '/fattening', '/left', `/keep/${batch}`, '/deaths', '/eggs', '/results', `/card/${past}`, '/plans', '/money', '/health', '/health/medicines', '/health/illness', '/health/antibiotics', '/health/vet', '/safety', '/store', '/store/mix', '/store/order', '/debts', '/debts/loan', `/party/${parties[0].id}`, '/money/profit', '/money/ahead', '/money/balance', '/money/buyers', '/money/feeds', '/staff', '/staff/attend', '/staff/ill', '/papers', '/reports', '/others', '/around', '/history', '/people', '/farms', '/settings', '/no-such-page']) {
       await go(path);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, true, `${path} at ${width}, ${look}, ${size}`);
     }
@@ -506,6 +506,25 @@ test('F130 F131 a report comes as PDF and as Excel for the chosen days, and stan
   await page.getByRole('link', { name: 'মাসের রিপোর্ট নিন' }).click();
   await page.waitForURL(/\/reports\/\d{4}-\d\d-01_/);
   assert.match(await page.locator('.band').innerText(), /১ [^–]+ – [২৩]/);
+});
+
+test('F129 F133 others are seen only after joining, and a question is answered from the own numbers', async () => {
+  await go('/others');
+  await page.getByText('যোগ দিলে দেখা যাবে').waitFor();
+  await page.getByText('হ্যাঁ, যোগ দিন').click();
+  await page.getByText('এখনও যথেষ্ট খামার নেই').waitFor();
+  // The page of questions is not there until it is turned on.
+  await go('/ask');
+  assert.equal(await page.getByLabel('প্রশ্ন').count(), 0);
+  await go('/settings');
+  await page.locator('fieldset.pick', { hasText: 'নিজের তথ্যকে প্রশ্ন করার পাতা' }).last().getByText('চালু', { exact: true }).click();
+  await page.locator('.side').getByText('নিজের তথ্যকে প্রশ্ন').click();
+  await page.getByLabel('প্রশ্ন').fill('গত ব্যাচে লাভ কম কেন?');
+  await press('উত্তর দেখুন');
+  assert.match(await page.locator('.page').innerText(), /ব্যাচ[^\n]*: (লাভ|লোকসান) ৳[\s\S]*যে সংখ্যা থেকে[\s\S]*মৃত্যুহার/);
+  await page.getByLabel('প্রশ্ন').fill('কোন ওষুধ দেব?');
+  await press('উত্তর দেখুন');
+  assert.match(await page.locator('.page').innerText(), /এটি ডাক্তারকে জিজ্ঞেস করুন/);
 });
 
 test('F132 the calendar has the feasts, the seasons and the same time a year ago', async () => {

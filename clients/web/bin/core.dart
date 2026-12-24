@@ -279,6 +279,9 @@ final _all = <String, Object? Function(List<dynamic> a)>{
         },
     ];
   },
+  'others': (a) => Others.rows((a[0] as List).cast<Json>()),
+  'examples': (_) => Answers.examples(_view),
+  'answer': (a) => Answers.of(_view, a[0] as String),
   'reports': (_) => {
     'kinds': [
       for (final r in Reports.list(_view))

@@ -1,6 +1,7 @@
 import 'package:farm_core/farm_core.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'asking.dart';
 import 'cattle_forms.dart' show Small;
 import 'face.dart';
 import 'form.dart';
@@ -110,6 +111,13 @@ class MoreTab extends StatelessWidget {
             onTap: () => open(context, const ModePage()),
           ),
         ],
+        if (here.can('see.production') && !here.desk && here.setting('ask_own') == true)
+          Line(
+            icon: 'ui/question',
+            title: tr('নিজের তথ্যকে প্রশ্ন', 'Ask your own numbers'),
+            under: tr('যেমন, গত ব্যাচে লাভ কম কেন?', 'Such as, why did the last batch earn less?'),
+            onTap: () => open(context, const AskPage()),
+          ),
         if (!here.desk && TakeReport.kinds(here.farm).isNotEmpty)
           Line(
             icon: 'ui/file-pdf',
@@ -621,6 +629,25 @@ class ModePage extends StatelessWidget {
               'settings': {'extras': (extras.contains(x) ? (extras..remove(x)) : (extras..add(x))).toList()},
             }),
           ),
+        if (!here.desk) ...[
+          PickRow<bool>(
+            title: tr('নিজের তথ্যকে প্রশ্ন করার পাতা', 'A page to ask your own numbers'),
+            choices: [
+              (value: true, words: tr('চালু', 'On'), icon: null),
+              (value: false, words: tr('বন্ধ', 'Off'), icon: null),
+            ],
+            chosen: {here.setting('ask_own') == true},
+            onTap: (v) => here.write('farm.save', {
+              'settings': {'ask_own': v},
+            }),
+          ),
+          Small(
+            tr(
+              'উত্তর এই ফোনেই তৈরি হয়, কোনো তথ্য বাইরে যায় না।',
+              'The answer is made on this phone, and nothing leaves it.',
+            ),
+          ),
+        ],
         const SizedBox(height: 16),
       ],
     );

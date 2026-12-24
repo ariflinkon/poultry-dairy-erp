@@ -31,6 +31,8 @@ class FarmOps
         'settings.mix_limits.*.least' => 'array:energy,protein,fibre,calcium,phosphorus,lysine,methionine,dry', 'settings.mix_limits.*.least.*' => 'integer|between:0,1000000', 'settings.mix_limits.*.most' => 'array:energy,protein,fibre,calcium,phosphorus,lysine,methionine,dry', 'settings.mix_limits.*.most.*' => 'integer|between:0,1000000',
         // On which day of the week (1 is Monday) or month the report is made (F130).
         'settings.report' => 'nullable|array:every,day', 'settings.report.every' => 'required_with:settings.report|in:week,month', 'settings.report.day' => 'required_with:settings.report|integer|between:1,28',
+        // Giving its own figures to the average without a name (F129), and asking the own numbers (F133). Both are off until the farm says yes.
+        'settings.share_figures' => 'boolean', 'settings.ask_own' => 'boolean',
         'settings.share_prices' => 'boolean', 'settings.cow_worth' => 'nullable|array:months,end_p', 'settings.cow_worth.months' => 'required_with:settings.cow_worth|integer|between:1,240', 'settings.cow_worth.end_p' => 'nullable|integer|min:0',
         'district' => 'nullable|string|max:40', 'upazila' => 'nullable|string|max:60',
         // From which heat and cold the farmer wants to be told a day before. Empty until the farmer or the vet gives them.

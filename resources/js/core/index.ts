@@ -107,6 +107,9 @@ export const Core = {
     looks: (what: string[]) => ask<string[]>('looks', what),
     ahead: (days: number) => ask<AheadOf>('ahead', days),
     /** Who is answerable for what is still to be done (F135). */
+    others: (rows: OtherRow[]) => ask<{ icon: string; kind: string; title: string; own: string; others: string; better: boolean | null }[]>('others', rows),
+    examples: () => ask<string[]>('examples'),
+    answer: (text: string) => ask<{ title: string; words: string; vet: boolean; lines: { icon: string; title: string; under: string | null; value: string }[] }>('answer', text),
     reports: () => ask<{ kinds: { id: string; icon: string; title: string; about: string }[]; spans: { words: string; from: string; to: string }[]; weekdays: string[] }>('reports'),
     duty: () => ask<{ name: string; under: string; value: string; open: number; late: number }[]>('duty'),
     watch: () => ask<{ loss_p: number; lines: WatchLine[] }>('watch'),
@@ -147,6 +150,7 @@ export type AheadOf = {
     moves: { on: string; p: number; what: string }[]; needs: { item_id: string; name: string; buy: number; packs: number | null; cost_p: number | null; on: string }[];
 };
 
+export type OtherRow = { kind: string; figure: string; own: number; others: number };
 export type Task = { task: string; kind: string; due_on: string; time?: string | null; about?: string | null; from?: string; to?: string };
 
 export type KeepInput = Partial<Record<'birds' | 'avg_g' | 'gain_g' | 'feed_g' | 'feed_price_p' | 'other_p' | 'death_100k' | 'price_p' | 'step_p', number | null>> & { weighed_on?: string | null };

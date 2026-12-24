@@ -3,12 +3,14 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:farm_app/src/around.dart';
+import 'package:farm_app/src/asking.dart';
 import 'package:farm_app/src/books.dart';
 import 'package:farm_app/src/cattle.dart';
 import 'package:farm_app/src/debts.dart';
 import 'package:farm_app/src/entry_page.dart';
 import 'package:farm_app/src/here.dart';
 import 'package:farm_app/src/history.dart';
+import 'package:farm_app/src/more_tab.dart';
 import 'package:farm_app/src/owner.dart';
 import 'package:farm_app/src/parts.dart';
 import 'package:farm_app/src/reports.dart';
@@ -199,6 +201,55 @@ void main() {
       },
     });
     expect(Today.tasks(here.farm).map((t) => t['task']), contains('report:month'));
+  });
+
+  testWidgets('F129 the average of others is asked for only after joining', (tester) async {
+    final server = bookFarm();
+    var asked = 0;
+    server.other['books/others'] = (_, _) {
+      asked++;
+      return {
+        'joined': true,
+        'on': '2027-01-29',
+        'rows': [
+          {'kind': 'broiler', 'figure': 'fcr_x100', 'own': 165, 'others': 158},
+        ],
+      };
+    };
+    await openApp(tester, phone, server, size: tall);
+    await go(tester, const OthersPage());
+    expect((find.text('যোগ দিলে দেখা যাবে').evaluate().length, asked), (1, 0));
+    await tapOn(tester, 'হ্যাঁ, যোগ দিন');
+    expect(sent(server, 'farm.save').single, {
+      'settings': {'share_figures': true},
+    });
+    await settle(tester);
+    expect(find.text('অন্যদের গড় ১.৫৮ কেজি'), findsOneWidget);
+  });
+
+  testWidgets('F133 the page of questions is there once it is turned on, and answers without a line', (tester) async {
+    final server = bookFarm();
+    // What a day takes is worked out on the server.
+    (server.state['items'] as List).cast<Map>().firstWhere((i) => i['kind'] == 'feed')['use_per_day'] = 50000;
+    await openApp(tester, phone, server, size: tall);
+    await tapOn(tester, 'আরও');
+    expect(find.text('নিজের তথ্যকে প্রশ্ন'), findsNothing);
+    await go(tester, const ModePage());
+    await tapOn(tester, 'চালু');
+    expect(sent(server, 'farm.save').single, {
+      'settings': {'ask_own': true},
+    });
+    server.line = false;
+    await go(tester, const AskPage());
+    await tester.enterText(find.byType(TextField), 'খাদ্য কত দিন চলবে?');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await settle(tester);
+    expect(find.textContaining('সবচেয়ে আগে শেষ হবে'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'কী ওষুধ দেব?');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await settle(tester);
+    await tapOn(tester, 'লক্ষণ লিখে ডাক্তারকে পাঠান');
+    expect(find.byType(BookPage), findsOneWidget);
   });
 
   testWidgets('every form opens on a small phone with large letters and cannot be saved empty', (tester) async {

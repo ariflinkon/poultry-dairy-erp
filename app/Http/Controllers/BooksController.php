@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Calc\Calc;
+use App\Farm\Averages;
 use App\Farm\Books;
 use App\Farm\CurrentFarm;
 use App\Farm\DayBook;
 use App\Farm\Xlsx;
+use App\Models\Farm;
 use App\Models\Party;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,7 +17,7 @@ use Illuminate\Http\Response;
 /** Accounts and comparisons that are too long for the state (F073, F078, F095, F109, F115, F116). */
 class BooksController extends Controller
 {
-    private const NEEDS = ['profit' => 'see.money', 'balance' => 'see.money', 'buyers' => 'see.debts', 'feeds' => 'see.money', 'party' => 'see.debts', 'antibiotics' => 'see.health', 'excel' => 'see.money', 'ago' => 'see.production'];
+    private const NEEDS = ['profit' => 'see.money', 'balance' => 'see.money', 'buyers' => 'see.debts', 'feeds' => 'see.money', 'party' => 'see.debts', 'antibiotics' => 'see.health', 'excel' => 'see.money', 'ago' => 'see.production', 'others' => 'see.money'];
 
     public function __invoke(Request $request, string $what): JsonResponse|Response
     {
@@ -38,6 +40,7 @@ class BooksController extends Controller
             'feeds' => ['rows' => Books::feeds()],
             'party' => ['lines' => Books::party($d['party'])],
             'ago' => $this->ago($today),
+            'others' => Averages::shown(Farm::findOrFail(app(CurrentFarm::class)->id()), $today),
             'antibiotics' => ['months' => Books::antibiotics($today)],
         });
     }

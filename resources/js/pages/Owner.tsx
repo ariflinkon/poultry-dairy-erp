@@ -58,7 +58,8 @@ export function OwnerPage() {
                     )}
                     <Panel title={tr('সামনে', 'Ahead')} action={<Link className="more" to="/calendar">{tr('ক্যালেন্ডার', 'Calendar')}</Link>}>
                         <ul className="list">{Core.calendar(60).slice(0, 4).map((c, i) => <Line key={i} icon={c.icon} title={c.title} value={Say.date(c.on)} />)}
-                            {can('see.money') && <Line icon="ui/scales" title={tr('খাদ্যের দাম বা দর বদলালে কত থাকবে', 'What is left if feed or the price changes')} to="/money/whatif" />}</ul>
+                            {can('see.money') && <Line icon="ui/scales" title={tr('খাদ্যের দাম বা দর বদলালে কত থাকবে', 'What is left if feed or the price changes')} to="/money/whatif" />}
+                            <Line icon="ui/users-three" title={tr('একই ধরনের অন্য খামারের তুলনায়', 'Beside other farms of the same kind')} to="/others" /></ul>
                     </Panel>
                 </div>
             </div>

@@ -139,6 +139,8 @@ export function SettingsPage() {
                                     <Pick many chosen={extras} onPick={(x) => keep('extras', extras.includes(x) ? extras.filter((y) => y !== x) : [...extras, x])}
                                         choices={[...(birds ? [{ value: 'weigh', words: tr('ওজন নেওয়া মনে করানো', 'Reminders to weigh'), icon: 'farm/weigh' }] : []), { value: 'tasks', words: tr('নিজের কাজ', 'Own tasks'), icon: 'ui/calendar-check' }, { value: 'map', words: tr('খামারের নকশা সাজানো', 'Arranging the farm'), icon: 'ui/map-trifold' }, { value: 'safety', words: tr('জৈব নিরাপত্তা', 'Biosecurity'), icon: 'ui/lock-key' }, { value: 'store', words: tr('মজুদ, রেসিপি ও ঘাস', 'Store, recipes and grass'), icon: 'farm/feed-sack' }, { value: 'office', words: tr('কাগজপত্র', 'Papers'), icon: 'ui/file-text' }, { value: 'money', words: tr('ঋণ, যন্ত্র ও পুরো হিসাব', 'Loans, machines and full accounts'), icon: 'ui/scales' }]} />
                                 )}
+                                {!desk && <><Pick<boolean> title={tr('নিজের তথ্যকে প্রশ্ন করার পাতা', 'A page to ask your own numbers')} chosen={[setting('ask_own', false)]} onPick={(v) => keep('ask_own', v)} choices={[{ value: true, words: tr('চালু', 'On') }, { value: false, words: tr('বন্ধ', 'Off') }]} />
+                                    <p className="hint">{tr('যেমন "গত ব্যাচে লাভ কম কেন?" উত্তর এই যন্ত্রেই তৈরি হয়, কোনো তথ্য বাইরে যায় না।', 'Such as "Why did the last batch earn less?" The answer is made on this device, and nothing leaves it.')}</p></>}
                             </div>
                         </Panel>
                         <Panel title={tr('একক', 'Units')} under={tr('বদলালে পুরোনো হিসাব ঠিকই থাকে', 'Old entries stay right when you change this')}>
