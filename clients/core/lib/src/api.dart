@@ -31,17 +31,44 @@ class Api {
   Future<Map<String, dynamic>> send(List<Map<String, dynamic>> entries) =>
       _call('POST', 'entries', {'entries': entries});
 
+  Future<Map<String, dynamic>> get(String path) => _call('GET', path);
+  Future<Map<String, dynamic>> post(String path, [Object body = const {}]) => _call('POST', path, body);
+
+  /// Sent again with the same id, it is the same file for the server.
+  Future<void> upload(String id, String mime, List<int> body, Map<String, String> about) async {
+    final request = http.MultipartRequest('POST', base.resolve('api/v1/files'))
+      ..fields.addAll({'id': id, ...about})
+      ..files.add(http.MultipartFile.fromBytes('file', body, filename: 'file'));
+    await _send(request, const Duration(minutes: 3));
+  }
+
+  Future<List<int>> download(String id) async {
+    final http.Response answer;
+    try {
+      final request = http.Request('GET', base.resolve('api/v1/files/$id'))..headers['Authorization'] = 'Bearer $key';
+      answer = await http.Response.fromStream(await _client.send(request)).timeout(const Duration(seconds: 60));
+    } on Exception {
+      throw const ApiError('network');
+    }
+    if (answer.statusCode != 200) throw ApiError('http', status: answer.statusCode);
+    return answer.bodyBytes;
+  }
+
   Future<Map<String, dynamic>> _call(String method, String path, [Object? body]) async {
-    final request = http.Request(method, base.resolve('api/v1/$path'))
-      ..headers.addAll({'Accept': 'application/json', 'Authorization': 'Bearer $key'});
+    final request = http.Request(method, base.resolve('api/v1/$path'));
     if (body != null) {
       request.headers['Content-Type'] = 'application/json';
       request.body = jsonEncode(body);
     }
+    return _send(request, const Duration(seconds: 40));
+  }
+
+  Future<Map<String, dynamic>> _send(http.BaseRequest request, Duration patience) async {
+    // Before signing in there is no key yet.
+    request.headers.addAll({'Accept': 'application/json', if (key.isNotEmpty) 'Authorization': 'Bearer $key'});
     final http.Response answer;
     try {
-      answer = await http.Response.fromStream(await _client.send(request))
-          .timeout(const Duration(seconds: 40));
+      answer = await http.Response.fromStream(await _client.send(request)).timeout(patience);
     } on Exception catch (e) {
       if (e is SocketException || e is http.ClientException || e is TimeoutException || e is TlsException) {
         throw const ApiError('network');

@@ -39,11 +39,7 @@ Object? call(String fn, Map<String, dynamic> i) {
       final r = _apply(Calc.withdrawal, i) as ({bool known, String? heldThrough, String? freeFrom});
       return {'known': r.known, 'heldThrough': r.heldThrough, 'freeFrom': r.freeFrom};
     case 'trend':
-      final r = Calc.trend(
-        today: i['today'],
-        last7: List<int?>.from(i['last7']),
-        limitPercent: i['limitPercent'],
-      );
+      final r = Calc.trend(today: i['today'], last7: List<int?>.from(i['last7']), limitPercent: i['limitPercent']);
       return {'average': r.average, 'changeX10': r.changeX10, 'signal': r.signal, 'estimated': r.estimated};
     case 'split':
       return Calc.split(amountP: i['amountP'], weights: List<int>.from(i['weights']));

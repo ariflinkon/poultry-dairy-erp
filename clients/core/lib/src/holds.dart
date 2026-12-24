@@ -11,14 +11,9 @@ abstract final class Holds {
     String? animalId,
   }) => [
     for (final t in treatments)
-      if (((batchId != null && t['batch_id'] == batchId) ||
-              (animalId != null && t['animal_id'] == animalId)) &&
+      if (((batchId != null && t['batch_id'] == batchId) || (animalId != null && t['animal_id'] == animalId)) &&
           (t['starts_on'] as String).compareTo(date) <= 0 &&
-          Calc.saleHeld(
-            today: date,
-            lastDose: t['last_dose_on'] as String,
-            days: t['${product}_days'] as int?,
-          ))
+          Calc.saleHeld(today: date, lastDose: t['last_dose_on'] as String, days: t['${product}_days'] as int?))
         t,
   ];
 }

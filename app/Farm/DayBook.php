@@ -6,6 +6,7 @@ use App\Calc\Calc;
 use App\Models\LedgerLine;
 use App\Models\Operation;
 use App\Models\Reading;
+use Illuminate\Database\Eloquent\Builder;
 
 /** The farm day by day, read from the ledgers. */
 final class DayBook
@@ -28,7 +29,7 @@ final class DayBook
             $book[$batch][$on] ??= ['on' => $on, 'written' => false];
             $book[$batch][$on][$what] = $value;
         };
-        $lines = LedgerLine::whereIn('batch_id', $batches)->where('work_date', '>=', $from)
+        $lines = self::lines()->whereIn('batch_id', $batches)->where('work_date', '>=', $from)
             ->where(fn ($q) => $q->where(fn ($q) => $q->where('ledger', 'birds')->whereIn('account', ['dead', 'culled']))
                 ->orWhere(fn ($q) => $q->where('ledger', 'stock')->where('account', 'used'))
                 ->orWhere(fn ($q) => $q->where('ledger', 'eggs')->where('account', 'laid')))
@@ -95,7 +96,7 @@ final class DayBook
     /** Costs and income of a span of days. */
     public static function span(string $from, string $to): array
     {
-        $sum = LedgerLine::where('ledger', 'money')->whereBetween('work_date', [$from, $to])->whereIn('account', ['batch', 'animal', 'shared', 'income'])
+        $sum = self::lines()->where('ledger', 'money')->whereBetween('work_date', [$from, $to])->whereIn('account', ['batch', 'animal', 'shared', 'income'])
             ->groupBy('account')->selectRaw('account, SUM(qty) AS total')->pluck('total', 'account')->map(fn ($v) => (int) $v);
 
         return ['cost_p' => $sum->except('income')->sum(), 'income_p' => -($sum['income'] ?? 0)];
@@ -104,12 +105,21 @@ final class DayBook
     /** One day of the whole farm, for the message of the evening. */
     public static function day(string $on, bool $money): array
     {
-        $sum = LedgerLine::where('work_date', $on)->groupBy('ledger', 'account')->selectRaw('ledger, account, SUM(qty) AS total')->get()
+        $sum = self::lines()->where('work_date', $on)->groupBy('ledger', 'account')->selectRaw('ledger, account, SUM(qty) AS total')->get()
             ->mapWithKeys(fn ($l) => ["{$l->ledger}.{$l->account}" => (int) $l->total]);
         $of = fn (string ...$keys) => array_sum(array_map(fn ($k) => $sum[$k] ?? 0, $keys));
 
         return ['on' => $on, 'dead' => $of('birds.dead'), 'culled' => $of('birds.culled'), 'feed_g' => $of('stock.used'), 'eggs' => -$of('eggs.laid'), 'milk_ml' => -$of('milk.cow'),
             // Costs that move between a batch and the shared costs cancel out here, so none counts twice.
         ] + ($money ? ['cost_p' => $of('money.batch', 'money.animal', 'money.shared'), 'income_p' => -$of('money.income')] : []);
+    }
+
+    /**
+     * Without what a batch brought along from the time before the farm began with the app: that is a total, and no day of its own.
+     */
+    private static function lines(): Builder
+    {
+        return LedgerLine::where(fn ($q) => $q->where(fn ($q) => $q->where('ledger', 'money')->where(fn ($q) => $q->whereNull('grade')->orWhere('grade', '!=', 'before')))
+            ->orWhere(fn ($q) => $q->where('ledger', '!=', 'money')->whereNotIn('operation_id', Operation::where('type', 'batch.place')->select('id'))));
     }
 }

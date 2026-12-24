@@ -27,11 +27,27 @@ class Sync {
   final Api api;
   static const _most = 50;
 
+  /// False on mobile data when the person wants photos to wait for Wi-Fi. Entries always go.
+  bool sendFiles = true;
+
   Future<SyncResult>? _running;
 
   Future<SyncResult> run() => _running ??= _run().whenComplete(() {
     _running = null;
   });
+
+  Future<void> _files() async {
+    for (final f in store.files(sent: false)) {
+      try {
+        await api.upload(f.id, f.mime, store.fileBody(f.id)!, f.about);
+        store.fileSent(f.id);
+      } on ApiError catch (e) {
+        if (e.passing || e.status == 401) rethrow;
+        // The server does not take this one; it is kept here with the reason and does not stop the next.
+        store.fileSent(f.id, problem: e.message ?? e.code);
+      }
+    }
+  }
 
   Future<SyncResult> _run() async {
     try {
@@ -59,6 +75,7 @@ class Sync {
         }
       }
       store.keepState(await api.state());
+      if (sendFiles) await _files();
       return SyncResult.done;
     } on ApiError catch (e) {
       if (e.code == 'wipe') {

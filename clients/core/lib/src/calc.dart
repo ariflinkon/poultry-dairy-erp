@@ -67,8 +67,7 @@ abstract final class Calc {
     return (gainP: gain, advice: gain > 0 ? 'keep' : 'sell');
   }
 
-  static ({int birds, int weightG, int incomeP, int profitP, int? fcrX100, int? epef, int? costPerKgP})
-  batchResult({
+  static ({int birds, int weightG, int incomeP, int profitP, int? fcrX100, int? epef, int? costPerKgP}) batchResult({
     required int placed,
     required int ageDays,
     required int feedG,
@@ -90,25 +89,16 @@ abstract final class Calc {
 
   // Eggs
 
-  static int? layRateX10({required int eggs, required int hens}) =>
-      hens > 0 ? ratio([eggs, 1000], [hens]) : null;
+  static int? layRateX10({required int eggs, required int hens}) => hens > 0 ? ratio([eggs, 1000], [hens]) : null;
 
-  static int? feedCostPerEgg({
-    required int hens,
-    required int feedG,
-    required int feedPriceP,
-    required int eggs,
-  }) => eggs > 0 ? ratio([hens, feedG, feedPriceP], [1000, eggs]) : null;
+  static int? feedCostPerEgg({required int hens, required int feedG, required int feedPriceP, required int eggs}) =>
+      eggs > 0 ? ratio([hens, feedG, feedPriceP], [1000, eggs]) : null;
 
   // Milk
 
   /// The price moves by one step for every 0.1 of fat.
-  static int fatPrice({
-    required int baseP,
-    required int baseFatX100,
-    required int stepP,
-    required int fatX100,
-  }) => baseP + ratio([fatX100 - baseFatX100, stepP], [10]);
+  static int fatPrice({required int baseP, required int baseFatX100, required int stepP, required int fatX100}) =>
+      baseP + ratio([fatX100 - baseFatX100, stepP], [10]);
 
   static int milkUnexplained({required int totalMl, required List<int> usedMl}) => totalMl - _sum(usedMl);
 
@@ -226,25 +216,18 @@ abstract final class Calc {
           lengthCm * widthCm * 1000000 < birds * sqftX100 * 9290304);
 
   /// Worth asking once before it is saved: many times yesterday's number, and not a small number.
-  static bool unusual({
-    required int value,
-    required int? yesterday,
-    required int times,
-    required int least,
-  }) => yesterday != null && value >= least && value >= (yesterday < 1 ? 1 : yesterday) * times;
+  static bool unusual({required int value, required int? yesterday, required int times, required int least}) =>
+      yesterday != null && value >= least && value >= (yesterday < 1 ? 1 : yesterday) * times;
 
   static String addDays(String date, int days) =>
       _day(date).add(Duration(days: days)).toIso8601String().substring(0, 10);
 
   /// The day the chicks arrive is day 0.
-  static int ageDays({required String placedOn, required String on}) =>
-      _day(on).difference(_day(placedOn)).inDays;
+  static int ageDays({required String placedOn, required String on}) => _day(on).difference(_day(placedOn)).inDays;
 
   /// Dhaka has been at UTC+6 without summer time since 2010, so a phone needs no time zone table.
-  static String dhakaDate({required int utcSeconds}) => DateTime.fromMillisecondsSinceEpoch(
-    (utcSeconds + 21600) * 1000,
-    isUtc: true,
-  ).toIso8601String().substring(0, 10);
+  static String dhakaDate({required int utcSeconds}) =>
+      DateTime.fromMillisecondsSinceEpoch((utcSeconds + 21600) * 1000, isUtc: true).toIso8601String().substring(0, 10);
 
   /// A phone clock that was set back never goes before the last time seen from the server.
   static int trustedNow({required int phoneSeconds, required int lastServerSeconds}) =>

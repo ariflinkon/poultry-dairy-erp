@@ -71,10 +71,7 @@ void main() {
 
   test('T29: signed out or not in the package, unsent entries stay', () async {
     final store = open()..write('batch.daily', {'dead': 1});
-    expect(
-      await sync(store, (_) => http.Response('{"error":{"code":"sign_in"}}', 401)).run(),
-      SyncResult.signedOut,
-    );
+    expect(await sync(store, (_) => http.Response('{"error":{"code":"sign_in"}}', 401)).run(), SyncResult.signedOut);
     expect(
       await sync(store, (_) => http.Response('{"error":{"code":"app_not_in_package"}}', 403)).run(),
       SyncResult.blocked,
@@ -98,9 +95,7 @@ void main() {
     final result = await sync(store, (r) {
       if (r.method == 'GET') return http.Response('{"server_time":1}', 200);
       if (r.body.contains('broken')) return http.Response('{"message":"no"}', 422);
-      final ids = RegExp('"uuid":"([^"]+)"')
-          .allMatches(r.body)
-          .map((m) => '{"uuid":"${m[1]}","status":"done"}');
+      final ids = RegExp('"uuid":"([^"]+)"').allMatches(r.body).map((m) => '{"uuid":"${m[1]}","status":"done"}');
       return http.Response('{"server_time":1,"answers":[${ids.join(',')}]}', 200);
     }).run();
     expect(result, SyncResult.done);

@@ -35,8 +35,7 @@ void main() {
     Store open() => Store.open(File('${folder.path}/farm.db'), 'ab' * 32, clock: () => clock);
     var store = open();
 
-    final sheds = [for (var i = 0; i < 3; i++) Store.newId()],
-        batches = [for (var i = 0; i < 3; i++) Store.newId()];
+    final sheds = [for (var i = 0; i < 3; i++) Store.newId()], batches = [for (var i = 0; i < 3; i++) Store.newId()];
     final cows = [for (var i = 0; i < 30; i++) Store.newId()];
     final feed = Store.newId();
     store.write('item.save', {'id': feed, 'kind': 'feed', 'name': 'স্টার্টার'});
@@ -52,13 +51,7 @@ void main() {
       });
     }
     for (var i = 0; i < 30; i++) {
-      store.write('animal.save', {
-        'id': cows[i],
-        'species': 'cow',
-        'sex': 'f',
-        'tag': 'G$i',
-        'state': 'milking',
-      });
+      store.write('animal.save', {'id': cows[i], 'species': 'cow', 'sex': 'f', 'tag': 'G$i', 'state': 'milking'});
     }
     var milk = 0;
     for (var day = 0; day < 7; day++) {

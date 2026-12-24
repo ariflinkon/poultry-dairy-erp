@@ -48,7 +48,8 @@ final class FarmState
         $state += [
             'units' => $units->values()->map->only('id', 'name', 'type', 'inside_id', 'floor', 'length_cm', 'width_cm', 'capacity', 'state', 'state_since', 'place'),
             'batches' => $batches->map(fn ($b) => $b->only('id', 'unit_id', 'name', 'kind', 'breed', 'state', 'isolated', 'placed_on', 'counted_from', 'standard_id')
-                + ['days' => $days[$b->id] ?? [], 'crowded' => Standards::crowded($units->get($b->unit_id), Ledger::balance('birds', 'shed', ['batch_id' => $b->id])), 'figures' => array_diff_key(FlockFigures::of($b, $today), $money ? [] : array_flip(self::MONEY))]),
+                + ['days' => $days[$b->id] ?? [], 'crowded' => Standards::crowded($units->get($b->unit_id), Ledger::balance('birds', 'shed', ['batch_id' => $b->id])), 'figures' => ['missing_days' => count(Today::missing($b->only('placed_on', 'counted_from') + ['days' => $days[$b->id] ?? []], $today))]
+                    + array_diff_key(FlockFigures::of($b, $today), $money ? [] : array_flip(self::MONEY))]),
             'animals' => $animals->map->only('id', 'unit_id', 'species', 'sex', 'name', 'tag', 'breed', 'born_on', 'mother_id', 'state', 'state_since', 'milk_order'),
             'standards' => (object) Standards::rows($batches->pluck('standard_id')->filter()->unique()),
             'milk' => $animals->isEmpty() ? [] : DayBook::milk($today, $own === null ? null : $animals->pluck('id')->all()),

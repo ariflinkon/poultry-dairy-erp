@@ -130,7 +130,14 @@ final class Desk
         if ($client === 'web' && $status === 'refused') {
             return ['uuid' => $entry['uuid'], 'status' => 'refused', 'code' => $code, 'message' => $message];
         }
-        $kept = self::store($entry, $client, $device, $hash, $status, ['code' => $code, 'message' => $message], $aboutId, $spot);
+        try {
+            $kept = self::store($entry, $client, $device, $hash, $status, ['code' => $code, 'message' => $message], $aboutId, $spot);
+        } catch (UniqueConstraintViolationException $e) {
+            // The same entry, sent twice at once, was kept by the other request in the meantime.
+            $old = Operation::where('uuid', $entry['uuid'])->first() ?? throw $e;
+
+            return self::again($old, $hash);
+        }
 
         return self::answer($kept);
     }
