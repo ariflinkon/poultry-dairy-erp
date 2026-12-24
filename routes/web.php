@@ -3,6 +3,7 @@
 use App\Http\Controllers\HubController;
 use App\Http\Controllers\SharesController;
 use App\Http\Controllers\SignInController;
+use App\Http\Controllers\VetLinkController;
 use App\Http\Controllers\WebAppController;
 use App\Http\Middleware\CheckOriginUnlessBearer;
 use App\Http\Middleware\FromHub;
@@ -29,6 +30,12 @@ Route::prefix('site')->middleware(FromHub::class)->withoutMiddleware([StartSessi
 Route::middleware(['throttle:60,1,shown', PageHeaders::class])->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, CheckOriginUnlessBearer::class])->group(function () {
     Route::get('s/{secret}', [SharesController::class, 'page'])->where('secret', '[A-Za-z0-9]{40}');
     Route::get('s/{secret}/{at}', [SharesController::class, 'photo'])->where(['secret' => '[A-Za-z0-9]{40}', 'at' => '[0-3]']);
+});
+
+// The vet of a farm comes in with the farmer's link and one press.
+Route::middleware(['throttle:30,1,shown', PageHeaders::class])->group(function () {
+    Route::get('d/{secret}', [VetLinkController::class, 'page'])->where('secret', '[A-Za-z0-9]{40}');
+    Route::post('d/{secret}', [VetLinkController::class, 'enter'])->where('secret', '[A-Za-z0-9]{40}');
 });
 
 // On a developer's computer there is no geckox.net to sign in at: `php artisan dev:farm --client=web` prints a key for here.

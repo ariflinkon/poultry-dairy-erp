@@ -20,4 +20,8 @@ return [
     'animal' => ['cow' => 'Cow', 'buffalo' => 'Buffalo', 'goat' => 'Goat', 'sheep' => 'Sheep'],
     'male' => 'Male',
     'female' => 'Female',
+    'vet_door' => 'The vet\'s way into this farm',
+    'vet_what' => 'You can see the condition of the animals and birds, vaccines and treatments, and write advice and prescriptions. The money of the farm is not shown.',
+    'vet_enter' => 'Come in',
+    'vet_until' => 'The link works until :date. The farmer can close it at any time.',
 ];

@@ -3022,7 +3022,7 @@ th[aria-sort] .sort {
         color: var(--soft);
         font-weight: 500;
     }
-    & a.go {
+    & :is(a, button).go {
         display: grid;
         place-items: center;
         min-height: 3.4rem;

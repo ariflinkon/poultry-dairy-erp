@@ -16,7 +16,7 @@ abstract final class Today {
   static const _readyDays = 14, _careDays = 3;
 
   /// Days before a vaccine to buy it, and before something in the cupboard spoils.
-  static const _vaccineDays = 2, _expiryDays = 30;
+  static const _vaccineDays = 2, _expiryDays = 30, _loanDays = 3, _safetyDays = 7;
 
   static List<Json> _list(Object? v) => (v as List? ?? const []).cast<Json>();
 
@@ -67,7 +67,9 @@ abstract final class Today {
       // Of the steps of a plan only the latest one counts.
       final plan = b['plan'] is Map ? b['plan'] as Map : const {}, placed = b['placed_on'] as String;
       final age = Calc.ageDays(placedOn: placed, on: today);
+      final feed = [...(plan['feed'] as List? ?? const []).cast<Map>()];
       final steps = {
+        'feed_step': [for (final f in feed) (day: f['day'] as int, min: null as int?)],
         'widen': [for (final day in (plan['widen'] as List? ?? const [])) (day: day as int, min: null as int?)],
         'light': [
           for (final s in (plan['light'] as List? ?? const []).cast<Map>())
@@ -78,7 +80,15 @@ abstract final class Today {
         final now = all.where((s) => s.day <= age && s.day > age - _stepDays).toList();
         if (now.isEmpty) continue;
         final step = now.reduce((a, s) => s.day > a.day ? s : a);
-        add('$what:$id', Calc.addDays(placed, step.day), about: id, n: step.min);
+        add(
+          '$what:$id',
+          Calc.addDays(placed, step.day),
+          about: id,
+          n: step.min,
+          more: {
+            if (what == 'feed_step') 'what': [feed.firstWhere((f) => f['day'] == step.day)['stage']],
+          },
+        );
       }
     }
 
@@ -128,6 +138,7 @@ abstract final class Today {
     }
 
     _herd(s, set, add);
+    _books(s, add);
 
     for (final i in _list(s['items'])) {
       final left = Calc.daysLeft(stock: i['in_store'] as int, perDay: i['use_per_day'] as int? ?? 0);
@@ -181,6 +192,49 @@ abstract final class Today {
     // Older days first, then by the clock; what has no hour comes after what has one.
     String order(Json t) => '${t['due_on']} ${t['time'] ?? '99'} ${t['task']}';
     return list..sort((a, b) => order(a).compareTo(order(b)));
+  }
+
+  /// The small books: the end of an isolation, orders, silage, grass, the safety list of the week and the next due of a loan.
+  static void _books(
+    Json s,
+    void Function(String task, String due, {String? time, String? about, int? n, Json more}) add,
+  ) {
+    final today = s['today'] as String, books = s['books'] is Map ? s['books'] as Map : const {};
+    for (final (kind, task) in const [
+      ('isolate', 'isolated'), ('order', 'arrives'), ('silage', 'silage'), ('plot', 'cut'), //
+    ]) {
+      for (final r in _list(books[kind])) {
+        final until = r['until'] as String?;
+        if (r['open'] == true && until != null && until.compareTo(today) <= 0 && r['opened_on'] == null) {
+          add(
+            '$task:${r['id']}',
+            until,
+            about: (r['batch_id'] ?? r['animal_id'] ?? r['unit_id'] ?? r['party_id']) as String?,
+            more: {if (r['name'] != null) 'title': r['name']},
+          );
+        }
+      }
+    }
+    for (final r in _list(books['loan'])) {
+      if (r['open'] != true) continue;
+      var paid = (r['paid_p'] as int) + (r['interest_p'] as int);
+      final dues = _list(r['dues']).toList()..sort((a, b) => (a['on'] as String).compareTo(b['on'] as String));
+      for (final due in dues) {
+        final p = due['p'] as int, on = due['on'] as String;
+        paid -= p;
+        if (paid >= 0) continue;
+        if (on.compareTo(Calc.addDays(today, _loanDays)) <= 0) {
+          add('loan:${r['id']}', on, about: r['party_id'] as String?, n: -paid < p ? -paid : p);
+        }
+        break;
+      }
+    }
+    // The list of the week is asked for once somebody began with it.
+    final days = [for (final r in _list(books['safety'])) r['on'] as String]..sort();
+    if (days.isNotEmpty) {
+      final due = Calc.addDays(days.last, _safetyDays);
+      if (due.compareTo(today) <= 0) add('safety:week', due);
+    }
   }
 
   /// What the animals need: heat, a look after the service, drying off, calving, calves, and a cow whose milk drops.

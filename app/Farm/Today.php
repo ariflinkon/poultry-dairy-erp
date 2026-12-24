@@ -29,6 +29,10 @@ final class Today
 
     private const EXPIRY_DAYS = 30;
 
+    private const LOAN_DAYS = 3;
+
+    private const SAFETY_DAYS = 7;
+
     /** @return list<array{task: string, kind: string, due_on: string, time: ?string, about: ?string, n: ?int, title?: string, what?: list<string>}> */
     public static function tasks(array $s): array
     {
@@ -69,12 +73,12 @@ final class Today
                 $add("signal:{$b['id']}", $signal['on'], null, $b['id'], null, array_diff_key($signal, ['on' => 1]));
             }
             // Of the steps of a plan only the latest one counts.
-            foreach (['widen' => array_map(fn ($day) => ['day' => $day, 'min' => null], $b['plan']['widen'] ?? []), 'light' => $b['plan']['light'] ?? []] as $what => $steps) {
+            foreach (['feed_step' => array_map(fn ($f) => ['day' => $f['day'], 'min' => null, 'stage' => $f['stage']], $b['plan']['feed'] ?? []), 'widen' => array_map(fn ($day) => ['day' => $day, 'min' => null], $b['plan']['widen'] ?? []), 'light' => $b['plan']['light'] ?? []] as $what => $steps) {
                 $age = Calc::ageDays($b['placed_on'], $today);
                 $steps = array_filter($steps, fn ($s) => $s['day'] <= $age && $s['day'] > $age - self::STEP_DAYS);
                 if ($steps !== []) {
                     $step = array_reduce($steps, fn ($a, $s) => $a === null || $s['day'] > $a['day'] ? $s : $a);
-                    $add("$what:{$b['id']}", Calc::addDays($b['placed_on'], $step['day']), null, $b['id'], $step['min']);
+                    $add("$what:{$b['id']}", Calc::addDays($b['placed_on'], $step['day']), null, $b['id'], $step['min'], isset($step['stage']) ? ['what' => [$step['stage']]] : []);
                 }
             }
         }
@@ -119,6 +123,7 @@ final class Today
         }
 
         self::herd($s, $add);
+        self::books($s, $add);
 
         foreach ($s['items'] ?? [] as $i) {
             $left = Calc::daysLeft($i['in_store'], $i['use_per_day'] ?? 0);
@@ -157,6 +162,38 @@ final class Today
         usort($list, fn ($a, $b) => [$a['due_on'], $a['time'] ?? '99', $a['task']] <=> [$b['due_on'], $b['time'] ?? '99', $b['task']]);
 
         return $list;
+    }
+
+    /** The small books: the end of an isolation, orders, silage, grass, the safety list of the week and the next due of a loan. */
+    private static function books(array $s, callable $add): void
+    {
+        $today = $s['today'];
+        foreach (['isolate' => 'isolated', 'order' => 'arrives', 'silage' => 'silage', 'plot' => 'cut'] as $kind => $task) {
+            foreach ($s['books'][$kind] ?? [] as $r) {
+                if ($r['open'] && ($r['until'] ?? null) !== null && $r['until'] <= $today && ! isset($r['opened_on'])) {
+                    $add("$task:{$r['id']}", $r['until'], null, $r['batch_id'] ?? $r['animal_id'] ?? $r['unit_id'] ?? $r['party_id'] ?? null, null, isset($r['name']) ? ['title' => $r['name']] : []);
+                }
+            }
+        }
+        foreach ($s['books']['loan'] ?? [] as $r) {
+            $paid = $r['paid_p'] + $r['interest_p'];
+            $dues = $r['dues'] ?? [];
+            usort($dues, fn ($a, $b) => $a['on'] <=> $b['on']);
+            foreach ($r['open'] ? $dues : [] as $due) {
+                $paid -= $due['p'];
+                if ($paid < 0) {
+                    if ($due['on'] <= Calc::addDays($today, self::LOAN_DAYS)) {
+                        $add("loan:{$r['id']}", $due['on'], null, $r['party_id'], min(-$paid, $due['p']));
+                    }
+                    break;
+                }
+            }
+        }
+        // The list of the week is asked for once somebody began with it.
+        $last = max(['', ...array_column($s['books']['safety'] ?? [], 'on')]);
+        if ($last !== '' && ($due = Calc::addDays($last, self::SAFETY_DAYS)) <= $today) {
+            $add('safety:week', $due);
+        }
     }
 
     /** What the animals need: heat, a look after the service, drying off, calving, calves, and a cow whose milk drops. */

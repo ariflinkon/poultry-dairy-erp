@@ -60,11 +60,17 @@ class SharesController extends Controller
     {
         $me = app(CurrentFarm::class)->membership();
         $share = Share::find($request->validate(['id' => 'required|uuid'])['id']);
-        if (! $me->can('sell') || ! $share) {
+        if (! $me->can($share?->kind === VetLinkController::KIND ? 'people' : 'sell') || ! $share) {
             return $this->no($share ? 'not_allowed' : 'not_found', $share ? 403 : 404);
         }
-        $share->update(['revoked_at' => now()]);
         $token = $request->attributes->get('token');
+        if ($share->kind === VetLinkController::KIND) {
+            VetLinkController::close($share);
+            Desk::note('vet.end', ['id' => $share->id, 'name' => $share->data['name']], $token->client, $token->device);
+
+            return response()->json(['ok' => true]);
+        }
+        $share->update(['revoked_at' => now()]);
         Desk::note('share.end', ['id' => $share->id, 'animal_id' => $share->about_id], $token->client, $token->device);
 
         return response()->json(['ok' => true]);
@@ -91,7 +97,7 @@ class SharesController extends Controller
 
     private function find(string $secret): ?Share
     {
-        return Share::withoutGlobalScope('farm')->where('token_hash', hash('sha256', $secret))->whereNull('revoked_at')->where('expires_at', '>', now())->first();
+        return Share::withoutGlobalScope('farm')->where('kind', 'animal_sale')->where('token_hash', hash('sha256', $secret))->whereNull('revoked_at')->where('expires_at', '>', now())->first();
     }
 
     private function no(string $code, int $status): JsonResponse

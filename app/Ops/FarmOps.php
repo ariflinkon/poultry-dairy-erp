@@ -24,6 +24,8 @@ class FarmOps
         'settings.species' => 'array:buffalo,goat,sheep', 'settings.species.*' => 'array:cycle_days,gestation_days,dry_days,check_days,wait_days', 'settings.species.*.*' => 'nullable|integer|between:1,400',
         'settings.high_ml' => 'nullable|integer|between:500,60000', 'settings.wean_days' => 'nullable|integer|between:20,365', 'settings.open_day_p' => 'nullable|integer|min:0',
         'settings.milk_price' => 'nullable|array:base_p,fat_x100,step_p', 'settings.milk_price.*' => 'integer|min:0', 'settings.vet_phone' => 'nullable|string|max:20',
+        'settings.share_prices' => 'boolean', 'settings.cow_worth' => 'nullable|array:months,end_p', 'settings.cow_worth.months' => 'required_with:settings.cow_worth|integer|between:1,240', 'settings.cow_worth.end_p' => 'nullable|integer|min:0',
+        'district' => 'nullable|string|max:40', 'upazila' => 'nullable|string|max:60',
         'settings.signal_percent' => 'integer|between:5,50', 'settings.bag_kg' => 'integer|between:1,100', 'settings.unusual_times' => 'integer|between:2,20',
         'settings.manager_sale_limit_p' => 'nullable|integer|min:0',
         'settings.feed_unit' => 'in:bag,kg,mon', 'settings.egg_unit' => 'in:piece,hali,dozen,tray', 'settings.mon_g' => 'integer|between:37000,42000',

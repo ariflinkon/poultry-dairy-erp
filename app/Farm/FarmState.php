@@ -3,6 +3,7 @@
 namespace App\Farm;
 
 use App\Calc\Calc;
+use App\Http\Controllers\VetLinkController;
 use App\Models\Animal;
 use App\Models\Batch;
 use App\Models\BatchPlan;
@@ -15,6 +16,8 @@ use App\Models\LedgerLine;
 use App\Models\Membership;
 use App\Models\Operation;
 use App\Models\Party;
+use App\Models\Record;
+use App\Models\Share;
 use App\Models\StockLot;
 use App\Models\Task;
 use App\Models\TaskMark;
@@ -41,7 +44,7 @@ final class FarmState
         $state = [
             'today' => $today,
             'me' => ['id' => $member->id, 'name' => $member->user->name, 'role' => $member->role, 'can' => self::abilities($member)],
-            'farm' => $farm->only('name', 'kinds', 'mode') + ['settings' => $money ? $farm->settings : array_diff_key($farm->settings ?? [], ['manager_sale_limit_p' => 1])],
+            'farm' => $farm->only('name', 'kinds', 'mode', 'district', 'upazila', 'locked_until') + ['settings' => $money ? $farm->settings : array_diff_key($farm->settings ?? [], ['manager_sale_limit_p' => 1])],
             'breeds' => Standards::breeds($farm->kinds),
         ];
         if (! $member->can('see.production')) {
@@ -86,9 +89,10 @@ final class FarmState
         // Who sells or buys picks a name. What that person owes is for those who may see debts.
         if ($member->can('sell') || $member->can('buy') || $member->can('see.debts')) {
             $owes = $member->can('see.debts');
+            $ages = $owes ? Books::ages($today) : collect();
             $debts = $owes ? LedgerBalance::where('ledger', 'money')->whereIn('account', ['payable', 'receivable'])->get()->groupBy('party_id') : collect();
             $state['parties'] = Party::orderBy('name')->get()->map(fn ($p) => $p->only('id', 'kind', 'name') + (! $owes ? [] : $p->only('phone', 'credit_limit_p')
-                + ['we_owe_p' => -(int) $debts->get($p->id)?->firstWhere('account', 'payable')?->qty, 'owes_us_p' => (int) $debts->get($p->id)?->firstWhere('account', 'receivable')?->qty]));
+                + ['we_owe_p' => -(int) $debts->get($p->id)?->firstWhere('account', 'payable')?->qty, 'owes_us_p' => (int) $debts->get($p->id)?->firstWhere('account', 'receivable')?->qty, 'age' => ($ages[$p->id]['leftP'] ?? 0) > 0 ? $ages[$p->id] : null]));
         }
         if ($money) {
             $state['purses'] = LedgerBalance::where('ledger', 'money')->whereIn('account', ['cash', 'bkash', 'nagad', 'bank'])->pluck('qty', 'account');
@@ -104,6 +108,13 @@ final class FarmState
             $state['people'] = Membership::with('user')->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>', now()))->orderBy('id')->get()
                 ->map(fn ($m) => $m->only('id', 'role', 'unit_ids', 'extra') + ['name' => $m->user->name, 'phone' => $m->user->phone, 'pin' => $m->pin_hash !== null]);
         }
+        $state['books'] = self::books($member, $own, $today);
+        // A price is for those who sell or see the money.
+        $state['around'] = array_diff_key(Around::of($farm, $today), $money || $member->can('sell') ? [] : ['market' => 1, 'farmers' => 1]);
+        if ($member->can('people')) {
+            $state['links'] = Share::where('kind', VetLinkController::KIND)->whereNull('revoked_at')->where('expires_at', '>', now())->orderBy('expires_at')->get()
+                ->map(fn ($l) => ['id' => $l->id, 'name' => $l->data['name'], 'until' => Calc::dhakaDate($l->expires_at->timestamp)]);
+        }
         if ($own === null) {
             $state['day'] = DayBook::day($today, $money);
         }
@@ -111,6 +122,21 @@ final class FarmState
         $state['today_tasks'] = Today::tasks(json_decode(json_encode($state), true));
 
         return $state;
+    }
+
+    /** The small books: what is still open, and what was written in the last months. */
+    private static function books(Membership $member, ?array $own, string $today): object
+    {
+        $health = $member->can('see.health') || $member->can('look');
+        $sees = fn (string $kind) => match ($kind) {
+            'loan', 'machine', 'partner', 'own' => $member->can('see.money'),
+            'statement' => $member->can('see.debts'), 'customer' => $member->can('sell'), 'order', 'recipe', 'nutrient' => $member->can('buy'),
+            'sick', 'inquiry', 'advice' => $health, default => true,
+        };
+
+        return (object) Record::with('batch:id,unit_id', 'animal:id,unit_id')->where(fn ($q) => $q->where('open', true)->orWhere('on', '>=', Calc::addDays($today, -120)))->orderByDesc('on')->orderByDesc('created_at')->limit(1500)->get()
+            ->filter(fn ($r) => $sees($r->kind) && ($own === null || ($unit = $r->unit_id ?? $r->batch?->unit_id ?? $r->animal?->unit_id) === null || in_array($unit, $own, true)))
+            ->map(fn ($r) => ['kind' => $r->kind] + $r->only('id', 'on', 'until', 'open', 'unit_id', 'batch_id', 'animal_id', 'party_id') + $r->data)->groupBy('kind')->map->values()->all();
     }
 
     private static function vaccinations(array $batches, Collection $animals, bool $all, string $today): array

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AccessToken;
+use App\Models\Membership;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -14,7 +15,14 @@ class WebAppController extends Controller
     {
         $secret = $request->session()->get('farm_token');
         $token = $secret ? AccessToken::find($secret) : null;
-        if (! $token || $token->revoked_at) {
+        $ended = ! $token || $token->revoked_at || Membership::withoutGlobalScope('farm')->find($token->membership_id)?->ends_at?->isPast();
+        if ($ended && $request->session()->pull('guest')) {
+            $request->session()->forget('farm_token');
+
+            // A vet has no account to sign in with; the farmer gives a new link.
+            return response()->view('share-ended', status: 404)->header('Cache-Control', 'no-store, private');
+        }
+        if ($ended) {
             // An old key would send the person around in a circle between here and the sign-in.
             $request->session()->forget(['farm_token', 'hub_id']);
 

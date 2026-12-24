@@ -1892,6 +1892,240 @@
      "n": 10
     }
    ]
+  },
+  {
+   "id": "F070 F089 F098 F087 the small books: an isolation that ends, an order, silage that is open already, grass, and the list of the week",
+   "state": {
+    "today": "2027-02-01",
+    "me": {
+     "id": 1,
+     "can": [
+      "daily"
+     ]
+    },
+    "farm": {
+     "settings": null
+    },
+    "batches": [],
+    "animals": [],
+    "books": {
+     "isolate": [
+      {
+       "id": "i",
+       "open": true,
+       "until": "2027-02-01",
+       "animal_id": "c"
+      },
+      {
+       "id": "i2",
+       "open": false,
+       "until": "2027-01-01",
+       "animal_id": "c"
+      },
+      {
+       "id": "i3",
+       "open": true,
+       "until": null,
+       "animal_id": "c"
+      }
+     ],
+     "order": [
+      {
+       "id": "o",
+       "open": true,
+       "until": "2027-01-30",
+       "party_id": "p"
+      }
+     ],
+     "silage": [
+      {
+       "id": "s",
+       "open": true,
+       "until": "2027-01-10",
+       "opened_on": "2027-01-11",
+       "name": "S"
+      }
+     ],
+     "plot": [
+      {
+       "id": "l",
+       "open": true,
+       "until": "2027-02-01",
+       "name": "N"
+      },
+      {
+       "id": "l2",
+       "open": true,
+       "until": "2027-02-02",
+       "name": "N"
+      }
+     ],
+     "safety": [
+      {
+       "id": "w",
+       "on": "2027-01-10"
+      },
+      {
+       "id": "w2",
+       "on": "2027-01-25"
+      }
+     ]
+    }
+   },
+   "out": [
+    {
+     "task": "arrives:o",
+     "kind": "arrives",
+     "due_on": "2027-01-30",
+     "time": null,
+     "about": "p",
+     "n": null
+    },
+    {
+     "task": "cut:l",
+     "kind": "cut",
+     "due_on": "2027-02-01",
+     "time": null,
+     "about": null,
+     "n": null,
+     "title": "N"
+    },
+    {
+     "task": "isolated:i",
+     "kind": "isolated",
+     "due_on": "2027-02-01",
+     "time": null,
+     "about": "c",
+     "n": null
+    },
+    {
+     "task": "safety:week",
+     "kind": "safety",
+     "due_on": "2027-02-01",
+     "time": null,
+     "about": null,
+     "n": null
+    }
+   ]
+  },
+  {
+   "id": "F099 the next due of a loan, a part of which was paid; a due in four days is not asked for yet",
+   "state": {
+    "today": "2027-02-01",
+    "me": {
+     "id": 1,
+     "can": [
+      "daily"
+     ]
+    },
+    "farm": {
+     "settings": null
+    },
+    "batches": [],
+    "animals": [],
+    "books": {
+     "loan": [
+      {
+       "id": "a",
+       "open": true,
+       "party_id": "p",
+       "paid_p": 9000,
+       "interest_p": 3000,
+       "dues": [
+        {
+         "on": "2027-02-03",
+         "p": 10000
+        },
+        {
+         "on": "2027-01-03",
+         "p": 10000
+        }
+       ]
+      },
+      {
+       "id": "b",
+       "open": true,
+       "party_id": "p",
+       "paid_p": 0,
+       "interest_p": 0,
+       "dues": [
+        {
+         "on": "2027-02-05",
+         "p": 10000
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "out": [
+    {
+     "task": "loan:a",
+     "kind": "loan",
+     "due_on": "2027-02-03",
+     "time": null,
+     "about": "p",
+     "n": 8000
+    }
+   ]
+  },
+  {
+   "id": "F066 on day 11 the finisher begins",
+   "state": {
+    "today": "2027-02-01",
+    "me": {
+     "id": 1,
+     "can": [
+      "daily"
+     ]
+    },
+    "farm": {
+     "settings": null
+    },
+    "batches": [
+     {
+      "id": "b",
+      "state": "running",
+      "placed_on": "2027-01-21",
+      "counted_from": "2027-02-01",
+      "days": [
+       {
+        "on": "2027-02-01",
+        "written": true
+       }
+      ],
+      "figures": {
+       "avg_on": "2027-01-31"
+      },
+      "plan": {
+       "feed": [
+        {
+         "day": 10,
+         "stage": "grower"
+        },
+        {
+         "day": 11,
+         "stage": "finisher"
+        }
+       ]
+      }
+     }
+    ],
+    "animals": []
+   },
+   "out": [
+    {
+     "task": "feed_step:b",
+     "kind": "feed_step",
+     "due_on": "2027-02-01",
+     "time": null,
+     "about": "b",
+     "n": null,
+     "what": [
+      "finisher"
+     ]
+    }
+   ]
   }
  ]
 }

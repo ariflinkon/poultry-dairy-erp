@@ -36,7 +36,9 @@ class EnterFarm
         $this->farm->enter($member);
         Hub::freshen(Farm::findOrFail($member->farm_id)->account);
         app()->setLocale($member->user->locale);
-        if (! License::covers($token->client)) {
+        // A vet with a link comes in by the browser, also when the farm itself bought only the phone app.
+        $guest = $member->role === 'vet' && $member->ends_at !== null;
+        if (! $guest && ! License::covers($token->client)) {
             // No price and no link to buy: the stores do not allow it inside the app.
             return $this->no($token->client === 'app' ? 'app_not_in_package' : 'web_not_in_package', 403);
         }

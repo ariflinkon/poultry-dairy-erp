@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\BooksController;
 use App\Http\Controllers\EntriesController;
 use App\Http\Controllers\FarmsController;
 use App\Http\Controllers\FilesController;
@@ -8,6 +9,7 @@ use App\Http\Controllers\PapersController;
 use App\Http\Controllers\PeopleController;
 use App\Http\Controllers\SharesController;
 use App\Http\Controllers\SignInController;
+use App\Http\Controllers\VetLinkController;
 use App\Http\Middleware\EnterFarm;
 use Illuminate\Support\Facades\Route;
 
@@ -26,6 +28,8 @@ Route::prefix('v1')->middleware(['throttle:farm', EnterFarm::class])->group(func
     Route::get('files/{id}', [FilesController::class, 'show'])->whereUuid('id');
     Route::post('shares', [SharesController::class, 'store']);
     Route::post('shares/end', [SharesController::class, 'end']);
+    Route::post('vet-links', [VetLinkController::class, 'store']);
+    Route::get('books/{what}', BooksController::class)->whereIn('what', ['profit', 'balance', 'buyers', 'feeds', 'party', 'antibiotics', 'excel']);
     Route::middleware('throttle:20,1,papers')->group(function () {
         Route::get('papers/animal/{id}', [PapersController::class, 'animal'])->whereUuid('id');
         Route::get('papers/farm', [PapersController::class, 'farm']);
