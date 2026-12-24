@@ -3,9 +3,6 @@ import { Core, Say, tr } from '../core';
 import { call, Trouble, useFarm, type HistoryRow, type Waiting } from '../farm';
 import { Ask, Band, Button, cx, Empty, Failed, Loading, Panel, Pic, useOpen } from '../parts';
 
-// What a person can take back. The rest is changed on its own page.
-const correctable = ['batch.daily', 'batch.weigh', 'batch.sell', 'eggs.collect', 'eggs.out', 'milk.record', 'milk.use', 'milk.sell', 'stock.buy', 'expense.add', 'debt.pay', 'purse.move'];
-
 const stateWords = (status: string) =>
     ({ reversed: tr('বাতিল করা হয়েছে', 'taken back'), review: tr('সিদ্ধান্তের অপেক্ষায়', 'waiting for a decision'), refused: tr('নেওয়া হয়নি', 'not taken') })[status];
 
@@ -14,7 +11,7 @@ const arrived = (r: HistoryRow) => Core.calc<string>('dhakaDate', { utcSeconds: 
 
 /** Who wrote or changed what, and when (F137). Nothing here can be deleted; a mistake is corrected by a new line. */
 export function HistoryList({ type, person, day }: { type?: string; person?: number; day?: string }) {
-    const { s, can, write, tell } = useFarm();
+    const { s, write, tell } = useFarm();
     const open = useOpen();
     const [rows, setRows] = useState<HistoryRow[] | null>(null);
     const [more, setMore] = useState(false);
@@ -74,7 +71,7 @@ export function HistoryList({ type, person, day }: { type?: string; person?: num
                             {rows.filter((r) => arrived(r) === on).map((r) => {
                                 const said = Core.entry(r.type, Array.isArray(r.data) ? {} : r.data);
                                 const state = stateWords(r.status);
-                                const may = r.status === 'done' && correctable.includes(r.type) && (can('accept') || (can('daily') && r.work_date === s.today));
+                                const may = r.may_undo;
                                 return (
                                     <tr key={r.id} className={cx(state && 'dim')}>
                                         <td className="what"><Pic name={said.icon} size={26} /><span><b>{said.title}</b>{said.under && <small>{said.under}</small>}{r.work_date !== on && <small>{tr(`${Say.when(r.work_date)}-এর হিসাবে`, `for ${Say.when(r.work_date)}`)}</small>}{state && <small className="watch">{state}</small>}</span></td>

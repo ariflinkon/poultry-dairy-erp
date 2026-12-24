@@ -28,7 +28,21 @@ export type Hatch = {
     id: string; species: string; name: string | null; batch_id: string | null; eggs: number; set_on: string; days: number; check_day: number;
     clear: number | null; dead: number | null; hatched: number | null; weak: number | null; checked_on: string | null; hatched_on: string | null;
 };
-export type Party = { id: string; kind: string; name: string };
+export type Party = { id: string; kind: string; name: string; phone?: string | null; credit_limit_p?: number | null; we_owe_p?: number; owes_us_p?: number; age?: Record<'to30' | 'to60' | 'to90' | 'over90', number> | null };
+export type Vaccination = {
+    id: string; batch_id: string | null; animal_id: string | null; species: string | null; name: string; way: string | null; due_on: string; until_on: string | null;
+    source: string | null; state: 'due' | 'done' | 'skipped'; done_on: string | null;
+};
+/** Without the right to see health there are only the days of the lock. */
+export type Hold = {
+    id: string; batch_id: string | null; animal_id: string | null; starts_on: string; last_dose_on: string; meat_days: number | null; milk_days: number | null; egg_days: number | null;
+    medicine?: string; reason?: string | null; dose?: string | null; antibiotic?: boolean; advised_by?: string | null; period_source?: string | null; state?: string; vet?: boolean;
+};
+export type Price = { what: string; low_p: number; high_p: number; on?: string; source?: string; farms?: number };
+export type Around = {
+    weather: { source: string; days: { on: string; low_c10: number; high_c10: number }[] } | null; market?: Price[]; farmers?: Price[];
+    alerts: { id: number; title: string; words?: string | null; on: string; source: string }[]; services: { id: number; name: string; what: string; phone: string | null; upazila: string | null }[];
+};
 export type Animal = {
     id: string; unit_id: string | null; species: string; sex: string; name: string | null; tag: string | null; breed: string | null;
     born_on: string | null; state: string; state_since: string | null; milk_order: number | null;
@@ -43,22 +57,22 @@ export type Lap = { from: string; weeks: [number, number][] };
 export type Service = { id: string; animal_id: string; served_on: string; state: string; ended_on: string | null; sire: string | null; sire_id: string | null; breed: string | null; way: string; technician_id: string | null; cost_p?: number | null };
 export type Left = Animal & { income_p?: number };
 export type Share = { id: string; about_id: string; until: string };
-export type Item = { id: string; kind: string; name: string; pack: number | null; price_p?: number | null; in_store: number; use_per_day: number };
+export type Item = { id: string; kind: string; name: string; pack: number | null; price_p?: number | null; in_store: number; use_per_day: number; maker?: string | null; cold?: boolean; low_qty?: number | null; value_p?: number; expires_on?: string | null };
 export type Milking = { on: string; session: 'am' | 'pm'; cows: Record<string, number>; total_ml: number };
 export type Person = { id: number; name: string; role: string; phone: string | null; unit_ids: string[] | null; extra: string[] | null; pin: boolean };
 export type Waiting = { id: number; type: string; work_date: string; data: Record<string, unknown>; status: string; who: string | null; code: string | null; message: string };
-export type FileRow = { id: string; kind: string; unit_id: string | null; batch_id: string | null; animal_id: string | null; work_date: string; note: string | null; part?: 'face' | 'left' | 'right' | null };
+export type FileRow = { id: string; kind: string; unit_id: string | null; batch_id: string | null; animal_id: string | null; about_id?: string | null; work_date: string; note: string | null; part?: 'face' | 'left' | 'right' | null };
 export type State = {
     today: string;
     me: { id: number; name: string; role: string; can: string[] };
-    farm: { name: string; kinds: string[]; mode: string; settings: Record<string, unknown> | unknown[] | null };
+    farm: { name: string; district?: string | null; upazila?: string | null; kinds: string[]; mode: string; settings: Record<string, unknown> | unknown[] | null };
     breeds: { kind: string; code: string; name: string }[];
-    units?: Unit[]; batches?: Batch[]; animals?: Animal[]; items?: Item[]; milk?: Milking[]; people?: Person[]; past?: Past[]; plans?: BatchPlan[]; hatches?: Hatch[]; parties?: Party[]; services?: Service[]; calvings?: { id: string; animal_id: string; placenta: string }[]; gone?: Left[]; shares?: Share[]; milk_days?: { on: string }[]; tank_ml?: number; milk_price_p?: number | null; waiting?: Waiting[]; files?: FileRow[];
+    units?: Unit[]; batches?: Batch[]; animals?: Animal[]; items?: Item[]; milk?: Milking[]; people?: Person[]; past?: Past[]; plans?: BatchPlan[]; hatches?: Hatch[]; vaccinations?: Vaccination[]; vaccine_plans?: { id: number; name: string; source: string; kinds: string[] }[]; holds?: Hold[]; books?: Record<string, Record<string, unknown>[]>; around?: Around; links?: { id: string; name: string; until: string }[]; parties?: Party[]; services?: Service[]; calvings?: { id: string; animal_id: string; placenta: string }[]; gone?: Left[]; shares?: Share[]; milk_days?: { on: string }[]; tank_ml?: number; milk_price_p?: number | null; waiting?: Waiting[]; files?: FileRow[];
     standards?: Record<string, { days?: { day: number; weight_g?: number | null; temp_c10?: number | null; light_min?: number | null }[]; source?: string }>;
     purses?: Record<string, number>;
     day?: { on: string; dead: number; culled: number; feed_g: number; eggs: number; milk_ml: number; cost_p?: number; income_p?: number };
 };
-export type HistoryRow = { id: number; type: string; work_date: string; status: string; who: string | null; user_id: number; at: number; written_at: number | null; data: Record<string, unknown> };
+export type HistoryRow = { id: number; type: string; work_date: string; status: string; who: string | null; user_id: number; at: number; written_at: number | null; data: Record<string, unknown>; may_undo: boolean };
 
 // ---- talking to the server
 

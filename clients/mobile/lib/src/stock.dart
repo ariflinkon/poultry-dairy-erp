@@ -197,7 +197,11 @@ class _MilkRoundPageState extends State<MilkRoundPage> {
     final here = Here.of(context), houses = Shelf.of(here.farm, 'customer').where((r) => r['open'] == true).toList();
     int ml(Json h) => _other[h['id']] ?? h['${_session}_ml'] as int;
     final sum = houses.fold(0, (a, h) => a + ml(h));
-    final held = Holds.on(here.list('holds'), product: 'milk', date: _day);
+    final held = here
+        .list('animals')
+        .any(
+          (a) => Holds.on(here.list('holds'), product: 'milk', date: _day, animalId: a['id'] as String).isNotEmpty,
+        );
     return Sheet(
       title: tr('বাড়ি বাড়ি দুধ', 'Milk round'),
       under: tr('মোট ${Units.litre(sum)}', '${Units.litre(sum)} in all'),
@@ -229,7 +233,7 @@ class _MilkRoundPageState extends State<MilkRoundPage> {
             _other.clear();
           }),
         ),
-        if (held.isNotEmpty)
+        if (held)
           Small(
             tr(
               'কোনো গাভীর ওষুধের মেয়াদ চলছে। তার দুধ যেন এই পাত্রে না থাকে।',

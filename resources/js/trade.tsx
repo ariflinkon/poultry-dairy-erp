@@ -17,7 +17,7 @@ export function useWith(id: string | null = null): [With, (w: With) => void] {
 export const partyId = (w: With) => w.id ?? (w.name.trim() ? w.fresh : null);
 export const partyEntry = (w: With, kind: string): Entry[] => (w.id === null && w.name.trim() ? [{ type: 'party.save', data: { id: w.fresh, kind, name: w.name.trim() } }] : []);
 
-export function WithField({ kind, chosen, onChange, must }: { kind: string; chosen: With; onChange: (w: With) => void; must?: boolean }) {
+export function WithField({ kind, chosen, onChange, must, title }: { kind: string; chosen: With; onChange: (w: With) => void; must?: boolean; title?: string }) {
     const { s, can } = useFarm();
     const all = [...(s.parties ?? [])].sort((a, b) => Number(b.kind === kind) - Number(a.kind === kind) || a.name.localeCompare(b.name, 'bn'));
     const own = all.filter((p) => p.kind === kind);
@@ -25,7 +25,7 @@ export function WithField({ kind, chosen, onChange, must }: { kind: string; chos
     return (
         <>
             <label className="field">
-                <span className="field-title">{titles(kind)}</span>
+                <span className="field-title">{title ?? titles(kind)}</span>
                 <select value={chosen.id ?? ''} onChange={(e) => onChange({ ...chosen, id: e.target.value || null })}>
                     <option value="">{must ? tr('বেছে নিন', 'Choose') : tr('না দিলেও চলে', 'Optional')}</option>
                     {(own.length ? [own, all.filter((p) => p.kind !== kind)] : [all]).flat().map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}

@@ -72,7 +72,7 @@ for (let ago = 29; ago >= 1; ago--) {
   write(ago, 'milk.use', { way: 'calf', ml: young });
   write(ago, 'milk.use', { way: 'home', ml: home });
   // One sale was never written.
-  if (ago !== 4) write(ago, 'milk.sell', { ml: Math.floor((whole.get(ago) - young - home) / 500) * 500, price_p: 5800 + luck(4) * 50, party_id: centre });
+  if (ago !== 4) write(ago, 'milk.sell', { ml: Math.floor((whole.get(ago) - young - home - (ago === 1 ? 3000 : 0) - (ago < 7 ? gives(cows[0], ago) + 500 : 0)) / 500) * 500, price_p: 5800 + luck(4) * 50, party_id: centre });
 }
 for (const [ago, own, theirs] of [[9, 412, 405], [6, 408, 380], [2, 415, 415]]) {
   write(ago, 'milk.test', { source: 'own', fat_x100: own, snf_x100: 840 });
@@ -161,6 +161,49 @@ write(1, 'plan.save', { id: randomUUID(), kind: 'broiler', birds: 1200, place_on
 write(2, 'task.save', { id: randomUUID(), title: 'পানির পাইপ পরিষ্কার', due_on: day(0), time: '16:00' });
 write(4, 'person.save', { name: 'রহিম', role: 'worker', unit_ids: [sheds[0].id, sheds[1].id] });
 write(4, 'person.save', { name: 'কামাল হোসেন', role: 'manager', extra: ['see.money'] });
+
+// Health, the store and the small books. The periods and the vaccines are examples and say so.
+const example = 'উদাহরণ, আসল নয়';
+const [feedDealer, shop, house1, house2, lender] = Array.from({ length: 5 }, randomUUID);
+for (const [id, kind, name, more] of [[feedDealer, 'dealer', 'নমুনা ফিড ডিলার', { phone: '01700000001' }], [shop, 'buyer', 'নমুনা ডিমের আড়ত', { phone: '01700000002', credit_limit_p: 3000000 }], [house1, 'buyer', 'নমুনা বাড়ি ১', {}], [house2, 'buyer', 'নমুনা বাড়ি ২', {}], [lender, 'lender', 'নমুনা সমিতি', {}]]) write(420, 'party.save', { id, kind, name, ...more });
+const [drug, dose, maize, soya, mixed] = Array.from({ length: 5 }, randomUUID);
+write(60, 'item.save', { id: drug, kind: 'medicine', name: 'নমুনা ওষুধ ক', pack: 100, low_qty: 60, cold: true });
+write(60, 'stock.buy', { item_id: drug, qty: 100, cost_p: 90000, expires_on: day(-18) });
+write(60, 'item.save', { id: dose, kind: 'vaccine', name: 'নমুনা টিকা খ', pack: 1000, cold: true });
+write(60, 'stock.buy', { item_id: dose, qty: 3000, cost_p: 150000, expires_on: day(-90) });
+for (const [id, name, kg, price] of [[maize, 'ভুট্টা', 900, 3400], [soya, 'সয়াবিন খৈল', 350, 6200]]) {
+  write(45, 'item.save', { id, kind: 'feed', name, pack: 50000 });
+  write(45, 'stock.buy', { item_id: id, qty: kg * 1000, cost_p: kg * price, paid_p: 0, party_id: feedDealer });
+}
+write(45, 'item.save', { id: mixed, kind: 'feed', name: 'নিজের মিশ্রণ' });
+write(44, 'recipe.save', { id: randomUUID(), name: 'নিজের মিশ্রণ', item_id: mixed, lines: [{ item_id: maize, g: 60000 }, { item_id: soya, g: 25000 }] });
+for (const [item_id, values] of [[maize, { protein: 850, energy: 3300 }], [soya, { protein: 4400, energy: 2300 }]]) write(44, 'nutrient.save', { id: randomUUID(), item_id, values, source: example });
+write(44, 'farm.save', { district: 'Gazipur', settings: { mix_limits: [{ name: 'নমুনা খাদ্য', source: example, least: { protein: 1800, energy: 2800 } }] } });
+write(20, 'debt.pay', { party_id: feedDealer, way: 'give', amount_p: 2000000, account: 'cash' });
+write(8, 'statement.save', { id: randomUUID(), party_id: feedDealer, lines: [{ on: day(45), p: 3060000 }, { on: day(44), p: 2170000 }, { on: day(30), p: 450000 }, { on: day(20), p: -2000000 }] });
+write(9, 'eggs.out', { batch_id: layers, grade: 'good', pieces: 500, way: 'sold', price_p: 1040000, paid_p: 200000, party_id: shop });
+for (const id of [house1, house2]) write(30, 'customer.save', { id: randomUUID(), party_id: id, am_ml: id === house1 ? 2000 : 1000, pm_ml: 1000, price_p: 8000 });
+write(1, 'milk.round', { session: 'am', lines: [{ party_id: house1, ml: 2000, price_p: 8000 }, { party_id: house2, ml: 1000, price_p: 8000 }] });
+write(150, 'loan.save', { id: randomUUID(), party_id: lender, amount_p: 20000000, account: 'cash', dues: [60, 0, -28, -88].map((n) => ({ on: day(n - 5), p: 5250000 })) });
+write(400, 'machine.save', { id: randomUUID(), what: 'machine', name: 'জেনারেটর', price_p: 8500000, months: 60, end_p: 1000000, account: 'cash' });
+const healed = randomUUID();
+write(6, 'treatment.save', { id: healed, animal_id: cows[0].id, medicine: 'নমুনা ওষুধ ক', reason: 'ওলান শক্ত', dose: 'ডাক্তারের কথামতো', advised_by: 'নমুনা ডাক্তার', antibiotic: true, starts_on: day(6), last_dose_on: day(2), meat_days: 20, milk_days: 5, period_source: example, item_id: drug, used: 50 });
+write(3, 'treatment.save', { id: randomUUID(), batch_id: sheds[1].batch, medicine: 'নমুনা ওষুধ গ', reason: 'ডাক্তারের পরামর্শ', antibiotic: true, starts_on: day(3), last_dose_on: day(1), meat_days: 10, period_source: example });
+for (const [n, name] of [[210, 'নমুনা ওষুধ ক'], [150, 'নমুনা ওষুধ গ'], [142, 'নমুনা ওষুধ গ']]) write(n, 'treatment.save', { id: randomUUID(), batch_id: layers, medicine: name, antibiotic: true, advised_by: 'নমুনা ডাক্তার', starts_on: day(n), last_dose_on: day(n - 3), meat_days: 10, egg_days: 0, period_source: example });
+const vaccine = randomUUID();
+write(12, 'vaccine.save', { id: vaccine, batch_id: sheds[1].batch, name: 'নমুনা টিকা খ', due_on: day(8), way: 'পানিতে', source: example });
+write(8, 'vaccine.give', { id: vaccine, count: 1480, item_id: dose, vials: 2, lot_no: 'N-১২', cold: true, given_by: 'রহিম' });
+write(1, 'vaccine.save', { id: randomUUID(), batch_id: sheds[1].batch, name: 'নমুনা টিকা খ, দ্বিতীয়বার', due_on: day(-2), way: 'পানিতে', source: example });
+write(1, 'vaccine.save', { id: randomUUID(), batch_id: layers, name: 'নমুনা টিকা ঘ', due_on: day(-11), way: 'ইনজেকশন', source: example, repeat_days: 180 });
+write(1, 'sick.save', { id: randomUUID(), animal_id: cows[6].id, signs: ['eats_less', 'milk_less'], since: day(1), note: 'গতকাল বিকাল থেকে' });
+write(7, 'safety.save', { id: randomUUID(), checks: { footbath: true, shoes: true, rats: false, wild_birds: true, fence: true, dead_out: true, water_clean: true, visitors: false } });
+write(2, 'visitor.save', { id: randomUUID(), what: 'vehicle', who: 'ফিডের ট্রাক', other_farm: true, cleaned: true });
+write(5, 'power.save', { id: randomUUID(), minutes: 95, generator_min: 80, diesel_ml: 3500 });
+write(3, 'ration.save', { id: randomUUID(), name: 'দুধের গাভী', for: 'milking', source: example, morning: 60, lines: [{ name: 'কাঁচা ঘাস', per_100kg_g: 6000 }, { name: 'দানাদার', item_id: bran, per_litre_g: 400, fixed_g: 1000 }] });
+write(30, 'plot.save', { id: randomUUID(), name: 'পুকুরপাড়', crop: 'নেপিয়ার', area_x100: 1500, cut_days: 45, until: day(-3) });
+write(2, 'order.save', { id: randomUUID(), party_id: feedDealer, lines: [{ item_id: grower, name: 'ব্রয়লার গ্রোয়ার', qty: 1000000 }], until: day(0) });
+write(10, 'other.sell', { id: randomUUID(), what: 'dung', amount_p: 250000, paid_p: 250000, account: 'cash' });
+write(10, 'own.save', { id: randomUUID(), what: 'labour', amount_p: 1200000 });
 
 // In the order in which they happened.
 waiting.sort((a, b) => a.work_date.localeCompare(b.work_date));

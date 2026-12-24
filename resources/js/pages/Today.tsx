@@ -5,7 +5,11 @@ import { BroodForm, HatchCountForm } from '../birdforms';
 import { CalfForm, CalveForm, CheckForm, DryForm, HeatForm, PlacentaAsk } from '../cattleforms';
 import { AnimalForm, BuyFeedForm, DayForm, MilkForm, PlaceForm, WeighForm } from '../forms';
 import { Band, Button, Empty, Line, Panel, useOpen } from '../parts';
+import { EntryForm } from '../entryform';
 import { go, Link } from '../route';
+import { AroundToday } from './Around';
+import { RecordDrawer, SignalDrawer } from './Books';
+import { MedicineDrawer } from './Health';
 import { KindsForm } from './Settings';
 
 export function TodayPage() {
@@ -45,6 +49,7 @@ export function TodayPage() {
                 <div className="stack">
                     {birds && !!s.batches?.length && <ShedsToday />}
                     {cattle && !!s.animals?.length && <MilkToday />}
+                    <AroundToday />
                     {can('see.production') && !nothing && <Evening />}
                 </div>
             </div>
@@ -138,7 +143,25 @@ function Evening() {
 }
 
 // These are done by writing, so that nobody can say "done" for a number that nobody wrote.
-const byWriting = ['daily', 'missing', 'weigh', 'milk', 'place', 'candle', 'hatch', 'pregnancy', 'dry', 'placenta', 'calf', 'wean'];
+const byWriting = ['daily', 'missing', 'weigh', 'milk', 'place', 'candle', 'hatch', 'pregnancy', 'dry', 'placenta', 'calf', 'wean', 'vaccine', 'loan', 'safety'];
+
+/** What a task about health, the store or money opens. */
+function aboutBooks(t: Task & Words, can: (ability: string) => boolean) {
+    const id = t.task.split(':').at(-1)!;
+    switch (t.kind) {
+        case 'signal': return <SignalDrawer task={t} />;
+        case 'vaccine': return can('daily') ? <EntryForm type="vaccine.give" given={{ id }} under={t.title} /> : null;
+        case 'loan': return can('see.money') ? <RecordDrawer kind="loan" id={id} /> : null;
+        case 'safety': return Core.formMay('safety.save') ? <EntryForm type="safety.save" /> : null;
+        case 'stock_low': return can('buy') ? <EntryForm type="stock.buy" given={{ item_id: id }} /> : null;
+        case 'isolated': return <RecordDrawer kind="isolate" id={id} />;
+        case 'arrives': return can('buy') ? <RecordDrawer kind="order" id={id} /> : null;
+        case 'silage': return <RecordDrawer kind="silage" id={id} />;
+        case 'cut': return <RecordDrawer kind="plot" id={id} />;
+        case 'hold_ends': return can('see.health') ? <MedicineDrawer id={id} /> : null;
+        default: return null;
+    }
+}
 
 /** The form in which the work on an animal is written, when this person may write it. */
 function aboutAnimal(t: Task, a: Animal, can: (ability: string) => boolean) {
@@ -181,14 +204,13 @@ function TaskLine({ task: t }: { task: Task & Words }) {
         : batch && t.kind === 'widen' ? <BroodForm batch={batch} />
         : plan && t.kind === 'place' && can('batch.open') ? <PlaceForm plan={plan} />
         : hatch && (t.kind === 'candle' || t.kind === 'hatch') ? <HatchCountForm hatch={hatch} out={t.kind === 'hatch'} />
-        : animal ? aboutAnimal(t, animal, can)
-        : null;
-    const to = animal ? `/animal/${animal.id}` : t.kind === 'light' && batch ? `/eggs/${batch.id}` : t.kind === 'rest' ? `/unit/${t.about}` : t.kind === 'book' && can('see.production') ? '/plans' : undefined;
+        : aboutBooks(t, can) ?? (animal ? aboutAnimal(t, animal, can) : null);
+    const to = t.kind === 'hot' || t.kind === 'cold' ? '/around' : t.kind === 'expires' && can('buy') ? '/store' : t.kind === 'feed_step' && batch ? `/batch/${batch.id}` : animal ? `/animal/${animal.id}` : t.kind === 'light' && batch ? `/eggs/${batch.id}` : t.kind === 'rest' ? `/unit/${t.about}` : t.kind === 'book' && can('see.production') ? '/plans' : undefined;
     const late = t.due_on < s.today;
     return (
         <Line icon={t.icon} title={t.title} under={t.under} tone={late ? 'watch' : 'soft'} value={t.kind === 'missing' ? null : late ? Say.when(t.due_on) : t.time ? Say.clock(t.time) : null}
             to={form ? undefined : to}
-            onClick={form && (animal || can('daily') || t.kind === 'feed_low') ? () => open(form) : undefined}
+            onClick={form ? () => open(form) : undefined}
             after={
                 !byWriting.includes(t.kind) && can('daily') ? (
                     <span className="row-buttons">

@@ -8,6 +8,7 @@ import { Photos, Portraits } from '../Photos';
 import { Link, usePath } from '../route';
 import { CowRing, HerdWheel, ringOf, Rump, TwoLines, Udder } from '../signs/Cattle';
 import { Gone } from './FarmPages';
+import { MedicinesPart } from './Health';
 
 /** The pages about cattle stand beside each other, so that the list at the side stays short. */
 export function HerdTabs() {
@@ -200,6 +201,7 @@ export function AnimalPage({ id }: { id: string }) {
                     <MilkOf animal={a} />
                     <GrowthOf animal={a} grown={grown} />
                     <LifeOf animal={a} />
+                    <MedicinesPart about={id} />
                     <Photos field="animal_id" id={id} />
                 </div>
                 <div className="stack">

@@ -272,7 +272,8 @@ table {
     align-items: center;
     gap: 0.75rem;
     margin: 0 -0.75rem 0.25rem;
-    min-height: 5.5rem;
+    min-height: 5rem;
+    flex: none;
     padding: 0.75rem 1rem 1.1rem;
     /* Sheets of tin, with a seam between them, down to the eaves. */
     background:
@@ -307,7 +308,21 @@ table {
         outline-offset: -5px;
     }
 }
+/* On a low screen only the names of the pages move; the farm, writing and signing out stay. */
+.places {
+    flex: 1;
+    display: grid;
+    align-content: start;
+    gap: 0.75rem;
+    min-height: 0;
+    margin-inline: -0.35rem;
+    padding: 0.2rem 0.35rem;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgb(243 237 225 / 0.28) transparent;
+}
 .write {
+    flex: none;
     width: 100%;
     anchor-name: --write;
 }
@@ -462,6 +477,10 @@ table {
 
     &.wide-left {
         grid-template-columns: minmax(0, 7fr) minmax(0, 6fr);
+    }
+    /* Six columns of money stand beside the other card only where both have room. */
+    &.debts {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 44rem), 1fr));
     }
 }
 .band {
@@ -3142,5 +3161,355 @@ th[aria-sort] .sort {
     .facts > div + div {
         padding-left: 0;
         border: 0;
+    }
+}
+
+/* ---- the shared forms and the small books */
+
+.tabs.yolk a[aria-current] {
+    background: var(--yolk-field);
+}
+.asks {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: 1.1rem 0.9rem;
+    align-items: start;
+
+    & > .wide {
+        grid-column: 1 / -1;
+    }
+}
+.asks-of {
+    display: grid;
+    gap: 1.1rem;
+}
+.checks {
+    display: grid;
+
+    & .pick {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.4rem 1rem;
+        padding: 0.55rem 0;
+    }
+    & .pick + .pick {
+        border-top: 1px solid var(--rule);
+    }
+    & legend {
+        float: left;
+        flex: 1 1 12rem;
+        margin: 0;
+        font-weight: 550;
+    }
+}
+.with-new {
+    display: flex;
+    align-items: end;
+    gap: 0.5rem;
+    min-width: 0;
+
+    & .field {
+        flex: 1;
+    }
+}
+.form-lines {
+    display: grid;
+    gap: 0.6rem;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+
+    & > legend {
+        margin-bottom: 0.4rem;
+    }
+    & > .button {
+        justify-self: start;
+    }
+}
+.form-line {
+    display: flex;
+    align-items: end;
+    gap: 0.4rem;
+    padding: 0.75rem 0.4rem 0.85rem 0.9rem;
+    border-radius: 12px;
+    background: var(--hollow);
+
+    & > .asks {
+        flex: 1;
+        grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    }
+}
+.animals-tools {
+    margin-bottom: 0.6rem;
+
+    & input {
+        flex: 1 1 10rem;
+        width: auto;
+    }
+}
+.pick .animals-list {
+    max-height: 15rem;
+    overflow-y: auto;
+    padding: 3px;
+}
+.limits {
+    padding: 0;
+    border: 0;
+
+    & .pair .field-title {
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: var(--soft);
+    }
+}
+.text-button.plain {
+    color: inherit;
+    text-align: left;
+    text-decoration-color: var(--rule);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+
+    &:hover {
+        text-decoration-color: var(--yolk);
+    }
+}
+.table.books {
+    & tbody td {
+        white-space: normal;
+    }
+    & td.what {
+        min-width: 15rem;
+    }
+    & td:not(.what) {
+        white-space: nowrap;
+    }
+    & .row-buttons {
+        justify-content: end;
+    }
+}
+.big-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.3;
+}
+.plain {
+    display: grid;
+    gap: 0.35rem;
+}
+.names {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem 1.75rem;
+
+    & small {
+        margin-left: 0.4rem;
+        color: var(--soft);
+    }
+    & a {
+        color: inherit;
+        text-decoration-color: var(--rule);
+        text-underline-offset: 4px;
+        font-weight: 600;
+    }
+}
+.made {
+    margin-top: 1.25rem;
+
+    & .evening {
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+    }
+}
+.way.full {
+    width: 100%;
+    margin: 0;
+}
+.wide-cell {
+    width: 45%;
+}
+
+/* The days to come, striped for as long as a sale is held. */
+.locks {
+    display: grid;
+    gap: 0.75rem;
+}
+.locks-days {
+    position: relative;
+    height: 1.4rem;
+    margin-left: 13rem;
+    font-size: 0.875rem;
+    color: var(--soft);
+
+    & span {
+        position: absolute;
+        white-space: nowrap;
+    }
+    & span:not(:first-child) {
+        padding-left: 0.3rem;
+        border-left: 1px solid var(--rule);
+    }
+    & span:last-child:not(:first-child) {
+        transform: translateX(-100%);
+        padding: 0 0.3rem 0 0;
+        border: 0;
+    }
+}
+.lock {
+    display: grid;
+    grid-template-columns: 12rem minmax(0, 1fr);
+    gap: 1rem;
+    align-items: center;
+
+    & > div {
+        display: grid;
+        justify-items: start;
+        font-weight: 620;
+    }
+    & .text-button {
+        font-size: 0.9375rem;
+        text-align: left;
+    }
+    & ul {
+        display: grid;
+        gap: 0.35rem;
+    }
+    & li {
+        position: relative;
+        display: flex;
+        align-items: center;
+        min-height: 2.1rem;
+        border-radius: 8px;
+        background: var(--hollow);
+        overflow: hidden;
+    }
+    & i {
+        position: absolute;
+        inset: 0 auto 0 0;
+        min-width: 1rem;
+        background: var(--stripes);
+        border-right: 3px solid var(--watch);
+    }
+    & li.unknown i {
+        border: 0;
+    }
+    & li span {
+        position: relative;
+        margin: 0.2rem 0.6rem;
+        padding: 0 0.5rem;
+        border-radius: 5px;
+        background: var(--sheet);
+        font-size: 0.9375rem;
+        font-weight: 600;
+    }
+}
+.to-buy {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 2.5rem;
+
+    & ul {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.9rem 2.25rem;
+    }
+    & li {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+
+        & > span:last-child {
+            display: grid;
+        }
+        & b {
+            font-size: 1.25rem;
+            line-height: 1.25;
+        }
+        & small {
+            color: var(--soft);
+        }
+    }
+    & > div {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.6rem 1.25rem;
+    }
+}
+.profit .inside > td {
+    padding: 0.75rem 0 1.25rem;
+    white-space: normal;
+    text-align: left;
+}
+.profit tbody:not(:last-of-type) tr:last-child > * {
+    border-bottom: 1px solid var(--rule);
+}
+.purse {
+    display: grid;
+    gap: 0.4rem;
+
+    & svg {
+        display: block;
+        width: 100%;
+        height: 9rem;
+        overflow: visible;
+    }
+    & figcaption {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+    }
+}
+.purse-fill {
+    fill: var(--glass);
+}
+.purse-line {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 3;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}
+.purse-zero {
+    stroke: var(--ink);
+    stroke-width: 1;
+    stroke-dasharray: 4 5;
+    vector-effect: non-scaling-stroke;
+}
+.weather {
+    display: flex;
+    gap: 0.5rem;
+
+    & li {
+        display: grid;
+        grid-template-rows: auto auto 5.5rem auto auto;
+        flex: 1 1 0;
+        justify-items: center;
+        gap: 0.2rem;
+        max-width: 8rem;
+        text-align: center;
+    }
+    & li > i {
+        position: relative;
+        width: 0.7rem;
+        border-radius: 6px;
+        background: var(--glass);
+
+        & i {
+            position: absolute;
+            left: 0;
+            right: 0;
+            min-height: 0.7rem;
+            border-radius: 6px;
+            background: linear-gradient(180deg, #d4650f, #34648f);
+        }
+    }
+    & em {
+        font-style: normal;
+        font-weight: 650;
+        font-size: 0.875rem;
     }
 }

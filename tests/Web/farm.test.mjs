@@ -43,12 +43,12 @@ const press = (name) => page.getByRole('button', { name }).first().click();
 const saved = () => page.waitForFunction(() => document.querySelector('.note')?.textContent?.includes('সেভ'));
 
 test('every page opens at two widths, by day and night and with large letters, and nothing sticks out', async () => {
-  const { batches, past: [{ id: past }], animals } = await state();
+  const { batches, past: [{ id: past }], animals, parties } = await state();
   const batch = batches.find((b) => b.name === 'ব্যাচ ৭').id;
   for (const [width, look, size] of [[1366, 'day', 'normal'], [1920, 'night', 'normal'], [1366, 'night', 'large'], [768, 'day', 'normal']]) {
     await page.setViewportSize({ width, height: 900 });
     await page.evaluate(([l, s]) => localStorage.setItem('farm-choices', JSON.stringify({ lang: 'bn', look: l, size: s, narrow: false, feeds: {} })), [look, size]);
-    for (const path of ['/', '/book', '/farm', `/batch/${batch}`, '/animals', `/animal/${animals.find((a) => a.name === 'লালী').id}`, '/herd', '/milk', '/fattening', '/left', `/keep/${batch}`, '/deaths', '/eggs', '/results', `/card/${past}`, '/plans', '/money', '/history', '/people', '/farms', '/settings', '/no-such-page']) {
+    for (const path of ['/', '/book', '/farm', `/batch/${batch}`, '/animals', `/animal/${animals.find((a) => a.name === 'লালী').id}`, '/herd', '/milk', '/fattening', '/left', `/keep/${batch}`, '/deaths', '/eggs', '/results', `/card/${past}`, '/plans', '/money', '/health', '/health/medicines', '/health/illness', '/health/antibiotics', '/health/vet', '/safety', '/store', '/store/mix', '/store/order', '/debts', '/debts/loan', `/party/${parties[0].id}`, '/money/profit', '/money/ahead', '/money/balance', '/money/buyers', '/money/feeds', '/around', '/history', '/people', '/farms', '/settings', '/no-such-page']) {
       await go(path);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, true, `${path} at ${width}, ${look}, ${size}`);
     }
@@ -342,6 +342,92 @@ test('F063 a card for a buyer opens without signing in, and is gone when it is t
   await page.waitForFunction(() => document.querySelector('.note')?.textContent.includes('বন্ধ হয়েছে'));
   assert.equal((await seen.goto(base + where)).status(), 404);
   await stranger.close();
+});
+
+test('F077 and F078 a medicine without a known number of days holds the sale until somebody writes it', async () => {
+  const id = await batchId('ব্যাচ ৩');
+  await go('/health/medicines');
+  await press('ওষুধ দেওয়া');
+  await page.getByLabel('কাকে').selectOption(id);
+  await page.getByLabel('ওষুধের নাম').fill('পরীক্ষার ওষুধ');
+  await page.locator('.form-foot button').click();
+  await saved();
+  const held = page.locator('.holds, .panel').filter({ hasText: 'এখন বিক্রি বন্ধ' }).first();
+  assert.match(await held.innerText(), /ব্যাচ ৩[\s\S]*পরীক্ষার ওষুধ/);
+  // The server is the lock, not only the page.
+  const answer = await page.evaluate(async (batch) => {
+    const token = document.querySelector('meta[name=csrf]')?.content ?? '';
+    const today = (await (await fetch('/api/v1/state')).json()).today;
+    const r = await fetch('/api/v1/entries', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': token },
+      body: JSON.stringify({ entries: [{ uuid: crypto.randomUUID(), type: 'batch.sell', work_date: today, data: { batch_id: batch, birds: 1, weight_g: 900, price_p: 30000 } }] }) });
+    return { status: r.status, body: await r.text() };
+  }, id);
+  assert.equal(answer.status, 200, answer.body);
+  assert.equal(JSON.parse(answer.body).answers[0].status, 'refused', answer.body);
+  assert.match(JSON.parse(answer.body).answers[0].message, /পরীক্ষার ওষুধ/);
+});
+
+test('F074 a vaccine that is due is written as given and leaves the list', async () => {
+  const before = (await state()).vaccinations.filter((v) => v.state === 'due').length;
+  await go('/health');
+  await press('দেওয়া হয়েছে');
+  await page.getByLabel('কে দিলেন').fill('নমুনা কর্মী');
+  await page.locator('.form-foot button').click();
+  await saved();
+  const now = await state();
+  assert.equal(now.vaccinations.filter((v) => v.state === 'due').length, before - 1);
+  assert.ok(now.vaccinations.some((v) => v.state === 'done' && v.done_on === now.today));
+});
+
+test('F066 and F094 what the coming days need becomes an order with its lines filled in', async () => {
+  await go('/store');
+  await page.getByText('৩০ দিন', { exact: true }).first().click();
+  await press('এগুলোর অর্ডার লিখুন');
+  const lines = await page.locator('.form-line').count();
+  assert.ok(lines >= 1);
+  await page.locator('.form-foot button').click();
+  await saved();
+  await go('/store/order');
+  assert.match(await page.locator('.books tbody').first().innerText(), /আজ/);
+});
+
+test('F106 money of a debt takes the debt down, and the book of the buyer shows it', async () => {
+  const buyer = (await state()).parties.filter((p) => p.kind === 'buyer' && p.owes_us_p > 100000).sort((a, b) => b.owes_us_p - a.owes_us_p)[0];
+  await go(`/party/${buyer.id}`);
+  await press('টাকা পেলাম');
+  await page.getByLabel(/কত টাকা/).fill('১,০০০');
+  await page.locator('.form-foot button').click();
+  await saved();
+  assert.equal((await state()).parties.find((p) => p.id === buyer.id).owes_us_p, buyer.owes_us_p - 100000);
+  assert.match(await page.locator('table').first().innerText(), /১,০০০/);
+});
+
+test('F085 the vet comes in by the link, sees no money, and is out when the link ends', async () => {
+  await go('/health/vet');
+  await page.getByLabel('ডাক্তারের নাম').fill('নমুনা ডাক্তার');
+  await press('লিঙ্ক বানান');
+  await page.waitForSelector('.made');
+  const said = await page.locator('.made').evaluate((e) => [...e.querySelectorAll('textarea')].map((x) => x.value).join(' ') + e.textContent);
+  const where = said.match(/\/d\/[\w-]{40}/)[0];
+  const vet = await browser.newContext({ viewport: { width: 1366, height: 768 } });
+  const seen = await vet.newPage();
+  await seen.goto(base + where);
+  await seen.locator('button').first().click();
+  await seen.waitForSelector('.band h1');
+  const got = await seen.evaluate(async () => (await fetch('/api/v1/state')).text());
+  for (const secret of ['owes_us_p', 'we_owe_p', '"purses"', 'price_p']) assert.equal(got.includes(secret), false, `${secret} is not for the vet`);
+  await press('বন্ধ করুন');
+  await page.locator('dialog').getByRole('button', { name: 'বন্ধ করুন' }).last().click();
+  await page.waitForFunction(() => document.body.innerText.includes('কোনো লিঙ্ক চালু নেই'));
+  assert.equal(await seen.evaluate(async () => (await fetch('/api/v1/state', { headers: { Accept: 'application/json' } })).status), 401);
+  await vet.close();
+});
+
+test('F110 and F114 profit opens to the lines under it', async () => {
+  await go('/money/profit');
+  await page.getByRole('button', { name: 'ভেতরে দেখুন' }).or(page.getByRole('link', { name: 'ভেতরে দেখুন' })).first().click();
+  await page.waitForSelector('.inside');
+  assert.match(await page.locator('.inside').innerText(), /আয়[\s\S]*খরচ[\s\S]*খাদ্য/);
 });
 
 test('F006 the key of the web is nowhere in the page', async () => {

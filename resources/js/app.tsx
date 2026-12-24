@@ -12,6 +12,10 @@ import { BatchPage, FarmPage, Gone, UnitPage } from './pages/FarmPages';
 import { HistoryPage, WaitingPage } from './pages/History';
 import { MilkPage } from './pages/Milk';
 import { MoneyPage } from './pages/Money';
+import { AroundPage } from './pages/Around';
+import { ShelfPage, shelfIcons, shelfPath, useShelves, type Shelf } from './pages/Books';
+import { PartyPage } from './pages/Debts';
+import { AheadPage, BalancePage, BuyersPage, FeedsPage, ProfitPage } from './pages/Reports';
 import { PeoplePage } from './pages/People';
 import { FarmsPage, SettingsPage } from './pages/Settings';
 import { TodayPage } from './pages/Today';
@@ -23,13 +27,18 @@ function usePlaces(): Place[][] {
     const { s, can, birds, cattle } = useFarm();
     const waiting = (s.waiting ?? []).filter((w) => w.status === 'review').length;
     const sees = can('see.production');
+    const words: Record<Shelf, string> = { health: tr('স্বাস্থ্য', 'Health'), safety: tr('জৈব নিরাপত্তা', 'Biosecurity'), store: tr('মজুদ', 'Store'), money: tr('দেনা-পাওনা', 'Debts') };
+    const shelf = Object.fromEntries(useShelves().map(({ shelf: x }) => [x, { to: shelfPath(x), words: words[x], icon: shelfIcons[x], also: new RegExp(`^${shelfPath(x)}/${x === 'money' ? '|^/party/' : ''}`) }])) as Partial<Record<Shelf, Place>>;
+    const these = (...x: Shelf[]) => x.flatMap((k) => shelf[k] ?? []);
     return [
         [
             { to: '/', words: tr('আজ', 'Today'), icon: 'ui/house-line' },
             ...(sees ? [{ to: '/book', words: tr('খাতা', 'The book'), icon: 'ui/note-pencil' }, { to: '/farm', words: tr('খামার', 'The farm'), icon: 'farm/shed', also: /^\/(batch|unit|keep)\/|^\/deaths$/ }] : []),
             ...(sees && laying(s.batches).length ? [{ to: '/eggs', words: tr('ডিম', 'Eggs'), icon: 'farm/egg', also: /^\/eggs\// }] : []),
             ...(sees && cattle ? [{ to: '/animals', words: tr('পশু', 'Animals'), icon: 'farm/cow', also: /^\/(animal\/|herd$|milk$|fattening$|left$)/ }] : []),
-            ...(can('expense') || can('buy') || can('see.money') ? [{ to: '/money', words: tr('টাকা', 'Money'), icon: 'ui/wallet' }] : []),
+            ...these('health', 'safety', 'store'),
+            ...(can('expense') || can('buy') || can('see.money') ? [{ to: '/money', words: tr('টাকা', 'Money'), icon: 'ui/wallet', also: /^\/money\// }] : []),
+            ...these('money'),
             ...(birds && s.past ? [{ to: '/results', words: tr('ফলাফল', 'Results'), icon: 'ui/chart-line-up', also: /^\/card\// }] : []),
             ...(birds && s.plans ? [{ to: '/plans', words: tr('পরিকল্পনা', 'Plans'), icon: 'ui/calendar-check' }] : []),
         ],
@@ -65,7 +74,13 @@ function Page({ path }: { path: string }) {
         case 'milk': return s.milk_days && cattle ? <MilkPage /> : <Gone />;
         case 'fattening': return sees && cattle ? <FatteningPage /> : <Gone />;
         case 'left': return s.gone ? <LeftPage /> : <Gone />;
-        case 'money': return can('expense') || can('buy') || can('see.money') ? <MoneyPage /> : <Gone />;
+        case 'money':
+            if (!id) return can('expense') || can('buy') || can('see.money') ? <MoneyPage /> : <Gone />;
+            return (can('see.money') && { profit: <ProfitPage />, ahead: <AheadPage />, balance: <BalancePage />, buyers: can('see.debts') && <BuyersPage />, feeds: <FeedsPage /> }[id]) || <Gone />;
+        case 'health': case 'safety': case 'store': return <ShelfPage key={first} shelf={first} at={id} />;
+        case 'debts': return <ShelfPage key="debts" shelf="money" at={id} />;
+        case 'party': return <PartyPage key={id} id={id} />;
+        case 'around': return <AroundPage />;
         case 'waiting': return can('accept') ? <WaitingPage /> : <Gone />;
         case 'history': return <HistoryPage />;
         case 'people': return can('people') ? <PeoplePage /> : <Gone />;
@@ -116,7 +131,7 @@ function Shell() {
                 <nav className="side" aria-label={tr('প্রধান', 'Main')}>
                     <Link to="/farm" className="roof" title={s.farm.name}><img src={url('icon.svg')} alt="" width="40" height="40" /><b>{s.farm.name}</b></Link>
                     <WriteMenu narrow={narrow} />
-                    {places.map((group, i) => (
+                    <div className="places">{places.map((group, i) => (
                         <ul key={i}>
                             {group.map((p) => (
                                 <li key={p.to}>
@@ -124,7 +139,7 @@ function Shell() {
                                 </li>
                             ))}
                         </ul>
-                    ))}
+                    ))}</div>
                     <form method="post" action={url('logout')} className="me">
                         <input type="hidden" name="_token" value={csrf} />
                         <span className="me-words"><b>{s.me.name}</b><small>{Core.role(s.me.role)}</small></span>

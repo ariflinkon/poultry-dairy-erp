@@ -3,6 +3,7 @@ import { CollectForm } from './birdforms';
 import { AboutAnimal, SellMilkForm } from './cattleforms';
 import { Core, Say, Units, tr } from './core';
 import { animalIcon, animalName, dayOf, feedsOf, laying, unitOf, useFarm, type Animal, type Batch, type BatchPlan, type Entry, type Unit } from './farm';
+import { EntryForm } from './entryform';
 import { Button, DayField, Drawer, Field, Form, NumberField, Pick, TextField, useOpen, type Question } from './parts';
 import { partyEntry, partyId, payData, PayFields, payOk, usePaying, WithField } from './trade';
 
@@ -574,6 +575,8 @@ export function useWriting(): { key: string; words: string; icon: string; form: 
         cattle && can('batch.open') ? { key: 'animal', words: tr('নতুন পশু', 'New animal'), icon: 'farm/cow', form: <AnimalForm /> } : false,
         can('expense') ? { key: 'expense', words: tr('খরচ', 'Expense'), icon: 'ui/hand-coins', form: <ExpenseForm /> } : false,
         can('buy') ? { key: 'feed', words: tr('খাদ্য কেনা', 'Feed bought'), icon: 'farm/feed-sack', form: <BuyFeedForm /> } : false,
+        ...['treatment.save', 'sick.save'].map((t) => (Core.formMay(t) && (s.batches?.length || s.animals?.length) ? { key: t, words: t === 'sick.save' ? tr('অসুস্থ মনে হচ্ছে', 'Something looks ill') : tr('ওষুধ দেওয়া', 'Medicine given'), icon: t === 'sick.save' ? 'ui/stethoscope' : 'farm/syringe', form: <EntryForm type={t} /> } : false)),
+        Core.formMay('debt.pay') && s.parties?.length ? { key: 'debt', words: tr('বাকির টাকা', 'Money of a debt'), icon: 'ui/coins', form: <EntryForm type="debt.pay" /> } : false,
         can('see.money') && can('expense') ? { key: 'purse', words: tr('জমা, তোলা ও সরানো', 'Put in, take out, move'), icon: 'ui/wallet', form: <PurseForm /> } : false,
         can('daily') && has('tasks') ? { key: 'task', words: tr('নিজের কাজ', 'Own task'), icon: 'ui/calendar-check', form: <TaskForm /> } : false,
     ];

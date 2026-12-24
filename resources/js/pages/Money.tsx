@@ -3,7 +3,9 @@ import { feedsOf, unitOf, useFarm } from '../farm';
 import { BuyFeedForm, ExpenseForm, PurseForm } from '../forms';
 import { Band, Button, cx, Empty, Panel, Pic, useOpen } from '../parts';
 import { Link } from '../route';
+import { WriteButton } from '../entryform';
 import { HistoryList } from './History';
+import { MoneyTabs } from './Reports';
 
 export function MoneyPage() {
     const { s, can, birds, cattle } = useFarm();
@@ -19,10 +21,12 @@ export function MoneyPage() {
     const feeds = feedsOf(s);
     return (
         <div className="page">
+            <MoneyTabs />
             <Band dairy={cattle && !birds} icon="ui/wallet" title={sees ? Say.taka(sum) : tr('টাকা', 'Money')} under={sees ? (sum < 0 ? tr('লেখা হিসাবে ঘাটতি', 'Short, as it is written') : tr('সব মিলিয়ে হাতে আছে', 'In hand, all together')) : undefined}
                 actions={
                     <>
                         {sees && can('expense') && <Button icon="ui/wallet" onClick={() => open(<PurseForm />)}>{tr('জমা, তোলা ও সরানো', 'Put in, take out, move')}</Button>}
+                        <WriteButton type="other.sell" icon="ui/hand-coins">{tr('অন্য বিক্রি', 'Another sale')}</WriteButton>
                         {can('buy') && <Button icon="farm/feed-sack" onClick={() => open(<BuyFeedForm />)}>{tr('খাদ্য কেনা', 'Feed bought')}</Button>}
                         {can('expense') && <Button kind="main" icon="ui/hand-coins" onClick={() => open(<ExpenseForm />)}>{tr('খরচ লিখুন', 'Write an expense')}</Button>}
                     </>

@@ -80,7 +80,47 @@ export const Core = {
     role: (role: string) => ask<string>('role', role),
     kind: (kind: string) => ask<{ name: string; icon: string }>('kind', kind),
     kinds: () => ask<{ birds: string[]; cattle: string[] }>('kinds'),
+    formMay: (type: string) => ask<boolean>('formMay', type),
+    formTitle: (type: string) => ask<{ title: string; icon: string; words: string | null }>('formTitle', type),
+    formStart: (type: string, given: Json) => ask<Json>('formStart', type, given),
+    form: (type: string, answers: Json) => ask<FormNow>('form', type, answers),
+    formData: (type: string, answers: Json, id: string) => ask<Json>('formData', type, answers, id),
+    word: (key: string, value: string) => ask<string>('word', key, value),
+    nutrients: () => ask<{ id: string; words: string }[]>('nutrients'),
+    /** So much of a thing in the store, in the unit in which it is counted. */
+    amount: (item: string | null, qty: number) => ask<string>('amount', item, qty),
+    shelves: () => ask<{ shelf: string; title: string; books: ShelfBook[] }[]>('shelves'),
+    records: (kind: string) => ask<(Row & { record: BookRecord })[]>('records', kind),
+    recordNext: (r: BookRecord) => ask<{
+        next: { icon: string; words: string; type: string; given: Json }[]; again: Json | null; ends: boolean; text: string | null;
+        portions: { animal_id: string; g: number | null; morning_g?: number | null; lines: { name: string; g: number }[] }[] | null;
+    }>('recordNext', r),
+    reminder: (party: unknown) => ask<string>('reminder', party),
+    vaccine: (v: unknown) => ask<Row & { vials: { item_id: string; n: number }[] }>('vaccine', v),
+    /** The first day on which each may be sold again; null is not known. */
+    medicine: (h: unknown) => ask<Row & { free: Record<'meat' | 'milk' | 'egg', string | null> }>('medicine', h),
+    looks: (what: string[]) => ask<string[]>('looks', what),
+    ahead: (days: number) => ask<AheadOf>('ahead', days),
+    books: (statement: unknown, lines: unknown) => ask<{ same: number; ours: { on: string; p: number }[]; theirs: { on: string; p: number }[]; difference_p: number }>('books', statement, lines),
+    /** Null when no ingredient has values and a price. A null among `fails` means that no ingredient has all the values. */
+    mix: (limits: unknown) => ask<{ grams: Record<string, number>; kg_p: number; holds: Record<string, number>; fails: (string | null)[]; unknown: string[] } | null>('mix', limits),
+    moneyLine: (grade: string) => ask<string>('moneyLine', grade),
+    around: (price: unknown) => ask<{ what: string; each: string; price: string; old: boolean }>('around', price),
     qr: (text: string) => ask<string[]>('qr', text),
+};
+
+export type Json = Record<string, unknown>;
+export type Question = {
+    key: string; title: string; kind: string; must: boolean; unit: string; places: number; icon: string | null; hint: string | null; of: string | null;
+    choices: { value: string; words: string; icon: string | null }[]; lines: Question[]; rows?: Question[][];
+};
+export type FormNow = { type: string; icon: string; title: string; words: string | null; dated: boolean; asks: Question[]; lacks: string | null; notes: { stop: boolean; words: string }[] };
+export type Row = { icon: string; title: string; under: string | null; value: string | null };
+export type ShelfBook = { book: string; icon: string; title: string; about: string; type: string };
+export type BookRecord = { id: string; kind: string; on: string; open: boolean; note?: string | null } & Json;
+export type AheadOf = {
+    days: number; cash_p: number; end_p: number; low_p: number; low_on: string | null; short_on: string | null; we_owe_p: number; owes_us_p: number;
+    moves: { on: string; p: number; what: string }[]; needs: { item_id: string; name: string; buy: number; packs: number | null; cost_p: number | null; on: string }[];
 };
 
 export type Task = { task: string; kind: string; due_on: string; time?: string | null; about?: string | null };

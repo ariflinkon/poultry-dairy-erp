@@ -9,6 +9,7 @@ import { go, Link } from '../route';
 import { Arrange, FarmMap, housesOf, type Place } from '../signs/FarmMap';
 import { FlockLine } from '../signs/FlockLine';
 import { HowPanel } from './Birds';
+import { MedicinesPart, VaccinesPart } from './Health';
 import { FirstSteps } from './Today';
 
 export function Gone() {
@@ -187,6 +188,8 @@ export function BatchPage({ id }: { id: string }) {
                     </Panel>
                     <HowPanel batch={b} />
                     {f.costs_p && <Costs batch={b} />}
+                    {s.vaccinations && <VaccinesPart about={id} />}
+                    <MedicinesPart about={id} />
                     <Photos field="batch_id" id={id} />
                 </div>
             </div>

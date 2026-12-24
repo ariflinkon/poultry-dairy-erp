@@ -191,7 +191,7 @@ export function Drawer({ title, under, icon, onClose, children, wide, dairy }: {
  */
 export type Question = { title: string; words: string; yes: string; alarm?: boolean };
 
-export function Form({ children, ready = true, save, onDone, go: words }: { children: ReactNode; ready?: boolean; save: (sure: boolean) => Promise<Question | void>; onDone: () => void; go?: string }) {
+export function Form({ children, ready = true, save, onDone, go: words, lacks }: { children: ReactNode; ready?: boolean; lacks?: string | null; save: (sure: boolean) => Promise<Question | void>; onDone: () => void; go?: string }) {
     const [busy, setBusy] = useState(false);
     const [wrong, setWrong] = useState<string | null>(null);
     const [question, setQuestion] = useState<Question | null>(null);
@@ -228,6 +228,7 @@ export function Form({ children, ready = true, save, onDone, go: words }: { chil
                         <p>{question.words}</p>
                     </div>
                 )}
+                {lacks && <p className="hint">{tr(`বাকি: ${lacks}`, `Still needed: ${lacks}`)}</p>}
                 <button type="submit" className="button main big" disabled={!ready || busy}>
                     {busy ? tr('সেভ হচ্ছে', 'Saving') : (question?.yes ?? words ?? tr('সেভ করুন', 'Save'))}
                 </button>
@@ -289,7 +290,8 @@ export function NumberField({ title, hint, unit, value, onChange, places = 0, be
 
 export type Choice<T> = { value: T; words: string; icon?: string };
 
-export function Pick<T extends string | number | boolean | null>({ title, choices, chosen, onPick, many }: { title?: string; choices: Choice<T>[]; chosen: T[]; onPick: (v: T) => void; many?: boolean }) {
+/** With `onClear` a second press on the chosen one takes the answer back. */
+export function Pick<T extends string | number | boolean | null>({ title, choices, chosen, onPick, many, onClear }: { title?: string; choices: Choice<T>[]; chosen: T[]; onPick: (v: T) => void; many?: boolean; onClear?: () => void }) {
     const name = useId();
     return (
         <fieldset className="pick">
@@ -297,7 +299,7 @@ export function Pick<T extends string | number | boolean | null>({ title, choice
             <div>
                 {choices.map((c) => (
                     <label key={String(c.value)} className={cx('chip', chosen.includes(c.value) && 'on')}>
-                        <input type={many ? 'checkbox' : 'radio'} name={name} checked={chosen.includes(c.value)} onChange={() => onPick(c.value)} />
+                        <input type={many ? 'checkbox' : 'radio'} name={name} checked={chosen.includes(c.value)} onChange={() => onPick(c.value)} onClick={() => !many && chosen.includes(c.value) && onClear?.()} />
                         {c.icon && <Pic name={c.icon} size={22} />}
                         {c.words}
                     </label>
@@ -327,4 +329,11 @@ export function Ask({ title, words, yes, alarm, reason, onYes, onClose }: { titl
             </Form>
         </Drawer>
     );
+}
+
+/** Where a fact comes from. A web address in it becomes a link with the name of the site, not a line of signs. */
+export function SourceWords({ of, bare }: { of: string; bare?: boolean }) {
+    const address = of.match(/https?:\/\/\S+/)?.[0];
+    const words = (address ? of.replace(address, '') : of).replace(/[\s,;:]+$/, '');
+    return <>{!bare && tr('সূত্র: ', 'source: ')}{words}{address && <>{words && ', '}<a href={address} target="_blank" rel="noreferrer noopener">{new URL(address).hostname}</a></>}</>;
 }

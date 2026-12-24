@@ -19,6 +19,26 @@ Json? _standard(Json batch) => switch (_view['standards']) {
 };
 String get _today => _view['today'] as String;
 
+Json _row(ShelfRow r) => {'icon': r.icon, 'title': r.title, 'under': r.under, 'value': r.value};
+Json? _find(String list, Object? id) =>
+    (_view[list] as List? ?? const []).cast<Json>().where((x) => x['id'] == id).firstOrNull;
+
+/// A question as it stands now: only when it is asked, with the unit of the thing that was chosen and its lines.
+List<Json> _asked(List<Ask> asks, Json answers) => [
+  for (final q in asks)
+    if (q.asked(answers))
+      {
+        ...q.toJson(),
+        if (q.kind == 'qty')
+          ...() {
+            final of = answers[q.of], m = Forms.measure(q.of == 'kind' ? {'kind': of} : _find('items', of));
+            return {'unit': m.unit, 'places': m.places};
+          }(),
+        if (q.kind == 'lines')
+          'rows': [for (final l in (answers[q.key] as List? ?? const []).cast<Json>()) _asked(q.lines, l)],
+      },
+];
+
 final _all = <String, Object? Function(List<dynamic> a)>{
   // The last answer of the server. Everything below that speaks about the farm speaks about this.
   'use': (a) {
@@ -166,6 +186,126 @@ final _all = <String, Object? Function(List<dynamic> a)>{
     'scores': [for (var n = 1; n <= 5; n++) HerdWords.score(n)],
     'prepare': HerdWords.prepare(),
     'drying': HerdWords.drying(),
+  },
+
+  // The forms and the books that the phone has too.
+  'formMay': (a) => Forms.may(_view, a[0] as String),
+  'formTitle': (a) {
+    final f = Forms.of(_view, a[0] as String);
+    return {'title': f.title, 'icon': f.icon, 'words': f.words};
+  },
+  'formStart': (a) => Forms.start(_view, a[0] as String, a[1] as Json),
+  'form': (a) {
+    final type = a[0] as String, answers = a[1] as Json, f = Forms.of(_view, type);
+    return {
+      ...f.toJson(),
+      'asks': _asked(f.asks, answers),
+      'lacks': Forms.lacks(_view, type, answers),
+      'notes': [
+        for (final n in Forms.notes(type, answers)) {'stop': n.stop, 'words': n.words},
+      ],
+    };
+  },
+  'formData': (a) => Forms.data(_view, a[0] as String, a[1] as Json, id: a[2] as String),
+  'word': (a) => Forms.word(a[0] as String, a[1] as String),
+  'nutrients': (_) => [
+    for (final n in Forms.nutrients) {'id': n, 'words': Forms.nutrient(n)},
+  ],
+  'amount': (a) => Forms.amount(_find('items', a[0]), a[1] as int),
+  'shelves': (_) => [
+    for (final s in Shelf.shelves(_view))
+      {
+        'shelf': s.shelf,
+        'title': Shelf.shelf(s.shelf),
+        'books': [
+          for (final b in s.books)
+            () {
+              final x = Shelf.book(b);
+              return {'book': b, 'icon': x.icon, 'title': x.title, 'about': x.about, 'type': x.type};
+            }(),
+        ],
+      },
+  ],
+  'records': (a) => [
+    for (final r in Shelf.of(_view, a[0] as String)) {..._row(Shelf.line(_view, r)), 'record': r},
+  ],
+  'recordNext': (a) {
+    final r = a[0] as Json;
+    return {
+      'next': [
+        for (final n in Shelf.next(_view, r)) {'icon': n.icon, 'words': n.words, 'type': n.type, 'given': n.given},
+      ],
+      'again': Shelf.again(_view, r),
+      'ends': Shelf.ends(_view, r),
+      'text': switch (r['kind']) {
+        'sick' => Shelf.forVet(_view, r),
+        'order' => Shelf.forDealer(_view, r),
+        _ => null,
+      },
+      'portions': r['kind'] == 'ration' ? Portions.of(_view, r) : null,
+    };
+  },
+  'reminder': (a) => Shelf.reminder(_view, a[0] as Json),
+  'vaccine': (a) => {
+    ..._row(Shelf.vaccine(_view, a[0] as Json)),
+    'vials': [
+      for (final i in (_view['items'] as List? ?? const []).cast<Json>())
+        if (i['kind'] == 'vaccine' && i['pack'] != null)
+          if (Shelf.vials(_view, a[0] as Json, i) case final int n) {'item_id': i['id'], 'n': n},
+    ],
+  },
+  'medicine': (a) => {
+    ..._row(Shelf.medicine(_view, a[0] as Json)),
+    'free': {
+      for (final p in const ['meat', 'milk', 'egg'])
+        p: Calc.withdrawal(
+          lastDose: (a[0] as Json)['last_dose_on'] as String,
+          days: (a[0] as Json)['${p}_days'] as int?,
+        ).freeFrom,
+    },
+  },
+  'looks': (a) => TaskWords.looks((a[0] as List).cast<String>()),
+  'ahead': (a) => Ahead.of(_view, a[0] as int),
+  'books': (a) {
+    final r = DealerBook.compare(a[0] as Json, (a[1] as List).cast<Json>());
+    List<Json> list(List<({String on, int p})> l) => [
+      for (final x in l) {'on': x.on, 'p': x.p},
+    ];
+    return {'same': r.same, 'ours': list(r.onlyOurs), 'theirs': list(r.onlyTheirs), 'difference_p': r.differenceP};
+  },
+  // The cheapest mix within the limits that somebody gave (F068).
+  'mix': (a) {
+    Map<String, int> ints(Object? m) => {
+      for (final e in (m is Map ? m : const {}).entries) e.key as String: e.value as int,
+    };
+    final limits = a[0] as Json;
+    final all = <Ingredient>[
+      for (final n in Shelf.of(_view, 'nutrient'))
+        if (n['open'] == true)
+          if (_find('items', n['item_id']) case final Json i when i['price_p'] != null)
+            (
+              id: i['id'] as String,
+              priceP: i['price_p'] as int,
+              holds: ints(n['values']),
+              mostX10: n['most_x10'] as int?,
+            ),
+    ];
+    if (all.isEmpty) return null;
+    final m = Mix.cheapest(all, least: ints(limits['least']), most: ints(limits['most']));
+    return {
+      'grams': m.grams, 'kg_p': m.kgP, 'holds': m.holds, 'unknown': m.unknown, //
+      'fails': [for (final f in m.fails) f == 'nothing' ? null : Forms.nutrient(f)],
+    };
+  },
+  'moneyLine': (a) => MoneyWords.line(a[0] as String),
+  'around': (a) {
+    final p = a[0] as Json;
+    return {
+      'what': AroundWords.what(p['what'] as String),
+      'each': AroundWords.each(p['what'] as String),
+      'price': AroundWords.price(p),
+      'old': p['on'] != null && AroundWords.old(p, _today),
+    };
   },
 
   'tasks': (_) => [

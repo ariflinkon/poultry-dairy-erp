@@ -80,7 +80,7 @@ export function Portraits({ id }: { id: string }) {
 }
 
 /** Photos and spoken notes that belong to a shed, a batch or an animal (F015). */
-export function Photos({ field, id }: { field: 'unit_id' | 'batch_id' | 'animal_id'; id: string }) {
+export function Photos({ field, id }: { field: 'unit_id' | 'batch_id' | 'animal_id' | 'about_id'; id: string }) {
     const { s, can, write } = useFarm();
     const open = useOpen();
     const pick = useRef<HTMLInputElement>(null);
