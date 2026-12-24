@@ -8,12 +8,14 @@ const top = 46;
 const low = 34;
 
 /** The one large line of a batch: the weight of these birds, and behind it what the breed can do. Pull along it to see any day. */
-export function FlockLine({ days, standard }: { days: FlockDay[]; standard: { day: number; grams: number }[] }) {
+export function FlockLine({ days, standard, earlier = [], name }: { days: FlockDay[]; standard: { day: number; grams: number }[]; earlier?: { day: number; grams: number }[]; name?: string }) {
     const [at, setAt] = useState<number | null>(null);
     const box = useRef<SVGSVGElement>(null);
     const fill = useId();
     const end = Math.max(7, days.at(-1)!.day, ...standard.map((d) => d.day));
-    const most = Math.max(...days.map((d) => d.grams), ...standard.map((d) => d.grams)) * 1.08;
+    // Of the earlier batch only the days that this one can still be compared with.
+    const before = earlier.filter((d) => d.day <= end);
+    const most = Math.max(...days.map((d) => d.grams), ...standard.map((d) => d.grams), ...before.map((d) => d.grams)) * 1.08;
     const x = (day: number) => side + (day / end) * (W - 2 * side);
     const y = (g: number) => H - low - (g / most) * (H - low - top);
     // A gentle curve that never swings past a point.
@@ -43,6 +45,7 @@ export function FlockLine({ days, standard }: { days: FlockDay[]; standard: { da
                 }}>
                 <defs><linearGradient id={fill} x1="0" y1="0" x2="0" y2="1"><stop stopColor="currentColor" stopOpacity=".22" /><stop offset="1" stopColor="currentColor" stopOpacity="0" /></linearGradient></defs>
                 {standard.length > 1 && <path className="flock-standard" d={path(standard)} />}
+                {before.length > 1 && <path className="flock-earlier" d={path(before)} />}
                 <path d={`${line}L${x(days.at(-1)!.day)} ${H - low}L${x(days[0].day)} ${H - low}Z`} fill={`url(#${fill})`} />
                 <line className="flock-ground" x1={side} x2={W - side} y1={H - low} y2={H - low} />
                 {Array.from({ length: Math.floor(end / 7) + 1 }, (_, i) => i * 7).map((d) => (
@@ -58,7 +61,12 @@ export function FlockLine({ days, standard }: { days: FlockDay[]; standard: { da
             <figcaption>
                 <span><b>{Say.number(now.grams)} {tr('গ্রাম', 'g')}</b>{now.weighed ? tr('গড় ওজন', 'Average weight') : tr('আনুমানিক ওজন', 'Weight, estimated')}</span>
                 <span><b>{now.fcr_x100 === null ? tr('তথ্য নেই', 'not known') : `${Say.fixed(now.fcr_x100, 2)} ${tr('কেজি', 'kg')}`}</b>{tr('১ কেজি ওজনে কত খাদ্য (FCR)', 'Feed for 1 kg of weight (FCR)')}</span>
-                {standard.length > 1 && <span className="flock-key">{tr('চওড়া হালকা রেখা জাতের মান', 'The broad pale line is the standard of the breed')}</span>}
+                {(standard.length > 1 || before.length > 1) && (
+                    <span className="flock-key">
+                        {standard.length > 1 && <span>{tr('চওড়া হালকা রেখা জাতের মান', 'The broad pale line is the standard of the breed')}</span>}
+                        {before.length > 1 && <span>{tr(`কাটা রেখা আগের ব্যাচ: ${name}`, `The broken line is an earlier batch: ${name}`)}</span>}
+                    </span>
+                )}
             </figcaption>
         </figure>
     );

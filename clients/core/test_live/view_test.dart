@@ -60,13 +60,14 @@ void main() {
           if (r.nextBool()) 'water_ml': 60000 + r.nextInt(9000),
           if (r.nextBool()) 'temp_c10': 300 + r.nextInt(30), //
         }, workDate: day(back));
-        if (round != 3)
+        if (round != 3) {
           store.write('milk.record', {
             'session': 'am',
             'cows': [
               {'animal_id': cow, 'ml': 5000 + r.nextInt(3000)},
             ],
           }, workDate: day(back));
+        }
       }
       store
         ..write('batch.weigh', {

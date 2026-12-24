@@ -1,10 +1,12 @@
 import { StrictMode, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Core, Say, tr } from './core';
-import { csrf, FarmProvider, Trouble, url, useFarm } from './farm';
+import { csrf, FarmProvider, laying, Trouble, url, useFarm } from './farm';
 import { useWriting } from './forms';
 import { Button, cx, Empty, Loading, Opening, Pic, useOpen } from './parts';
+import { CardPage, DeathsPage, KeepPage, ResultsPage } from './pages/Birds';
 import { BookPage } from './pages/Book';
+import { EggsPage, PlansPage } from './pages/Eggs';
 import { AnimalPage, AnimalsPage, BatchPage, FarmPage, Gone, UnitPage } from './pages/FarmPages';
 import { HistoryPage, WaitingPage } from './pages/History';
 import { MoneyPage } from './pages/Money';
@@ -16,15 +18,18 @@ import { Link, usePath } from './route';
 type Place = { to: string; words: string; icon: string; count?: number; also?: RegExp };
 
 function usePlaces(): Place[][] {
-    const { s, can, cattle } = useFarm();
+    const { s, can, birds, cattle } = useFarm();
     const waiting = (s.waiting ?? []).filter((w) => w.status === 'review').length;
     const sees = can('see.production');
     return [
         [
             { to: '/', words: tr('আজ', 'Today'), icon: 'ui/house-line' },
-            ...(sees ? [{ to: '/book', words: tr('খাতা', 'The book'), icon: 'ui/note-pencil' }, { to: '/farm', words: tr('খামার', 'The farm'), icon: 'farm/shed', also: /^\/(batch|unit)\// }] : []),
+            ...(sees ? [{ to: '/book', words: tr('খাতা', 'The book'), icon: 'ui/note-pencil' }, { to: '/farm', words: tr('খামার', 'The farm'), icon: 'farm/shed', also: /^\/(batch|unit|keep)\/|^\/deaths$/ }] : []),
+            ...(sees && laying(s.batches).length ? [{ to: '/eggs', words: tr('ডিম', 'Eggs'), icon: 'farm/egg', also: /^\/eggs\// }] : []),
             ...(sees && cattle ? [{ to: '/animals', words: tr('পশু', 'Animals'), icon: 'farm/cow', also: /^\/animal\// }] : []),
             ...(can('expense') || can('buy') || can('see.money') ? [{ to: '/money', words: tr('টাকা', 'Money'), icon: 'ui/wallet' }] : []),
+            ...(birds && s.past ? [{ to: '/results', words: tr('ফলাফল', 'Results'), icon: 'ui/chart-line-up', also: /^\/card\// }] : []),
+            ...(birds && s.plans ? [{ to: '/plans', words: tr('পরিকল্পনা', 'Plans'), icon: 'ui/calendar-check' }] : []),
         ],
         [
             ...(can('accept') && (s.waiting ?? []).length ? [{ to: '/waiting', words: tr('সিদ্ধান্ত দরকার', 'To decide'), icon: 'ui/question', count: waiting }] : []),
@@ -37,7 +42,7 @@ function usePlaces(): Place[][] {
 }
 
 function Page({ path }: { path: string }) {
-    const { can } = useFarm();
+    const { s, can } = useFarm();
     const [, first, id] = path.split('/');
     const sees = can('see.production');
     switch (first) {
@@ -45,6 +50,12 @@ function Page({ path }: { path: string }) {
         case 'book': return sees ? <BookPage /> : <Gone />;
         case 'farm': return sees ? <FarmPage /> : <Gone />;
         case 'batch': return <BatchPage key={id} id={id} />;
+        case 'keep': return can('see.money') ? <KeepPage key={id} id={id} /> : <Gone />;
+        case 'deaths': return sees ? <DeathsPage /> : <Gone />;
+        case 'eggs': return sees ? <EggsPage key={id} id={id} /> : <Gone />;
+        case 'results': return s.past ? <ResultsPage /> : <Gone />;
+        case 'card': return <CardPage key={id} id={id} />;
+        case 'plans': return s.plans ? <PlansPage /> : <Gone />;
         case 'unit': return <UnitPage key={id} id={id} />;
         case 'animals': return sees ? <AnimalsPage /> : <Gone />;
         case 'animal': return <AnimalPage key={id} id={id} />;

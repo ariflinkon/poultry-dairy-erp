@@ -13,6 +13,12 @@ Json _view = const {};
 Units get _units => Units((_view['farm'] as Map?)?['settings']);
 Json _words(({String icon, String title, String? under}) w) => {'icon': w.icon, 'title': w.title, 'under': w.under};
 
+Json? _standard(Json batch) => switch (_view['standards']) {
+  final Map m => m['${batch['standard_id']}'] as Json?,
+  _ => null,
+};
+String get _today => _view['today'] as String;
+
 final _all = <String, Object? Function(List<dynamic> a)>{
   // The last answer of the server. Everything below that speaks about the farm speaks about this.
   'use': (a) {
@@ -37,6 +43,66 @@ final _all = <String, Object? Function(List<dynamic> a)>{
     for (final d in flockDays(a[0] as Json))
       {'day': d.day, 'grams': d.grams, 'weighed': d.weighed, 'fcr_x100': d.fcrX100},
   ],
+
+  // Birds: sell or keep, deaths, brooding, report cards, plans, eggs and the hatchery.
+  'earlier': (a) => Birds.before(_view, a[0] as Json),
+  'keepGuess': (a) => KeepOrSell.guess(_view, a[0] as Json),
+  'keep': (a) {
+    final r = KeepOrSell.work(_view, a[0] as Json, a[1] as Json);
+    return r == null ? null : {...r, 'words': KeepOrSell.words(r)};
+  },
+  'signs': (_) => [
+    for (final s in Birds.signs) {'id': s, 'words': Birds.sign(s), 'icon': Birds.signIcon(s)},
+  ],
+  'deaths': (a) => Birds.deaths(_view, batchId: a[0] as String?, back: a[1] as int),
+  'broods': (_) => [
+    for (final s in Birds.broods)
+      {'id': s, 'words': Birds.brood(s), 'means': Birds.broodMeans(s), 'dots': Birds.broodDots(s)},
+  ],
+  'how': (a) => [
+    for (final k in How.keys)
+      if (How.value(a[0] as Json, k) case final int v)
+        {'key': k, 'name': How.name(k), 'say': How.say(k, v), ...How.of(a[0] as Json, k)},
+  ],
+  'card': (a) {
+    final card = ReportCard.of(_view, a[0] as Json);
+    return {
+      ...card,
+      'lines': [
+        for (final l in (card['lines'] as List).cast<Json>())
+          {
+            ...l,
+            'name': ReportCard.name(l['key'] as String),
+            'say': ReportCard.say(l['key'] as String, l['value'] as int),
+            'say_before': l['before'] == null ? null : ReportCard.say(l['key'] as String, l['before'] as int),
+          },
+      ],
+    };
+  },
+  'compare': (a) => Compare.by(_view, a[0] as String, a[1] as String),
+  'plan': (a) =>
+      BatchPlans.suggest(_view, kind: a[0] as String, sellOn: a[1] as String, birds: a[2] as int, days: a[3] as int?),
+  'feasts': (_) => BatchPlans.feasts(_today),
+  'grades': (_) => [
+    for (final g in Eggs.grades) {'id': g, 'words': Eggs.grade(g)},
+  ],
+  'eggUnits': (_) => Units.eggs,
+  'eggs': (a) {
+    final b = a[0] as Json, cull = Eggs.cull(b, _today, a[1] as int?);
+    return {
+      'rate': Eggs.rates(b, _today).lastOrNull,
+      'weeks': Eggs.weeks(b, _standard(b)),
+      'cost': Eggs.cost(b, _today),
+      'lots': Eggs.lots(b),
+      'cull': cull == null ? null : {...cull, 'words': Eggs.cullWords(cull, _today)},
+      'light': Eggs.light(b, _today),
+    };
+  },
+  'hours': (a) => Eggs.hours(a[0] as int),
+  'hatchings': (_) => [
+    for (final s in Hatching.species) {'id': s, 'words': Hatching.name(s), 'days': Hatching.days[s]},
+  ],
+  'hatch': (a) => Hatching.of(a[0] as Json),
 
   'tasks': (_) => [
     for (final t in Today.tasks(_view)) {...t, ..._words(TaskWords.of(_view, t))},

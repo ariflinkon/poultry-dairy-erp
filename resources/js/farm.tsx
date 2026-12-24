@@ -8,18 +8,27 @@ export const url = (path: string) => `${base}/${path.replace(/^\//, '')}`;
 
 export type Unit = {
     id: string; name: string; type: 'shed' | 'barn' | 'pen'; floor: string | null; length_cm: number | null; width_cm: number | null;
-    capacity: number | null; state: string; state_since: string | null; place: { x: number; y: number; w: number; h: number } | null;
+    capacity: number | null; state: string; state_since: string | null; rest_until?: string | null; place: { x: number; y: number; w: number; h: number } | null;
 };
-export type BatchDay = { on: string; written: boolean; dead?: number; culled?: number; feed_g?: number; water_ml?: number; temp_c10?: number; weight_g?: number };
+export type BatchDay = { on: string; written: boolean; dead?: number; culled?: number; feed_g?: number; water_ml?: number; temp_c10?: number; weight_g?: number; eggs?: number; signs?: Record<string, number>; brood?: string };
 export type Figures = {
     age_days: number; placed: number; left: number; dead: number; culled: number; sold?: number; feed_g?: number; avg_g?: number | null; avg_on?: string | null;
     death_x10?: number; fcr_x100?: number | null; epef?: number | null; missing_days?: number;
     costs_p?: Record<string, number>; cost_p?: number; income_p?: number; profit_p?: number; cost_per_kg_p?: number | null; no_loss_price_p?: number | null;
+    lay_from?: string | null; rear_p?: number; egg_store?: Record<string, number> | unknown[]; note?: string | null;
 };
 export type Batch = {
     id: string; unit_id: string; name: string; kind: string; breed: string | null; state: string; placed_on: string; counted_from: string;
-    standard_id: number | null; days: BatchDay[]; crowded: boolean; figures: Figures;
+    standard_id: number | null; days: BatchDay[]; crowded: boolean; figures: Figures; plan: Plan | unknown[] | null;
 };
+export type Plan = { widen?: number[]; light?: { day: number; min: number }[]; light_source?: string | null; lay_months?: number | null; end_p?: number | null; rear_p?: number | null };
+export type Past = { id: string; unit_id: string; name: string; kind: string; breed: string | null; placed_on: string; closed_on: string; hatchery_id: string | null; figures: Figures };
+export type BatchPlan = { id: string; unit_id: string | null; kind: string; title: string | null; birds: number; place_on: string; sell_on: string; cost_p?: number | null };
+export type Hatch = {
+    id: string; species: string; name: string | null; batch_id: string | null; eggs: number; set_on: string; days: number; check_day: number;
+    clear: number | null; dead: number | null; hatched: number | null; weak: number | null; checked_on: string | null; hatched_on: string | null;
+};
+export type Party = { id: string; kind: string; name: string };
 export type Animal = {
     id: string; unit_id: string | null; species: string; sex: string; name: string | null; tag: string | null; breed: string | null;
     born_on: string | null; state: string; state_since: string | null; milk_order: number | null;
@@ -34,8 +43,8 @@ export type State = {
     me: { id: number; name: string; role: string; can: string[] };
     farm: { name: string; kinds: string[]; mode: string; settings: Record<string, unknown> | unknown[] | null };
     breeds: { kind: string; code: string; name: string }[];
-    units?: Unit[]; batches?: Batch[]; animals?: Animal[]; items?: Item[]; milk?: Milking[]; people?: Person[]; waiting?: Waiting[]; files?: FileRow[];
-    standards?: Record<string, { days?: { day: number; weight_g?: number | null }[]; source?: string }>;
+    units?: Unit[]; batches?: Batch[]; animals?: Animal[]; items?: Item[]; milk?: Milking[]; people?: Person[]; past?: Past[]; plans?: BatchPlan[]; hatches?: Hatch[]; parties?: Party[]; waiting?: Waiting[]; files?: FileRow[];
+    standards?: Record<string, { days?: { day: number; weight_g?: number | null; temp_c10?: number | null; light_min?: number | null }[]; source?: string }>;
     purses?: Record<string, number>;
     day?: { on: string; dead: number; culled: number; feed_g: number; eggs: number; milk_ml: number; cost_p?: number; income_p?: number };
 };
@@ -100,7 +109,7 @@ async function send(entries: Entry[], today: string): Promise<Answer[]> {
 
 // ---- choices of this computer
 
-export type Choices = { lang: Lang; look: 'system' | 'day' | 'night'; size: 'normal' | 'large'; narrow: boolean; feeds: Record<string, string> };
+export type Choices = { lang: Lang; look: 'system' | 'day' | 'night'; size: 'normal' | 'large'; narrow: boolean; feeds: Record<string, string>; prices?: Record<string, number> };
 const usual: Choices = { lang: 'bn', look: 'system', size: 'normal', narrow: innerWidth < 900, feeds: {} };
 
 function readChoices(): Choices {
@@ -244,6 +253,11 @@ export function FarmProvider({ children, loading, closed }: { children: ReactNod
 
 export const dayOf = (b: Batch, on: string) => b.days.find((d) => d.on === on);
 export const unitOf = (s: State, id: string | null) => s.units?.find((u) => u.id === id);
+/** An empty map comes from PHP as a list. */
+export const planOf = (b: Batch): Plan => (b.plan && !Array.isArray(b.plan) ? b.plan : {}) as Plan;
+export const eggStore = (b: Batch) => (Array.isArray(b.figures.egg_store) ? {} : (b.figures.egg_store ?? {})) as Record<string, number>;
+/** Flocks that lay, or are kept for it. */
+export const laying = (batches: Batch[] | undefined) => (batches ?? []).filter((b) => b.kind === 'layer' || !!b.figures.lay_from);
 export const feedsOf = (s: State) => (s.items ?? []).filter((i) => i.kind === 'feed').sort((a, b) => b.use_per_day - a.use_per_day);
 export const animalName = (a: Animal) => a.name || a.tag || '–';
 

@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { CollectForm } from './birdforms';
 import { Core, Say, Units, tr } from './core';
-import { animalIcon, animalName, dayOf, feedsOf, unitOf, useFarm, type Animal, type Batch, type Entry, type Unit } from './farm';
+import { animalIcon, animalName, dayOf, feedsOf, laying, unitOf, useFarm, type Animal, type Batch, type BatchPlan, type Entry, type Unit } from './farm';
 import { Button, DayField, Drawer, Field, Form, NumberField, Pick, TextField, useOpen, type Question } from './parts';
+import { partyEntry, partyId, payData, PayFields, payOk, usePaying, WithField } from './trade';
 
 const purses = ['cash', 'bkash', 'nagad', 'bank'];
 const purseChoices = (but?: string) => purses.filter((p) => p !== but).map((p) => ({ value: p, words: Core.purse(p) }));
@@ -96,22 +98,24 @@ export function DayForm({ batch: id, day: first }: { batch: string; day?: string
 }
 
 /** Chicks in, or a batch that is already running with what happened before (F002, F019). */
-export function PlaceForm({ unit: first }: { unit?: string }) {
+export function PlaceForm({ unit: first, plan, chicks }: { unit?: string; plan?: BatchPlan; chicks?: number }) {
     const { s, can, write } = useFarm();
     const close = useOpen();
     const [id] = useState(() => crypto.randomUUID());
     const [newUnit] = useState(() => crypto.randomUUID());
     const sheds = s.units!.filter((u) => u.type === 'shed');
     const kinds = Core.kinds().birds.filter((k) => s.farm.kinds.includes(k));
-    const [kind, setKind] = useState(kinds[0] ?? 'broiler');
-    const [unit, setUnit] = useState<string | null>(first ?? null);
+    const [kind, setKind] = useState(plan?.kind ?? kinds[0] ?? 'broiler');
+    const [unit, setUnit] = useState<string | null>(first ?? plan?.unit_id ?? null);
     const [shed, setShed] = useState('');
     const [name, setName] = useState('');
     const [breed, setBreed] = useState<string | null>(null);
     const [day, setDay] = useState(s.today);
     const [running, setRunning] = useState(false);
-    const [n, setN] = useState<Record<string, number | null>>({});
+    const [n, setN] = useState<Record<string, number | null>>({ bought: chicks ?? plan?.birds ?? null });
+    const [pay, setPay] = usePaying();
     const get = (k: string) => n[k] ?? 0;
+    const price = get('bought') * get('price_p');
     const placed = get('bought') + get('free') - get('way');
     const left = placed - (running ? get('dead') + get('culled') + get('sold') : 0);
     const breeds = s.breeds.filter((b) => b.kind === kind);
@@ -127,14 +131,14 @@ export function PlaceForm({ unit: first }: { unit?: string }) {
                 words: tr('পরিষ্কার ও খালি রাখার দিন শেষ না করে বাচ্চা তুললে আগের ব্যাচের রোগ থেকে যেতে পারে।', 'Chicks that come before the shed was cleaned and empty can catch what the last batch had.'),
             };
         }
-        const entries: Entry[] = [];
+        const entries: Entry[] = partyEntry(pay.who, 'hatchery');
         if (!to) entries.push({ type: 'unit.save', data: { id: newUnit, name: shed.trim(), type: 'shed' } });
         entries.push({
             type: 'batch.place', day,
             data: {
                 id, unit_id: to?.id ?? newUnit, name: name.trim() || `${Core.kind(kind).name}, ${Say.date(day)}`, kind, bought: get('bought'),
                 ...(breed ? { breed } : {}), ...(get('free') ? { free: get('free') } : {}), ...(get('way') ? { dead_on_way: get('way') } : {}),
-                ...(get('chick_g') ? { chick_g: get('chick_g') } : {}), ...(get('price_p') ? { price_p: get('price_p') } : {}),
+                ...(get('chick_g') ? { chick_g: get('chick_g') } : {}), ...(price ? { price_p: get('price_p'), ...payData(pay, price) } : partyId(pay.who) ? { party_id: partyId(pay.who) } : {}),
                 ...(running
                     ? {
                           so_far: {
@@ -146,11 +150,12 @@ export function PlaceForm({ unit: first }: { unit?: string }) {
                 before_ready: true,
             },
         });
+        if (plan) entries.push({ type: 'plan.end', data: { id: plan.id, state: 'done' } });
         await write(entries);
     };
     return (
         <Drawer title={tr('বাচ্চা তোলা', 'New chicks')} icon="farm/chick" onClose={() => close(null)} under={placed > 0 ? tr(`শেডে থাকবে ${Say.number(left)}টি`, `${Say.number(left)} birds in the shed`) : undefined}>
-            <Form onDone={() => close(null)} save={save} ready={get('bought') > 0 && left >= 0 && (unit !== null || shed.trim() !== '')}>
+            <Form onDone={() => close(null)} save={save} ready={get('bought') > 0 && left >= 0 && (unit !== null || shed.trim() !== '') && (!price || payOk(pay, price))}>
                 {kinds.length > 1 && (
                     <Pick title={tr('কোন পাখি?', 'Which birds?')} choices={kinds.map((k) => ({ value: k, words: Core.kind(k).name, icon: Core.kind(k).icon }))} chosen={[kind]}
                         onPick={(k) => { setKind(k); setBreed(null); }} />
@@ -170,6 +175,7 @@ export function PlaceForm({ unit: first }: { unit?: string }) {
                     {number('chick_g', tr('একটির গড় ওজন', 'Average weight of one'), tr('গ্রাম', 'g'))}
                     {can('buy') && number('price_p', tr('একটির দাম', 'Price of one'), taka(), 2)}
                 </div>
+                {can('buy') && (price > 0 ? <PayFields pay={pay} onChange={setPay} amount={price} kind="hatchery" /> : <WithField kind="hatchery" chosen={pay.who} onChange={(who) => setPay({ ...pay, who })} />)}
                 {breeds.length > 0 && <Pick title={tr('জাত', 'Breed')} choices={breeds.map((b) => ({ value: b.code, words: b.name }))} chosen={breed ? [breed] : []} onPick={setBreed} />}
                 {running && (
                     <>
@@ -536,9 +542,10 @@ export function useWriting(): { key: string; words: string; icon: string; form: 
         can('see.money') && can('expense') ? { key: 'purse', words: tr('জমা, তোলা ও সরানো', 'Put in, take out, move'), icon: 'ui/wallet', form: <PurseForm /> } : false,
         can('daily') && has('tasks') ? { key: 'task', words: tr('নিজের কাজ', 'Own task'), icon: 'ui/calendar-check', form: <TaskForm /> } : false,
     ];
+    const eggs = can('daily') ? laying(s.batches).filter((b) => b.figures.left > 0).map((b) => ({ key: `eggs${b.id}`, words: tr(`${unitOf(s, b.unit_id)?.name ?? b.name}: ডিম তোলা`, `${unitOf(s, b.unit_id)?.name ?? b.name}: eggs`), icon: 'farm/egg', form: <CollectForm batch={b} /> })) : [];
     const sheds = can('daily')
         ? (s.batches ?? []).map((b) => ({ key: b.id, words: tr(`${unitOf(s, b.unit_id)?.name ?? b.name}: আজকের হিসাব`, `${unitOf(s, b.unit_id)?.name ?? b.name}: today`), icon: Core.kind(b.kind).icon, form: <DayForm batch={b.id} /> }))
         : [];
-    return [...sheds, ...list.filter((x) => typeof x === 'object')];
+    return [...sheds, ...eggs, ...list.filter((x) => typeof x === 'object')];
 }
 

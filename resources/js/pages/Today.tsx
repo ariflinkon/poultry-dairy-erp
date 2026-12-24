@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Core, Say, Units, tr, type Task, type Words } from '../core';
 import { dayOf, milkOn, unitOf, useFarm, Trouble } from '../farm';
+import { BroodForm, HatchCountForm } from '../birdforms';
 import { AnimalForm, BuyFeedForm, DayForm, MilkForm, PlaceForm, WeighForm } from '../forms';
 import { Band, Button, Empty, Line, Panel, useOpen } from '../parts';
 import { go, Link } from '../route';
@@ -136,13 +137,15 @@ function Evening() {
 }
 
 // These are done by writing, so that nobody can say "done" for a number that nobody wrote.
-const byWriting = ['daily', 'missing', 'weigh', 'milk'];
+const byWriting = ['daily', 'missing', 'weigh', 'milk', 'place', 'candle', 'hatch'];
 
 function TaskLine({ task: t }: { task: Task & Words }) {
     const { s, can, write, tell } = useFarm();
     const open = useOpen();
     const [busy, setBusy] = useState(false);
     const batch = s.batches?.find((b) => b.id === t.about);
+    const hatch = s.hatches?.find((h) => h.id === t.about);
+    const plan = s.plans?.find((p) => p.id === t.about);
     const act = async (type: string, data: Record<string, unknown>, said: string) => {
         setBusy(true);
         try {
@@ -159,10 +162,15 @@ function TaskLine({ task: t }: { task: Task & Words }) {
         : batch && t.kind === 'weigh' ? <WeighForm batch={batch} />
         : t.kind === 'milk' ? <MilkForm session={t.task.split(':').at(-1) as 'am' | 'pm'} />
         : t.kind === 'feed_low' && can('buy') ? <BuyFeedForm item={t.about ?? undefined} />
+        : batch && t.kind === 'widen' ? <BroodForm batch={batch} />
+        : plan && t.kind === 'place' && can('batch.open') ? <PlaceForm plan={plan} />
+        : hatch && (t.kind === 'candle' || t.kind === 'hatch') ? <HatchCountForm hatch={hatch} out={t.kind === 'hatch'} />
         : null;
+    const to = t.kind === 'light' && batch ? `/eggs/${batch.id}` : t.kind === 'rest' ? `/unit/${t.about}` : t.kind === 'book' && can('see.production') ? '/plans' : undefined;
     const late = t.due_on < s.today;
     return (
         <Line icon={t.icon} title={t.title} under={t.under} tone={late ? 'watch' : 'soft'} value={t.kind === 'missing' ? null : late ? Say.when(t.due_on) : t.time ? Say.clock(t.time) : null}
+            to={form ? undefined : to}
             onClick={form && (can('daily') || t.kind === 'feed_low') ? () => open(form) : undefined}
             after={
                 !byWriting.includes(t.kind) && can('daily') ? (

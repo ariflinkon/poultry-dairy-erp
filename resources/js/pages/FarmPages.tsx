@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Core, Say, Units, tr } from '../core';
-import { animalIcon, animalName, dayOf, heldNow, milkOn, Trouble, unitOf, useFarm, type Animal, type Batch } from '../farm';
+import { animalIcon, animalName, dayOf, heldNow, laying, milkOn, Trouble, unitOf, useFarm, type Animal, type Batch } from '../farm';
+import { BroodForm, RestForm, SellForm, SignsForm } from '../birdforms';
 import { AnimalForm, DayForm, ExpenseForm, MilkForm, PlaceForm, UnitForm, WeighForm } from '../forms';
 import { Band, Button, cx, Empty, Line, Panel, Pic, Pick, useOpen } from '../parts';
 import { Photos } from '../Photos';
 import { go, Link } from '../route';
 import { Arrange, FarmMap, housesOf, type Place } from '../signs/FarmMap';
 import { FlockLine } from '../signs/FlockLine';
+import { HowPanel } from './Birds';
 import { FirstSteps } from './Today';
 
 export function Gone() {
@@ -60,6 +62,7 @@ export function FarmPage() {
                         </>
                     ) : can('farm.manage') ? (
                         <>
+                            {batches.some((b) => b.figures.dead > 0) && <Button icon="farm/heap" onClick={() => go('/deaths')}>{tr('কেন মরছে', 'Why they die')}</Button>}
                             {units.length > 1 && has('map') && <Button icon="ui/map-trifold" onClick={() => setPlaces(Object.fromEntries(housesOf(s).map((h) => [h.unit.id, h.place])))}>{tr('নকশা সাজান', 'Arrange')}</Button>}
                             <Button icon="ui/plus" onClick={() => open(<UnitForm />)}>{birds && cattle ? tr('শেড বা গোয়াল যোগ করুন', 'Add a shed or barn') : birds ? tr('শেড যোগ করুন', 'Add a shed') : tr('গোয়াল যোগ করুন', 'Add a barn')}</Button>
                         </>
@@ -131,6 +134,7 @@ export function BatchPage({ id }: { id: string }) {
     const days = Core.flock(b);
     const missing = Core.missing(b);
     const standard = (s.standards?.[String(b.standard_id)]?.days ?? []).flatMap((d) => (d.weight_g != null && d.day <= f.age_days + 3 ? [{ day: d.day, grams: d.weight_g }] : []));
+    const before = Core.earlier(b);
     const holds = Core.holds('meat', s.today, { batch: id });
     const until = holds.map((h) => Core.calc<{ heldThrough: string | null }>('withdrawal', { lastDose: h.last_dose_on, days: h.meat_days ?? null }).heldThrough);
     const last = until.length && !until.includes(null) ? (until as string[]).sort().at(-1)! : null;
@@ -145,14 +149,16 @@ export function BatchPage({ id }: { id: string }) {
             <Band title={unit?.name ?? b.name} icon={Core.kind(b.kind).icon} under={`${b.name}, ${tr(`${Say.number(f.age_days)} দিন বয়স`, `${Say.days(f.age_days)} old`)}`}
                 actions={
                     <>
-                        {can('weigh') && <Button icon="farm/weigh" onClick={() => open(<WeighForm batch={b} />)}>{tr('ওজন লিখুন', 'Weigh')}</Button>}
-                        {can('daily') && <Button kind="main" icon="ui/note-pencil" onClick={() => open(<DayForm batch={id} />)}>{tr('আজকের হিসাব', 'Write today')}</Button>}
+                        {can('sell') && f.left > 0 && <Button icon="ui/hand-coins" onClick={() => open(<SellForm batch={b} />)}>{tr('বিক্রি', 'Sell')}</Button>}
+                        {can('weigh') && f.left > 0 && <Button icon="farm/weigh" onClick={() => open(<WeighForm batch={b} />)}>{tr('ওজন লিখুন', 'Weigh')}</Button>}
+                        {f.left === 0 && <Button kind="main" icon="ui/check-circle" onClick={() => go(`/card/${id}`)}>{tr('রিপোর্ট কার্ড দেখে শেষ করুন', 'See the card and finish')}</Button>}
+                        {can('daily') && f.left > 0 && <Button kind="main" icon="ui/note-pencil" onClick={() => open(<DayForm batch={id} />)}>{tr('আজকের হিসাব', 'Write today')}</Button>}
                     </>
                 }>
                 {holds.length > 0 && (
                     <p className="held-note"><Pic name="farm/vial" size={26} /><span><b>{tr('মাংস বেচা যাবে না', 'Not to be sold for meat')}</b> {last ? tr(`${Say.date(last)} পর্যন্ত ওষুধের মেয়াদ`, `a medicine works until ${Say.date(last)}`) : tr('ওষুধের মেয়াদ জানা নেই, ডাক্তারকে জিজ্ঞেস করুন', 'the withdrawal period is not known, ask the vet')}</span></p>
                 )}
-                {days.length > 0 ? <FlockLine days={days} standard={standard} /> : (
+                {days.length > 0 ? <FlockLine days={days} standard={standard} name={before?.name} earlier={(before?.figures.weights ?? []).map(([day, grams]) => ({ day, grams }))} /> : (
                     <p className="band-hint">{tr('প্রথম ওজন লিখলে এখানে ঝাঁকের ওজনের রেখা আসবে।', 'With the first weighing the line of the flock comes here.')}</p>
                 )}
                 <dl className="facts">{facts.map((x) => <div key={x.words}><dt>{x.words}</dt><dd>{x.value}</dd></div>)}</dl>
@@ -170,6 +176,15 @@ export function BatchPage({ id }: { id: string }) {
                     <DayTable batch={b} />
                 </div>
                 <div className="stack">
+                    <Panel>
+                        <ul className="list">
+                            {f.left > 0 && can('see.money') && <Line icon="ui/scales" title={tr('আজ বেচব, না রাখব', 'Sell today, or keep')} under={tr('সামনের ৭ দিনের হিসাব', 'The sum of the next 7 days')} to={`/keep/${id}`} />}
+                            {laying([b]).length > 0 && <Line icon="farm/egg" title={tr('ডিম', 'Eggs')} under={tr('হার, খরচ, মজুদ ও আলো', 'Rate, cost, store and light')} to={`/eggs/${id}`} />}
+                            {f.dead > 0 && can('daily') && b.days.some((d) => (d.dead ?? 0) > 0) && <Line icon="farm/heap" title={tr('কী দেখে মরেছে', 'What was seen on the dead')} under={tr('লক্ষণ লিখলে ধরন ধরা যায়', 'Written signs show a pattern')} onClick={() => open(<SignsForm batch={b} />)} />}
+                            {f.age_days <= 35 && f.left > 0 && can('daily') && <Line icon="farm/brooder" title={tr('ব্রুডিং', 'Brooding')} under={tr('বাচ্চার ছড়ানো, তাপ ও জায়গা', 'How they lie, warmth and room')} onClick={() => open(<BroodForm batch={b} />)} />}
+                        </ul>
+                    </Panel>
+                    <HowPanel batch={b} />
                     {f.costs_p && <Costs batch={b} />}
                     <Photos field="batch_id" id={id} />
                 </div>
@@ -223,10 +238,10 @@ export function Costs({ batch }: { batch: Batch }) {
     const parts = Object.entries(f.costs_p ?? {}).filter(([, p]) => p !== 0).sort((a, b) => b[1] - a[1]);
     const sum = f.cost_p ?? 0;
     return (
-        <Panel title={tr('কোথায় কত খরচ', 'Where the money went')} under={tr(`এ পর্যন্ত মোট ${Say.taka(sum)}`, `${Say.taka(sum)} until now`)} action={can('expense') && <Button icon="ui/plus" onClick={() => open(<ExpenseForm batch={batch.id} />)}>{tr('খরচ লিখুন', 'Add')}</Button>}>
+        <Panel title={tr('কোথায় কত খরচ', 'Where the money went')} under={tr(`এ পর্যন্ত মোট ${Say.about(sum)}`, `${Say.about(sum)} until now`)} action={can('expense') && <Button icon="ui/plus" onClick={() => open(<ExpenseForm batch={batch.id} />)}>{tr('খরচ লিখুন', 'Add')}</Button>}>
             {!parts.length && <p className="hint">{tr('খাদ্যের দাম দৈনিক হিসাব থেকে নিজে আসে, বাকিটা লিখতে হয়।', 'Feed comes by itself from the daily entry. Write the rest.')}</p>}
             <ul className="shares">
-                {parts.map(([kind, p]) => <li key={kind}><span>{Core.expense(kind)}</span><b>{Say.taka(p)}</b><i><i style={{ width: `${Math.max(1, Math.min(100, (p / Math.max(1, sum)) * 100))}%` }} /></i></li>)}
+                {parts.map(([kind, p]) => <li key={kind}><span>{Core.expense(kind)}</span><b>{Say.about(p)}</b><i><i style={{ width: `${Math.max(1, Math.min(100, (p / Math.max(1, sum)) * 100))}%` }} /></i></li>)}
             </ul>
             <ul className="list">
                 {!!f.income_p && <Line icon="ui/wallet" title={tr('বিক্রি থেকে এসেছে', 'Came in from sales')} value={Say.taka(f.income_p)} />}
@@ -245,9 +260,10 @@ export function UnitPage({ id }: { id: string }) {
     const barn = unit.type !== 'shed';
     const animals = (s.animals ?? []).filter((a) => a.unit_id === id);
     const batches = (s.batches ?? []).filter((b) => b.unit_id === id);
-    const next = { empty: 'cleaning', ready: 'cleaning', cleaning: 'resting', resting: 'ready' }[unit.state];
-    const words = { cleaning: tr('পরিষ্কার শুরু হয়েছে', 'Cleaning has begun'), resting: tr('পরিষ্কার শেষ, খালি রাখা শুরু', 'Clean, and now it rests empty'), ready: tr('বিরতি শেষ, শেড তৈরি', 'Rested, the shed is ready') };
+    const next = { empty: 'cleaning', ready: 'cleaning', cleaning: 'disinfecting', disinfecting: 'resting', resting: 'ready' }[unit.state];
+    const words = { cleaning: tr('পরিষ্কার শুরু হয়েছে', 'Cleaning has begun'), disinfecting: tr('ধোয়া শেষ, জীবাণুনাশ শুরু', 'Washed, and now it is disinfected'), resting: tr('জীবাণুনাশ শেষ, খালি রাখা শুরু', 'Disinfected, and now it rests empty'), ready: tr('বিরতি শেষ, শেড তৈরি', 'Rested, the shed is ready') };
     const step = async () => {
+        if (next === 'resting') return open(<RestForm unit={unit} />);
         try {
             await write({ type: 'unit.state', data: { id, state: next } });
         } catch (e) {
@@ -258,7 +274,7 @@ export function UnitPage({ id }: { id: string }) {
     return (
         <div className="page">
             <Band title={unit.name} icon={barn ? 'farm/barn' : 'farm/shed'} dairy={barn}
-                under={barn ? tr(`${Say.number(animals.length)}টি পশু`, `${animals.length} animals`) : [Core.shed(unit.state), unit.state_since && unit.state !== 'empty' && tr(`${Say.date(unit.state_since)} থেকে`, `since ${Say.date(unit.state_since)}`)].filter(Boolean).join(', ')}
+                under={barn ? tr(`${Say.number(animals.length)}টি পশু`, `${animals.length} animals`) : [Core.shed(unit.state), unit.state_since && unit.state !== 'empty' && tr(`${Say.date(unit.state_since)} থেকে`, `since ${Say.date(unit.state_since)}`), unit.rest_until && tr(`${Say.date(unit.rest_until)} পর্যন্ত`, `until ${Say.date(unit.rest_until)}`)].filter(Boolean).join(', ')}
                 actions={
                     <>
                         {can('farm.manage') && <Button icon="ui/pencil-simple-line" onClick={() => open(<UnitForm unit={unit} />)}>{tr('নাম, মাপ ও ধারণক্ষমতা', 'Name, size and how many')}</Button>}
