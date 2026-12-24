@@ -18,7 +18,7 @@ use ReflectionClass;
  */
 final class Desk
 {
-    private const HANDLERS = [FarmOps::class, FlockOps::class, DairyOps::class, HealthOps::class, TradeOps::class, WorkOps::class, PeopleOps::class, DeskOps::class];
+    private const HANDLERS = [FarmOps::class, FlockOps::class, HatchOps::class, DairyOps::class, HealthOps::class, TradeOps::class, WorkOps::class, PeopleOps::class, DeskOps::class];
 
     /** @var array<string, array{0: class-string, 1: string, 2: Op}>|null */
     private static ?array $types = null;

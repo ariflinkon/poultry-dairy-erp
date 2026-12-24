@@ -66,4 +66,9 @@ final _plain = <String, Function>{
   'ageDays': Calc.ageDays,
   'crowded': Calc.crowded,
   'unusual': Calc.unusual,
+  'eggCost': Calc.eggCost,
+  'rearShare': Calc.rearShare,
+  'partX10': Calc.partX10,
+  'daysUntil': Calc.daysUntil,
+  'moonDay': Calc.moonDay,
 };

@@ -1,3 +1,6 @@
+import 'birds.dart';
+import 'eggs.dart';
+import 'kinds.dart';
 import 'plan.dart';
 import 'text.dart';
 import 'today.dart';
@@ -35,6 +38,50 @@ abstract final class EntryWords {
             tr('${Say.number((d['weights'] as List).length)}টি মুরগি', '${(d['weights'] as List).length} birds'),
         ]),
       ),
+      'batch.signs' => (
+        icon: 'farm/chick',
+        title: tr('মৃত্যুর লক্ষণ', 'Signs on the dead'),
+        under: join([
+          where,
+          for (final e in (d['signs'] as Map? ?? const {}).entries)
+            if (e.value != 0) '${Birds.sign('${e.key}')} ${Say.number(e.value as int)}',
+        ]),
+      ),
+      'batch.brood' => (
+        icon: 'farm/brooder',
+        title: tr('ব্রুডার দেখা', 'Brooder'),
+        under: join([where, Birds.brood('${d['sign']}'), if (d['temp_c10'] != null) '${Say.fixed(n('temp_c10'), 1)}°']),
+      ),
+      'batch.set' => (icon: 'ui/calendar-check', title: tr('ব্যাচের পরিকল্পনা', 'Plan of the batch'), under: where),
+      'plan.save' => (
+        icon: 'ui/calendar-check',
+        title: tr('ব্যাচ পরিকল্পনা', 'Batch planned'),
+        under: join([
+          d['title'] as String?,
+          Kinds.name('${d['kind']}'),
+          tr('${Say.number(n('birds'))}টি', '${Say.number(n('birds'))} birds'),
+          if (d['place_on'] is String) Say.date(d['place_on'] as String),
+        ]),
+      ),
+      'plan.end' => (icon: 'ui/calendar-check', title: tr('পরিকল্পনা শেষ', 'Plan ended'), under: null),
+      'hatch.save' => (
+        icon: 'farm/hatch',
+        title: tr('ডিম বসানো', 'Eggs set'),
+        under: join([Hatching.name('${d['species']}'), tr('${Say.number(n('eggs'))}টি', Say.number(n('eggs')))]),
+      ),
+      'hatch.check' => (
+        icon: 'farm/candle-egg',
+        title: tr('ডিম পরীক্ষা', 'Eggs looked through'),
+        under: tr(
+          'অনুর্বর ${Say.number(n('clear'))}, নষ্ট ${Say.number(n('dead'))}',
+          '${Say.number(n('clear'))} not fertile, ${Say.number(n('dead'))} dead',
+        ),
+      ),
+      'hatch.out' => (
+        icon: 'farm/hatch',
+        title: tr('বাচ্চা ফুটেছে', 'Hatched'),
+        under: tr('${Say.number(n('hatched'))}টি', Say.number(n('hatched'))),
+      ),
       'batch.place' => (
         icon: 'farm/chick',
         title: tr('বাচ্চা তোলা', 'New chicks'),
@@ -67,8 +114,12 @@ abstract final class EntryWords {
       ),
       'eggs.out' => (
         icon: 'farm/egg-tray',
-        title: tr('ডিম বিক্রি বা ব্যবহার', 'Eggs sold or used'),
-        under: join([where, money('price_p')]),
+        title: switch (d['way']) {
+          'home' => tr('ডিম নিজে খাওয়া', 'Eggs used at home'),
+          'broken' => tr('ডিম ভেঙেছে', 'Eggs broken'),
+          _ => tr('ডিম বিক্রি', 'Eggs sold'),
+        },
+        under: join([where, u.egg(n('pieces')), Eggs.grade('${d['grade']}')]),
       ),
       'milk.record' => (
         icon: 'farm/milk-can',
@@ -200,6 +251,7 @@ abstract final class StateWords {
   static String shed(String state) => switch (state) {
     'running' => tr('মুরগি আছে', 'In use'),
     'cleaning' => tr('পরিষ্কার চলছে', 'Being cleaned'),
+    'disinfecting' => tr('জীবাণুনাশ চলছে', 'Being disinfected'),
     'resting' => tr('বিরতি চলছে', 'Resting'),
     'ready' => tr('তৈরি', 'Ready'),
     _ => tr('খালি', 'Empty'),

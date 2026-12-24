@@ -5,10 +5,13 @@ namespace App\Farm;
 use App\Calc\Calc;
 use App\Models\Animal;
 use App\Models\Batch;
+use App\Models\BatchPlan;
 use App\Models\Farm;
 use App\Models\File;
+use App\Models\Hatch;
 use App\Models\Item;
 use App\Models\LedgerBalance;
+use App\Models\LedgerLine;
 use App\Models\Membership;
 use App\Models\Operation;
 use App\Models\Party;
@@ -21,7 +24,7 @@ use App\Models\User;
 /** What this person may see of the farm, as one answer. What they may not see is not in it, not even as an empty field. */
 final class FarmState
 {
-    private const MONEY = ['costs_p', 'cost_p', 'income_p', 'profit_p', 'cost_per_kg_p', 'no_loss_price_p'];
+    private const MONEY = ['costs_p', 'cost_p', 'income_p', 'profit_p', 'cost_per_kg_p', 'no_loss_price_p', 'rear_p'];
 
     public static function now(): array
     {
@@ -45,11 +48,11 @@ final class FarmState
         $animals = $here(Animal::query())->whereNotIn('state', ['sold', 'dead'])->orderBy('milk_order')->orderBy('name')->get();
 
         $units = ($own === null ? Unit::query() : Unit::whereIn('id', $own))->orderBy('name')->get()->keyBy('id');
-        $days = DayBook::flocks($batches->pluck('id')->all(), $today);
+        $days = DayBook::flocks($batches->pluck('id')->all(), $today, $money);
         $state += [
-            'units' => $units->values()->map->only('id', 'name', 'type', 'inside_id', 'floor', 'length_cm', 'width_cm', 'capacity', 'state', 'state_since', 'place'),
-            'batches' => $batches->map(fn ($b) => $b->only('id', 'unit_id', 'name', 'kind', 'breed', 'state', 'isolated', 'placed_on', 'counted_from', 'standard_id')
-                + ['days' => $days[$b->id] ?? [], 'crowded' => Standards::crowded($units->get($b->unit_id), Ledger::balance('birds', 'shed', ['batch_id' => $b->id])), 'figures' => ['missing_days' => count(Today::missing($b->only('placed_on', 'counted_from') + ['days' => $days[$b->id] ?? []], $today))]
+            'units' => $units->values()->map->only('id', 'name', 'type', 'inside_id', 'floor', 'length_cm', 'width_cm', 'capacity', 'state', 'state_since', 'rest_until', 'place'),
+            'batches' => $batches->map(fn ($b) => $b->only('id', 'unit_id', 'name', 'kind', 'breed', 'state', 'isolated', 'placed_on', 'counted_from', 'standard_id', 'hatchery_id')
+                + ['plan' => (object) array_diff_key($b->plan ?? [], $money ? [] : ['rear_p' => 1, 'end_p' => 1]), 'lay_weeks' => self::layWeeks($b, $today), 'days' => $days[$b->id] ?? [], 'crowded' => Standards::crowded($units->get($b->unit_id), Ledger::balance('birds', 'shed', ['batch_id' => $b->id])), 'figures' => ['missing_days' => count(Today::missing($b->only('placed_on', 'counted_from') + ['days' => $days[$b->id] ?? []], $today))]
                     + array_diff_key(FlockFigures::of($b, $today), $money ? [] : array_flip(self::MONEY))]),
             'animals' => $animals->map->only('id', 'unit_id', 'species', 'sex', 'name', 'tag', 'breed', 'born_on', 'mother_id', 'state', 'state_since', 'milk_order'),
             'standards' => (object) Standards::rows($batches->pluck('standard_id')->filter()->unique()),
@@ -64,10 +67,19 @@ final class FarmState
             'holds' => Treatment::where('state', '!=', 'void')->where(fn ($q) => $q->whereIn('batch_id', $batches->pluck('id'))->orWhereIn('animal_id', $animals->pluck('id')))
                 ->get()->map->only('id', 'batch_id', 'animal_id', 'starts_on', 'last_dose_on', 'meat_days', 'milk_days', 'egg_days', ...($member->can('see.health') ? ['medicine', 'reason', 'dose', 'antibiotic', 'advised_by', 'period_source', 'state'] : [])),
         ];
-        if ($member->can('see.debts')) {
-            $debts = LedgerBalance::where('ledger', 'money')->whereIn('account', ['payable', 'receivable'])->get()->groupBy('party_id');
-            $state['parties'] = Party::orderBy('name')->get()->map(fn ($p) => $p->only('id', 'kind', 'name', 'phone', 'credit_limit_p')
-                + ['we_owe_p' => -(int) $debts->get($p->id)?->firstWhere('account', 'payable')?->qty, 'owes_us_p' => (int) $debts->get($p->id)?->firstWhere('account', 'receivable')?->qty]);
+        if ($own === null) {
+            $state['past'] = Batch::where('state', 'closed')->orderByDesc('closed_on')->orderByDesc('updated_at')->limit(40)->get()
+                ->map(fn ($b) => $b->only('id', 'unit_id', 'name', 'kind', 'breed', 'placed_on', 'closed_on', 'hatchery_id') + ['figures' => array_diff_key($b->snapshot, $money ? [] : array_flip(self::MONEY))]);
+            $state['plans'] = BatchPlan::where('state', 'open')->orderBy('place_on')->get()->map(fn ($p) => $p->only('id', 'unit_id', 'kind', 'title', 'birds', 'place_on', 'sell_on', ...($money ? ['cost_p'] : [])));
+            $state['hatches'] = Hatch::where('set_on', '>', Calc::addDays($today, -400))->orderByDesc('set_on')->get()
+                ->map->only('id', 'species', 'name', 'batch_id', 'eggs', 'set_on', 'days', 'check_day', 'clear', 'dead', 'hatched', 'weak', 'checked_on', 'hatched_on');
+        }
+        // Who sells or buys picks a name. What that person owes is for those who may see debts.
+        if ($member->can('sell') || $member->can('buy') || $member->can('see.debts')) {
+            $owes = $member->can('see.debts');
+            $debts = $owes ? LedgerBalance::where('ledger', 'money')->whereIn('account', ['payable', 'receivable'])->get()->groupBy('party_id') : collect();
+            $state['parties'] = Party::orderBy('name')->get()->map(fn ($p) => $p->only('id', 'kind', 'name') + (! $owes ? [] : $p->only('phone', 'credit_limit_p')
+                + ['we_owe_p' => -(int) $debts->get($p->id)?->firstWhere('account', 'payable')?->qty, 'owes_us_p' => (int) $debts->get($p->id)?->firstWhere('account', 'receivable')?->qty]));
         }
         if ($money) {
             $state['purses'] = LedgerBalance::where('ledger', 'money')->whereIn('account', ['cash', 'bkash', 'nagad', 'bank'])->pluck('qty', 'account');
@@ -90,6 +102,13 @@ final class FarmState
         $state['today_tasks'] = Today::tasks(json_decode(json_encode($state), true));
 
         return $state;
+    }
+
+    private static function layWeeks(Batch $batch, string $today): array
+    {
+        $from = LedgerLine::where('ledger', 'eggs')->where('account', 'laid')->where('batch_id', $batch->id)->min('work_date');
+
+        return $from === null ? [] : DayBook::layWeeks($batch->id, $batch->placed_on, $from, $today);
     }
 
     /** @return list<string> */

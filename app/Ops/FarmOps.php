@@ -2,6 +2,7 @@
 
 namespace App\Ops;
 
+use App\Calc\Calc;
 use App\Farm\CurrentFarm;
 use App\Models\Farm;
 use App\Models\Item;
@@ -51,9 +52,9 @@ class FarmOps
         return ['unit' => Unit::updateOrCreate(['id' => $d['id']], $d)->id];
     }
 
-    private const NEXT_STATE = ['empty' => ['cleaning'], 'cleaning' => ['resting'], 'resting' => ['ready'], 'ready' => ['cleaning']];
+    private const NEXT_STATE = ['empty' => ['cleaning'], 'cleaning' => ['disinfecting', 'resting'], 'disinfecting' => ['resting'], 'resting' => ['ready'], 'ready' => ['cleaning']];
 
-    #[Op('unit.state', 'daily', ['id' => 'required|uuid', 'state' => 'required|in:cleaning,resting,ready'])]
+    #[Op('unit.state', 'daily', ['id' => 'required|uuid', 'state' => 'required|in:cleaning,disinfecting,resting,ready', 'rest_days' => 'nullable|integer|between:1,120'])]
     public function unitState(Operation $op, array $d, bool $accepted = false): array
     {
         $unit = Unit::lockForUpdate()->findOr($d['id'], fn () => throw new Refused('not_found'));
@@ -61,7 +62,8 @@ class FarmOps
         if (! in_array($d['state'], self::NEXT_STATE[$unit->state] ?? [], true)) {
             throw new Refused('wrong_state');
         }
-        $unit->update(['state' => $d['state'], 'state_since' => $op->work_date]);
+        $unit->update(['state' => $d['state'], 'state_since' => $op->work_date,
+            'rest_until' => $d['state'] === 'resting' && isset($d['rest_days']) ? Calc::addDays($op->work_date, $d['rest_days']) : null]);
 
         return ['state' => $unit->state];
     }

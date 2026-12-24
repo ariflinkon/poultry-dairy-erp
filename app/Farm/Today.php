@@ -14,6 +14,11 @@ final class Today
 
     private const LOOK_BACK = 30;
 
+    /** Days a step of a plan stays in the list when nobody says that it is done, and days before the chicks to book them. */
+    private const STEP_DAYS = 3;
+
+    private const BOOK_DAYS = 7;
+
     /** @return list<array{task: string, kind: string, due_on: string, time: ?string, about: ?string, n: ?int, title?: string, what?: list<string>}> */
     public static function tasks(array $s): array
     {
@@ -48,6 +53,41 @@ final class Today
             $due = Calc::addDays($b['figures']['avg_on'] ?? $b['placed_on'], $set['weigh_days'] ?? 7);
             if ($weigh && $due <= $today) {
                 $add("weigh:{$b['id']}", $due, null, $b['id']);
+            }
+            // Of the steps of a plan only the latest one counts.
+            foreach (['widen' => array_map(fn ($day) => ['day' => $day, 'min' => null], $b['plan']['widen'] ?? []), 'light' => $b['plan']['light'] ?? []] as $what => $steps) {
+                $age = Calc::ageDays($b['placed_on'], $today);
+                $steps = array_filter($steps, fn ($s) => $s['day'] <= $age && $s['day'] > $age - self::STEP_DAYS);
+                if ($steps !== []) {
+                    $step = array_reduce($steps, fn ($a, $s) => $a === null || $s['day'] > $a['day'] ? $s : $a);
+                    $add("$what:{$b['id']}", Calc::addDays($b['placed_on'], $step['day']), null, $b['id'], $step['min']);
+                }
+            }
+        }
+
+        foreach ($s['units'] ?? [] as $u) {
+            if ($u['state'] === 'resting' && ($u['rest_until'] ?? null) !== null && $u['rest_until'] <= $today) {
+                $add("rest:{$u['id']}", $u['rest_until'], null, $u['id']);
+            }
+        }
+        foreach ($s['plans'] ?? [] as $p) {
+            $book = Calc::addDays($p['place_on'], -self::BOOK_DAYS);
+            if ($p['place_on'] <= $today) {
+                $add("place:{$p['id']}", $p['place_on'], null, $p['unit_id'], $p['birds']);
+            } elseif ($book <= $today) {
+                $add("book:{$p['id']}", $book, null, $p['unit_id'], $p['birds'], ['on' => $p['place_on']]);
+            }
+        }
+        foreach ($s['hatches'] ?? [] as $h) {
+            if ($h['hatched_on'] !== null) {
+                continue;
+            }
+            $out = Calc::addDays($h['set_on'], $h['days']);
+            $check = Calc::addDays($h['set_on'], $h['check_day']);
+            if ($out <= $today) {
+                $add("hatch:{$h['id']}", $out, null, null, $h['eggs'], ['title' => $h['name']]);
+            } elseif ($check <= $today && $h['checked_on'] === null) {
+                $add("candle:{$h['id']}", $check, null, null, $h['eggs'], ['title' => $h['name']]);
             }
         }
 

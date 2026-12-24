@@ -18,26 +18,41 @@ final class DayBook
      * @param  list<string>  $batches
      * @return array<string, list<array>> for each batch its days, oldest first
      */
-    public static function flocks(array $batches, string $today): array
+    public static function flocks(array $batches, string $today, bool $money): array
     {
         if ($batches === []) {
             return [];
         }
         $from = Calc::addDays($today, -self::DAYS);
         $book = [];
-        $put = function (string $batch, string $on, string $what, int|bool $value) use (&$book) {
+        $put = function (string $batch, string $on, string $what, mixed $value) use (&$book) {
             $book[$batch][$on] ??= ['on' => $on, 'written' => false];
             $book[$batch][$on][$what] = $value;
         };
         $lines = self::lines()->whereIn('batch_id', $batches)->where('work_date', '>=', $from)
-            ->where(fn ($q) => $q->where(fn ($q) => $q->where('ledger', 'birds')->whereIn('account', ['dead', 'culled']))
+            ->where(fn ($q) => $q->where(fn ($q) => $q->where('ledger', 'birds')->whereIn('account', ['dead', 'culled', 'sold', 'moved', 'outside']))
                 ->orWhere(fn ($q) => $q->where('ledger', 'stock')->where('account', 'used'))
-                ->orWhere(fn ($q) => $q->where('ledger', 'eggs')->where('account', 'laid')))
-            ->groupBy('batch_id', 'work_date', 'ledger', 'account')->selectRaw('batch_id, work_date, ledger, account, SUM(qty) AS total')->get();
+                ->orWhere(fn ($q) => $q->where('ledger', 'eggs')->where('account', 'laid'))
+                ->when($money, fn ($q) => $q->orWhere(fn ($q) => $q->where('ledger', 'money')->where('account', 'batch'))
+                    ->orWhere(fn ($q) => $q->where('ledger', 'money')->where('account', 'income')->where('grade', 'eggs'))))
+            ->groupBy('batch_id', 'work_date', 'ledger', 'account', 'grade')->selectRaw('batch_id, work_date, ledger, account, grade, SUM(qty) AS total')->get();
+        $sums = [];
         foreach ($lines as $l) {
-            $what = ['birds' => $l->account, 'stock' => 'feed_g', 'eggs' => 'eggs'][$l->ledger];
-            if ((int) $l->total !== 0) {
-                $put($l->batch_id, $l->work_date, $what, abs((int) $l->total));
+            $what = match ("{$l->ledger}.{$l->account}") {
+                'birds.outside' => 'came', 'stock.used' => 'feed_g', 'eggs.laid' => 'eggs', 'money.batch' => $l->grade === 'feed' ? 'feed_p' : 'other_p', 'money.income' => 'eggs_p', default => $l->account,
+            };
+            // What came in stands on the giving side of the ledger, with a minus.
+            $total = in_array($what, ['came', 'eggs', 'eggs_p'], true) ? -(int) $l->total : (int) $l->total;
+            $sums[$l->batch_id][$l->work_date][$what] = ($sums[$l->batch_id][$l->work_date][$what] ?? 0) + $total;
+            if ($what === 'eggs' && $total !== 0) {
+                $sums[$l->batch_id][$l->work_date]['grades'][$l->grade] = $total;
+            }
+        }
+        foreach ($sums as $batch => $days) {
+            foreach ($days as $on => $day) {
+                foreach (array_filter($day) as $what => $total) {
+                    $put($batch, $on, $what, $total);
+                }
             }
         }
         $names = ['water' => 'water_ml', 'temp' => 'temp_c10', 'weight' => 'weight_g'];
@@ -54,12 +69,70 @@ final class DayBook
                 $put($batch, $o->work_date, 'written', true);
             }
         }
+        foreach (Operation::whereIn('type', ['batch.signs', 'batch.brood'])->where('status', 'done')->where('work_date', '>=', $from)->orderBy('id')->get() as $o) {
+            if (in_array($o->data['batch_id'], $batches, true)) {
+                $o->type === 'batch.brood'
+                    ? $put($o->data['batch_id'], $o->work_date, 'brood', $o->data['sign'])
+                    : $put($o->data['batch_id'], $o->work_date, 'signs', (object) array_filter($o->data['signs']));
+            }
+        }
         foreach ($book as &$days) {
             ksort($days);
             $days = array_values($days);
         }
 
         return $book;
+    }
+
+    /**
+     * What was seen on the dead, over the whole life of these batches.
+     *
+     * @return array<string, int>
+     */
+    public static function signs(array $batches): array
+    {
+        $last = $sums = [];
+        foreach (Operation::where('type', 'batch.signs')->where('status', 'done')->orderBy('id')->get() as $o) {
+            if (in_array($o->data['batch_id'], $batches, true)) {
+                $last["{$o->data['batch_id']} {$o->work_date}"] = $o->data['signs'];
+            }
+        }
+        foreach ($last as $signs) {
+            foreach (array_filter($signs) as $sign => $n) {
+                $sums[$sign] = ($sums[$sign] ?? 0) + $n;
+            }
+        }
+
+        return $sums;
+    }
+
+    /**
+     * The laying of a batch week by week from its first egg: eggs, and hens times days, so that a rate can be worked out.
+     *
+     * @return list<array{week: int, eggs: int, hen_days: int}>
+     */
+    public static function layWeeks(string $batch, string $placedOn, string $layFrom, string $today): array
+    {
+        $eggs = $change = [];
+        $lines = LedgerLine::where('batch_id', $batch)->where(fn ($q) => $q->where(fn ($q) => $q->where('ledger', 'birds')->where('account', 'shed'))
+            ->orWhere(fn ($q) => $q->where('ledger', 'eggs')->where('account', 'laid')))->groupBy('work_date', 'ledger')->selectRaw('work_date, ledger, SUM(qty) AS total')->get();
+        foreach ($lines as $l) {
+            $l->ledger === 'eggs' ? $eggs[$l->work_date] = -(int) $l->total : $change[$l->work_date] = (int) $l->total;
+        }
+        $hens = array_sum(array_filter($change, fn ($on) => $on < $layFrom, ARRAY_FILTER_USE_KEY));
+        $weeks = [];
+        for ($on = $layFrom; $on <= $today; $on = Calc::addDays($on, 1)) {
+            $hens += $change[$on] ?? 0;
+            // A day on which nobody wrote eggs is left out on both sides: it is not a day without eggs.
+            if (isset($eggs[$on])) {
+                $week = intdiv(Calc::ageDays($placedOn, $on), 7);
+                $weeks[$week] ??= ['week' => $week, 'eggs' => 0, 'hen_days' => 0];
+                $weeks[$week]['eggs'] += $eggs[$on];
+                $weeks[$week]['hen_days'] += $hens;
+            }
+        }
+
+        return array_values($weeks);
     }
 
     /**

@@ -10,8 +10,10 @@ use App\Farm\Ledger;
 use App\Farm\Standards;
 use App\Farm\Store;
 use App\Models\Batch;
+use App\Models\BatchPlan;
 use App\Models\Farm;
 use App\Models\Item;
+use App\Models\LedgerLine;
 use App\Models\Operation;
 use App\Models\Reading;
 use App\Models\Unit;
@@ -41,7 +43,7 @@ class FlockOps
         $batch = Batch::create(['id' => $d['id'], 'unit_id' => $unit->id, 'name' => $d['name'], 'kind' => $d['kind'], 'breed' => $d['breed'] ?? null,
             'placed_on' => $op->work_date, 'counted_from' => empty($d['so_far']) ? $op->work_date : max($op->work_date, Calc::dhakaDate($op->received_at->timestamp)),
             'standard_id' => Standards::pick($d['kind'], $d['breed'] ?? null, $op->work_date), 'placed' => $placed, 'chick_g' => $d['chick_g'] ?? null, 'hatchery_id' => $d['party_id'] ?? null, 'state' => 'running']);
-        $unit->update(['state' => 'running', 'state_since' => $op->work_date]);
+        $unit->update(['state' => 'running', 'state_since' => $op->work_date, 'rest_until' => null]);
         $about = ['batch_id' => $batch->id];
         Ledger::move($op, 'birds', ['outside', $about], ['shed', $about], $placed);
 
@@ -65,7 +67,7 @@ class FlockOps
     }
 
     #[Op('batch.daily', 'daily', [
-        'batch_id' => 'required|uuid', 'dead' => 'integer|between:0,1000000', 'culled' => 'integer|between:0,1000000', 'cause' => 'nullable|string|max:40',
+        'batch_id' => 'required|uuid', 'dead' => 'integer|between:0,1000000', 'culled' => 'integer|between:0,1000000',
         'feed' => 'array|max:10', 'feed.*.item_id' => 'required|uuid', 'feed.*.g' => 'required|integer|between:1,1000000000',
         'water_ml' => 'nullable|integer|min:0', 'temp_c10' => 'nullable|integer|between:-100,600', 'note' => 'nullable|string|max:500',
     ])]
@@ -98,6 +100,72 @@ class FlockOps
         return array_keys(array_filter([
             'dead' => ($d['dead'] ?? 0) > 0, 'culled' => ($d['culled'] ?? 0) > 0, 'feed' => ! empty($d['feed']), 'water_ml' => isset($d['water_ml']),
         ]));
+    }
+
+    /** What one could see on the birds that died. A sign is not an illness, and unknown stays unknown. */
+    public const SIGNS = ['unknown', 'sudden', 'heat', 'crushed', 'weak', 'legs', 'belly', 'droppings', 'breathing', 'injury', 'predator'];
+
+    /** Belongs to the deaths of that day. Written again, the last one counts. */
+    #[Op('batch.signs', 'daily', ['batch_id' => 'required|uuid',
+        'signs' => 'required|array:unknown,sudden,heat,crushed,weak,legs,belly,droppings,breathing,injury,predator', 'signs.*' => 'integer|between:0,1000000'])]
+    public function signs(Operation $op, array $d, bool $accepted = false): array
+    {
+        $batch = $this->open($op, $d['batch_id']);
+        $dead = (int) LedgerLine::where('ledger', 'birds')->where('account', 'dead')->where('batch_id', $batch->id)->where('work_date', $op->work_date)->sum('qty');
+        if (array_sum($d['signs']) > $dead) {
+            throw new Refused('more_than_dead', ['dead' => $dead]);
+        }
+
+        return ['dead' => $dead];
+    }
+
+    /** How the chicks lie under the brooder: that tells more than the thermometer. */
+    #[Op('batch.brood', 'daily', ['batch_id' => 'required|uuid', 'sign' => 'required|in:even,huddled,far,side', 'temp_c10' => 'nullable|integer|between:-100,600'])]
+    public function brood(Operation $op, array $d, bool $accepted = false): array
+    {
+        $batch = $this->open($op, $d['batch_id']);
+        if (isset($d['temp_c10'])) {
+            $this->read($op, 'temp', $d['temp_c10'], $batch);
+        }
+
+        return [];
+    }
+
+    /** What the farmer decided for this batch. Only what is sent changes. */
+    #[Op('batch.set', 'batch.open', [
+        'batch_id' => 'required|uuid', 'plan' => 'required|array:widen,light,light_source,lay_months,end_p,rear_p',
+        'plan.widen' => 'nullable|array|max:20', 'plan.widen.*' => 'integer|between:1,60|distinct',
+        'plan.light' => 'nullable|array|max:60', 'plan.light.*' => 'array:day,min', 'plan.light.*.day' => 'required|integer|between:0,900|distinct', 'plan.light.*.min' => 'required|integer|between:0,1440',
+        'plan.light_source' => 'nullable|string|max:200',
+        'plan.lay_months' => 'nullable|integer|between:1,36', 'plan.end_p' => 'nullable|integer|min:0', 'plan.rear_p' => 'nullable|integer|min:0',
+    ])]
+    public function set(Operation $op, array $d, bool $accepted = false): array
+    {
+        $batch = $this->open($op, $d['batch_id']);
+        $batch->update(['plan' => array_merge($batch->plan ?? [], $d['plan'])]);
+
+        return ['plan' => $batch->plan];
+    }
+
+    #[Op('plan.save', 'batch.open', [
+        'id' => 'required|uuid', 'unit_id' => 'nullable|uuid', 'kind' => 'required|in:broiler,sonali,layer,cock,duck,quail,turkey,pigeon', 'title' => 'nullable|string|max:120',
+        'birds' => 'required|integer|between:1,1000000', 'place_on' => 'required|date_format:Y-m-d', 'sell_on' => 'required|date_format:Y-m-d|after:place_on', 'cost_p' => 'nullable|integer|min:0',
+    ])]
+    public function plan(Operation $op, array $d, bool $accepted = false): array
+    {
+        if (isset($d['unit_id'])) {
+            Unit::findOr($d['unit_id'], fn () => throw new Refused('not_found'));
+        }
+
+        return ['plan' => BatchPlan::updateOrCreate(['id' => $d['id']], $d)->id];
+    }
+
+    #[Op('plan.end', 'batch.open', ['id' => 'required|uuid', 'state' => 'required|in:done,dropped'])]
+    public function planEnd(Operation $op, array $d, bool $accepted = false): array
+    {
+        BatchPlan::findOr($d['id'], fn () => throw new Refused('not_found'))->update(['state' => $d['state']]);
+
+        return [];
     }
 
     #[Op('batch.weigh', 'weigh', [
@@ -158,20 +226,21 @@ class FlockOps
         return ['left' => $before - $d['birds']];
     }
 
-    #[Op('batch.close', 'batch.close', ['batch_id' => 'required|uuid'])]
+    #[Op('batch.close', 'batch.close', ['batch_id' => 'required|uuid', 'note' => 'nullable|string|max:500'])]
     public function close(Operation $op, array $d, bool $accepted = false): array
     {
         $batch = $this->open($op, $d['batch_id']);
         if (Ledger::balance('birds', 'shed', ['batch_id' => $batch->id]) !== 0) {
             throw new Refused('birds_left');
         }
-        $snapshot = FlockFigures::of($batch, $op->work_date);
+        $figures = FlockFigures::of($batch, $op->work_date);
+        $snapshot = $figures + FlockFigures::story($batch) + ['note' => $d['note'] ?? null];
         $batch->update(['state' => 'closed', 'closed_on' => $op->work_date, 'snapshot' => $snapshot]);
         if (! Batch::where('unit_id', $batch->unit_id)->where('state', '!=', 'closed')->exists()) {
             $batch->unit->update(['state' => 'empty', 'state_since' => $op->work_date]);
         }
 
-        return $snapshot;
+        return $figures;
     }
 
     private const GRADES = ['good', 'cracked', 'small', 'dirty'];

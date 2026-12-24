@@ -7,6 +7,9 @@ typedef Json = Map<String, dynamic>;
 abstract final class Today {
   static const _lowDays = 3, _lookBack = 30;
 
+  /// Days a step of a plan stays in the list when nobody says that it is done, and days before the chicks to book them.
+  static const _stepDays = 3, _bookDays = 7;
+
   static List<Json> _list(Object? v) => (v as List? ?? const []).cast<Json>();
 
   static List<Json> tasks(Json s) {
@@ -49,6 +52,47 @@ abstract final class Today {
         set['weigh_days'] as int? ?? 7,
       );
       if (weigh && due.compareTo(today) <= 0) add('weigh:$id', due, about: id);
+      // Of the steps of a plan only the latest one counts.
+      final plan = b['plan'] is Map ? b['plan'] as Map : const {}, placed = b['placed_on'] as String;
+      final age = Calc.ageDays(placedOn: placed, on: today);
+      final steps = {
+        'widen': [for (final day in (plan['widen'] as List? ?? const [])) (day: day as int, min: null as int?)],
+        'light': [
+          for (final s in (plan['light'] as List? ?? const []).cast<Map>())
+            (day: s['day'] as int, min: s['min'] as int?),
+        ],
+      };
+      for (final MapEntry(key: what, value: all) in steps.entries) {
+        final now = all.where((s) => s.day <= age && s.day > age - _stepDays).toList();
+        if (now.isEmpty) continue;
+        final step = now.reduce((a, s) => s.day > a.day ? s : a);
+        add('$what:$id', Calc.addDays(placed, step.day), about: id, n: step.min);
+      }
+    }
+
+    for (final u in _list(s['units'])) {
+      final until = u['rest_until'] as String?;
+      if (u['state'] == 'resting' && until != null && until.compareTo(today) <= 0) {
+        add('rest:${u['id']}', until, about: u['id'] as String);
+      }
+    }
+    for (final p in _list(s['plans'])) {
+      final on = p['place_on'] as String, book = Calc.addDays(on, -_bookDays);
+      if (on.compareTo(today) <= 0) {
+        add('place:${p['id']}', on, about: p['unit_id'] as String?, n: p['birds'] as int);
+      } else if (book.compareTo(today) <= 0) {
+        add('book:${p['id']}', book, about: p['unit_id'] as String?, n: p['birds'] as int, more: {'on': on});
+      }
+    }
+    for (final h in _list(s['hatches'])) {
+      if (h['hatched_on'] != null) continue;
+      final out = Calc.addDays(h['set_on'] as String, h['days'] as int),
+          check = Calc.addDays(h['set_on'] as String, h['check_day'] as int);
+      if (out.compareTo(today) <= 0) {
+        add('hatch:${h['id']}', out, n: h['eggs'] as int, more: {'title': h['name']});
+      } else if (check.compareTo(today) <= 0 && h['checked_on'] == null) {
+        add('candle:${h['id']}', check, n: h['eggs'] as int, more: {'title': h['name']});
+      }
     }
 
     final cows = _list(s['animals']).where((a) => a['state'] == 'milking').length;

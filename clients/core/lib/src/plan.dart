@@ -1,3 +1,4 @@
+import 'eggs.dart';
 import 'text.dart';
 import 'today.dart';
 
@@ -36,6 +37,44 @@ abstract final class TaskWords {
         under: n == 1 ? null : tr('${Say.date(task['due_on'])} থেকে', 'since ${Say.date(task['due_on'])}'),
       ),
       'weigh' => (icon: 'farm/weigh', title: joined(tr('ওজন নেওয়ার দিন', 'time to weigh'), where), under: null),
+      'widen' => (
+        icon: 'farm/brooder',
+        title: joined(tr('ব্রুডারের জায়গা বাড়ান', 'widen the brooder'), where),
+        under: null,
+      ),
+      'light' => (
+        icon: 'farm/light',
+        title: joined(tr('আজ থেকে আলো ${Eggs.hours(n ?? 0)}', '${Eggs.hours(n ?? 0)} of light from today'), where),
+        under: tr('আপনার আলোর সূচি থেকে', 'from your light plan'),
+      ),
+      'rest' => (
+        icon: 'farm/shed',
+        title: joined(tr('খালি রাখার দিন শেষ, শেড তৈরি কি না দেখুন', 'it has rested, see if it is ready'), where),
+        under: null,
+      ),
+      'book' => (
+        icon: 'farm/chick',
+        title: tr('বাচ্চা বুকিং দিন: ${Say.number(n!)}টি', 'Order the chicks: ${Say.number(n)}'),
+        under: tr('তোলার দিন ${Say.date('${task['on']}')}', 'to come on ${Say.date('${task['on']}')}'),
+      ),
+      'place' => (
+        icon: 'farm/chick',
+        title: joined(
+          tr('পরিকল্পনার বাচ্চা তোলার দিন: ${Say.number(n!)}টি', 'day of the planned chicks: ${Say.number(n)}'),
+          where,
+        ),
+        under: null,
+      ),
+      'candle' => (
+        icon: 'farm/candle-egg',
+        title: tr('ডিম আলোয় ধরে দেখুন: ${Say.number(n!)}টি', 'Look through the eggs: ${Say.number(n)}'),
+        under: task['title'] as String?,
+      ),
+      'hatch' => (
+        icon: 'farm/hatch',
+        title: tr('আজ বাচ্চা ফোটার দিন: ${Say.number(n!)}টি ডিম', 'Day of hatching: ${Say.number(n)} eggs'),
+        under: task['title'] as String?,
+      ),
       'milk' => (
         icon: 'farm/milk-can',
         title: task['task'] == 'milk:am'

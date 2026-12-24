@@ -49,6 +49,42 @@
       "out": []
     },
     {
+      "id": "F020 the brooder is widened on day 5, and day 3 is forgotten",
+      "state": {"today": "2027-02-01", "me": {"id": 1, "can": ["daily"]}, "farm": {"mode": "easy", "settings": {}}, "batches": [{"id": "b1", "state": "running", "placed_on": "2027-01-27", "counted_from": "2027-02-01", "figures": {"avg_on": null}, "days": [{"on": "2027-02-01", "written": true}], "plan": {"widen": [3, 5, 9]}}]},
+      "out": [{"task": "widen:b1", "kind": "widen", "due_on": "2027-02-01", "time": null, "about": "b1", "n": null}]
+    },
+    {
+      "id": "F035 two days ago the light went to 11 hours",
+      "state": {"today": "2027-02-01", "me": {"id": 1, "can": ["daily"]}, "farm": {"mode": "easy", "settings": {}}, "batches": [{"id": "b1", "state": "running", "placed_on": "2027-01-01", "counted_from": "2027-02-01", "figures": {"avg_on": null}, "days": [{"on": "2027-02-01", "written": true}], "plan": {"light": [{"day": 1, "min": 1380}, {"day": 29, "min": 660}, {"day": 36, "min": 690}]}}]},
+      "out": [{"task": "light:b1", "kind": "light", "due_on": "2027-01-30", "time": null, "about": "b1", "n": 660}]
+    },
+    {
+      "id": "F035 a step of long ago is not asked for",
+      "state": {"today": "2027-02-01", "me": {"id": 1, "can": ["daily"]}, "farm": {"mode": "easy", "settings": {}}, "batches": [{"id": "b1", "state": "running", "placed_on": "2027-01-01", "counted_from": "2027-02-01", "figures": {"avg_on": null}, "days": [{"on": "2027-02-01", "written": true}], "plan": {"light": [{"day": 28, "min": 660}]}}]},
+      "out": []
+    },
+    {
+      "id": "F028 the shed has rested",
+      "state": {"today": "2027-02-01", "me": {"id": 1, "can": ["daily"]}, "farm": {"mode": "easy", "settings": {}}, "units": [{"id": "u1", "state": "resting", "rest_until": "2027-01-31"}, {"id": "u2", "state": "resting", "rest_until": "2027-02-02"}, {"id": "u3", "state": "resting", "rest_until": null}, {"id": "u4", "state": "ready", "rest_until": null}]},
+      "out": [{"task": "rest:u1", "kind": "rest", "due_on": "2027-01-31", "time": null, "about": "u1", "n": null}]
+    },
+    {
+      "id": "F029 chicks to book a week before, and chicks to put in",
+      "state": {"today": "2027-02-01", "me": {"id": 1, "can": ["daily"]}, "farm": {"mode": "easy", "settings": {}}, "plans": [{"id": "p1", "unit_id": "u1", "birds": 1000, "place_on": "2027-02-08"}, {"id": "p2", "unit_id": null, "birds": 500, "place_on": "2027-02-01"}, {"id": "p3", "unit_id": null, "birds": 500, "place_on": "2027-02-09"}]},
+      "out": [
+        {"task": "book:p1", "kind": "book", "due_on": "2027-02-01", "time": null, "about": "u1", "n": 1000, "on": "2027-02-08"},
+        {"task": "place:p2", "kind": "place", "due_on": "2027-02-01", "time": null, "about": null, "n": 500}
+      ]
+    },
+    {
+      "id": "F038 eggs to look through, and eggs that hatch today",
+      "state": {"today": "2027-02-01", "me": {"id": 1, "can": ["daily"]}, "farm": {"mode": "easy", "settings": {}}, "hatches": [{"id": "h1", "name": null, "eggs": 60, "set_on": "2027-01-25", "days": 21, "check_day": 7, "checked_on": null, "hatched_on": null}, {"id": "h2", "name": "হাঁস", "eggs": 40, "set_on": "2027-01-04", "days": 28, "check_day": 7, "checked_on": "2027-01-11", "hatched_on": null}, {"id": "h3", "name": null, "eggs": 60, "set_on": "2027-01-24", "days": 21, "check_day": 7, "checked_on": "2027-01-31", "hatched_on": null}, {"id": "h4", "name": null, "eggs": 60, "set_on": "2027-01-01", "days": 21, "check_day": 7, "checked_on": null, "hatched_on": "2027-01-22"}]},
+      "out": [
+        {"task": "candle:h1", "kind": "candle", "due_on": "2027-02-01", "time": null, "about": null, "n": 60, "title": null},
+        {"task": "hatch:h2", "kind": "hatch", "due_on": "2027-02-01", "time": null, "about": null, "n": 40, "title": "হাঁস"}
+      ]
+    },
+    {
       "id": "morning milk is written, the evening is still to come",
       "state": {"today": "2027-02-01", "me": {"id": 1, "can": ["daily"]}, "farm": {"settings": {"time_pm": "15:30"}},
         "animals": [{"id": "c1", "state": "milking"}, {"id": "c2", "state": "milking"}, {"id": "c3", "state": "dry"}],

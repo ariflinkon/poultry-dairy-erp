@@ -55,12 +55,16 @@ abstract final class FarmView {
     if (into != null) into[key] = (into[key] as int? ?? 0) + n;
   }
 
-  static void _cost(Json batch, String kind, int p) {
+  static void _cost(Json batch, String kind, int p, String on) {
     final f = batch['figures'] as Json;
     if (p == 0 || f['costs_p'] == null) return; // money is not for this person
     if (f['costs_p'] is! Map) f['costs_p'] = <String, dynamic>{};
     _more(f['costs_p'] as Map, kind, p);
     _more(f, 'cost_p', p);
+    if (kind == 'before') return; // a total, and of no single day
+    _more(_day(batch, on), kind == 'feed' ? 'feed_p' : 'other_p', p);
+    final lay = f['lay_from'] as String?, plan = batch['plan'];
+    if (lay != null && on.compareTo(lay) < 0 && (plan is! Map || plan['rear_p'] == null)) _more(f, 'rear_p', p);
   }
 
   /// Money that went out of a purse, or came into it. A purse is only in the state of those who may see it.
@@ -69,6 +73,32 @@ abstract final class FarmView {
     if (s['purses'] is! Map) s['purses'] = <String, dynamic>{};
     final paid = d['paid_p'] as int? ?? p.abs();
     if (paid != 0) _more(s['purses'] as Map, d['account'] as String? ?? 'cash', p < 0 ? -paid : paid);
+  }
+
+  /// The part that was not paid stands with the person's name.
+  static void _owe(Json s, Json d, int p, {required bool us}) {
+    final party = _find(s, 'parties', d['party_id']), rest = p - (d['paid_p'] as int? ?? p);
+    if (rest != 0 && party != null && party.containsKey('we_owe_p')) _more(party, us ? 'owes_us_p' : 'we_owe_p', rest);
+  }
+
+  static const _grades = ['good', 'cracked', 'small', 'dirty'];
+
+  static Map _store(Json f) => (f['egg_store'] is Map ? f['egg_store'] : f['egg_store'] = <String, dynamic>{}) as Map;
+
+  /// With the first eggs the flock begins to lay: the hens there were then, and what they had cost until then.
+  static void _laysFrom(Json batch, String on) {
+    final f = batch['figures'] as Json, old = f['lay_from'] as String?, plan = batch['plan'];
+    if (old != null && old.compareTo(on) <= 0) return;
+    int since(List<String> keys) => _list(batch, 'days')
+        .where((d) => (d['on'] as String).compareTo(on) >= 0)
+        .fold(0, (a, d) => a + keys.fold(0, (a, k) => a + (d[k] as int? ?? 0)));
+    final hens = (f['left'] as int) + since(const ['dead', 'culled', 'sold', 'moved']) - since(const ['came']);
+    f.addAll({'lay_from': on, 'lay_hens': on == batch['placed_on'] || hens == 0 ? f['placed'] : hens});
+    if (f['cost_p'] is int) {
+      f['rear_p'] = plan is Map && plan['rear_p'] != null
+          ? plan['rear_p']
+          : (f['cost_p'] as int) - since(const ['feed_p', 'other_p']);
+    }
   }
 
   static void _apply(Json s, String type, Json d, String on, String today) {
@@ -84,7 +114,13 @@ abstract final class FarmView {
       case 'unit.save':
         _put(s, 'units', {...d}, {'state': 'empty'});
       case 'unit.state':
-        _find(s, 'units', d['id'])?.addAll({'state': d['state'], 'state_since': on});
+        _find(s, 'units', d['id'])?.addAll({
+          'state': d['state'],
+          'state_since': on,
+          'rest_until': d['state'] == 'resting' && d['rest_days'] != null
+              ? Calc.addDays(on, d['rest_days'] as int)
+              : null,
+        });
       case 'item.save':
         _put(s, 'items', {...d}, {'in_store': 0, 'use_per_day': 0});
       case 'party.save':
@@ -96,7 +132,8 @@ abstract final class FarmView {
         final b = <String, dynamic>{
           'id': d['id'], 'unit_id': d['unit_id'], 'name': d['name'], 'kind': d['kind'], 'breed': d['breed'],
           'state': 'running', 'isolated': false, 'placed_on': on, 'counted_from': before.isEmpty ? on : today,
-          'standard_id': null, 'crowded': false, 'days': <dynamic>[],
+          'standard_id': null, 'crowded': false, 'days': <dynamic>[], 'hatchery_id': d['party_id'],
+          'plan': <String, dynamic>{}, 'lay_weeks': <dynamic>[],
           'figures': <String, dynamic>{
             'placed': placed,
             'left': placed - gone('dead') - gone('culled') - gone('sold'),
@@ -109,16 +146,23 @@ abstract final class FarmView {
             'avg_g': d['chick_g'],
             'avg_on': d['chick_g'] == null ? null : on,
             'basis_on': d['chick_g'] == null && gone('sold_g') == 0 ? null : on,
-            if (money) ...{'costs_p': <String, dynamic>{}, 'cost_p': 0, 'income_p': gone('income_p')},
+            'eggs': 0,
+            'egg_store': <String, dynamic>{},
+            'lay_from': null,
+            'lay_hens': null,
+            if (money) ...{
+              'costs_p': <String, dynamic>{}, 'cost_p': 0, 'income_p': gone('income_p'), 'rear_p': null, //
+            },
           }, //
         };
         if (d['chick_g'] != null) _day(b, on)['weight_g'] = d['chick_g'];
-        _cost(b, 'chick', bought * (d['price_p'] as int? ?? 0));
-        _cost(b, 'before', gone('cost_p'));
+        _cost(b, 'chick', bought * (d['price_p'] as int? ?? 0), on);
+        _cost(b, 'before', gone('cost_p'), on);
         _list(s, 'batches').add(b);
-        _find(s, 'units', d['unit_id'])?.addAll({'state': 'running', 'state_since': on});
+        _find(s, 'units', d['unit_id'])?.addAll({'state': 'running', 'state_since': on, 'rest_until': null});
         if (money) _more(day, 'cost_p', bought * (d['price_p'] as int? ?? 0));
         _purse(s, d, -bought * (d['price_p'] as int? ?? 0));
+        _owe(s, d, bought * (d['price_p'] as int? ?? 0), us: false);
       case 'batch.daily' when batch != null:
         final at = _day(batch, on)..['written'] = true;
         for (final k in const ['dead', 'culled']) {
@@ -136,11 +180,40 @@ abstract final class FarmView {
           _more(day, 'feed_g', g);
           _more(item, 'in_store', -g);
           final worth = Calc.amount(qty: g, priceP: item?['price_p'] as int? ?? 0);
-          _cost(batch, 'feed', worth);
+          _cost(batch, 'feed', worth, on);
           if (money) _more(day, 'cost_p', worth);
         }
         if (d['water_ml'] != null) _more(at, 'water_ml', d['water_ml'] as int);
         if (d['temp_c10'] != null) at['temp_c10'] = d['temp_c10'];
+      case 'batch.signs' when batch != null:
+        _day(batch, on)['signs'] = {...d['signs'] as Map}..removeWhere((_, n) => n == 0);
+      case 'batch.brood' when batch != null:
+        _day(batch, on).addAll({'brood': d['sign'], if (d['temp_c10'] != null) 'temp_c10': d['temp_c10']});
+      case 'batch.set' when batch != null:
+        final plan = batch['plan'] = <String, dynamic>{...?(batch['plan'] is Map ? batch['plan'] as Map : null)};
+        plan.addAll(d['plan'] as Json);
+        if (f!['cost_p'] is int && plan['rear_p'] != null) f['rear_p'] = plan['rear_p'];
+      case 'plan.save':
+        if (s['plans'] != null) _put(s, 'plans', {...d}, {'unit_id': null, 'title': null, if (money) 'cost_p': null});
+      case 'plan.end':
+        if (s['plans'] != null) _list(s, 'plans').removeWhere((p) => p['id'] == d['id']);
+      case 'hatch.save':
+        if (s['hatches'] == null) break;
+        final fresh = _find(s, 'hatches', d['id']) == null;
+        _put(
+          s,
+          'hatches',
+          {...d},
+          {
+            'name': null, 'batch_id': null, 'set_on': on, 'clear': null, 'dead': null, 'hatched': null, 'weak': null, //
+            'checked_on': null, 'hatched_on': null,
+          },
+        );
+        if (fresh && f != null) _more(_store(f), 'good', -(d['eggs'] as int));
+      case 'hatch.check':
+        _find(s, 'hatches', d['id'])?.addAll({'clear': d['clear'], 'dead': d['dead'], 'checked_on': on});
+      case 'hatch.out':
+        _find(s, 'hatches', d['id'])?.addAll({'hatched': d['hatched'], 'weak': d['weak'], 'hatched_on': on});
       case 'batch.weigh' when batch != null:
         final weights = (d['weights'] as List?)?.cast<int>();
         final avg = weights == null
@@ -150,38 +223,90 @@ abstract final class FarmView {
         if ((f!['avg_on'] as String? ?? '').compareTo(on) <= 0) f.addAll({'avg_g': avg, 'avg_on': on});
         _basis(f, on);
       case 'eggs.collect' when batch != null:
-        final n = [
-          for (final g in const ['good', 'cracked', 'small', 'dirty']) d[g] as int? ?? 0,
-        ].fold(0, (a, b) => a + b);
-        _more(_day(batch, on), 'eggs', n);
-        _more(day, 'eggs', n);
+        for (final g in _grades) {
+          final n = d[g] as int? ?? 0, at = _day(batch, on);
+          if (n == 0) continue;
+          _more(at, 'eggs', n);
+          _more((at['grades'] ??= <String, dynamic>{}) as Map, g, n);
+          _more(f, 'eggs', n);
+          _more(_store(f!), g, n);
+          _more(day, 'eggs', n);
+          _laysFrom(batch, on);
+        }
+      case 'eggs.out' when batch != null:
+        _more(_store(f!), d['grade'] as String, -(d['pieces'] as int));
+        if (d['way'] != 'sold') break;
+        final amount = Calc.amount(qty: d['pieces'] as int, priceP: d['price_p'] as int);
+        if (money && amount != 0) {
+          _more(f, 'income_p', amount);
+          _more(day, 'income_p', amount);
+          _more(_day(batch, on), 'eggs_p', amount);
+        }
+        _purse(s, d, amount);
+        _owe(s, d, amount, us: true);
       case 'batch.sell' when batch != null:
         final amount = Calc.amount(qty: d['weight_g'] as int, priceP: d['price_p'] as int);
         _more(f, 'left', -(d['birds'] as int));
         _more(f, 'sold', d['birds'] as int);
         _more(f, 'sold_g', d['weight_g'] as int);
+        _more(_day(batch, on), 'sold', d['birds'] as int);
         _basis(f!, on);
         if (money) _more(f, 'income_p', amount);
         if (money) _more(day, 'income_p', amount);
         _purse(s, d, amount);
+        _owe(s, d, amount, us: true);
+      case 'batch.move' when batch != null:
+        // The cost that goes along is worked out by the server.
+        final to = _find(s, 'batches', d['to_id']), n = d['birds'] as int;
+        _more(f, 'left', -n);
+        _more(f, 'moved', n);
+        _more(_day(batch, on), 'moved', n);
+        if (to != null) {
+          _more(to['figures'] as Json, 'left', n);
+          _more(to['figures'] as Json, 'placed', n);
+          _more(_day(to, on), 'came', n);
+        }
       case 'batch.close' when batch != null:
         _list(s, 'batches').remove(batch);
+        if (s['past'] != null) {
+          _refresh(batch, on);
+          final signs = <String, dynamic>{};
+          for (final x in _list(batch, 'days')) {
+            for (final e in (x['signs'] as Map? ?? const {}).entries) {
+              _more(signs, e.key as String, e.value as int);
+            }
+          }
+          _list(s, 'past').insert(0, {
+            for (final k in const ['id', 'unit_id', 'name', 'kind', 'breed', 'placed_on', 'hatchery_id']) k: batch[k],
+            'closed_on': on,
+            'figures': {
+              ...f!,
+              'weights': [
+                for (final x in _list(batch, 'days'))
+                  if (x['weight_g'] != null)
+                    [Calc.ageDays(placedOn: batch['placed_on'] as String, on: x['on'] as String), x['weight_g']],
+              ],
+              'feeds': <String, dynamic>{}, 'signs': signs, 'note': d['note'], //
+            },
+          });
+        }
         final id = batch['unit_id'];
         if (!_list(s, 'batches').any((b) => b['unit_id'] == id)) {
           _find(s, 'units', id)?.addAll({'state': 'empty', 'state_since': on});
         }
       case 'expense.add':
         final p = d['amount_p'] as int;
-        if (batch != null) _cost(batch, d['kind'] as String, p);
+        if (batch != null) _cost(batch, d['kind'] as String, p, on);
         if (d['shares'] case final List shares) {
           final parts = Calc.split(amountP: p, weights: [for (final x in shares) (x as Map)['weight'] as int]);
           for (final (i, x) in shares.indexed) {
             final b = _find(s, 'batches', (x as Map)['batch_id']);
-            if (b != null && parts != null) _cost(b, d['kind'] as String, parts[i]);
+            if (b != null && parts != null) _cost(b, d['kind'] as String, parts[i], on);
           }
         }
         if (money) _more(day, 'cost_p', p);
         _purse(s, d, -p);
+        _owe(s, d, p, us: false);
       case 'purse.move':
         final p = d['amount_p'] as int;
         for (final (name, n) in [(d['from'], -p), (d['to'], p)]) {
@@ -191,6 +316,7 @@ abstract final class FarmView {
         final item = _find(s, 'items', d['item_id']), qty = d['qty'] as int;
         _more(item, 'in_store', qty);
         _purse(s, d, -(d['cost_p'] as int));
+        _owe(s, d, d['cost_p'] as int, us: false);
         if (money && qty > 0) item?['price_p'] = Calc.ratio([d['cost_p'] as int, 1000], [qty]);
       case 'animal.save':
         final old = _find(s, 'animals', d['id']);

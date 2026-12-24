@@ -94,6 +94,22 @@ abstract final class Calc {
   static int? feedCostPerEgg({required int hens, required int feedG, required int feedPriceP, required int eggs}) =>
       eggs > 0 ? ratio([hens, feedG, feedPriceP], [1000, eggs]) : null;
 
+  /// Feed, other costs and the part of rearing the hens, for one egg.
+  static int? eggCost({required int eggs, required int feedP, required int otherP, required int rearP}) =>
+      eggs > 0 ? ratio([feedP + otherP + rearP], [eggs]) : null;
+
+  /// What the hens cost before they laid, less what they bring at the end, spread evenly over the months in which they lay.
+  static int rearShare({required int costP, required int endP, required int months, required int days}) =>
+      ratio([costP > endP ? costP - endP : 0, days, 12], [months, 365]);
+
+  static int? partX10({required int part, required int whole}) => whole > 0 ? ratio([part, 1000], [whole]) : null;
+
+  /// After how many days something that falls evenly reaches a mark. Null when it does not fall.
+  static int? daysUntil({required int before, required int now, required int apart, required int need}) {
+    if (now <= need) return 0;
+    return before > now ? ((now - need) * apart + before - now - 1) ~/ (before - now) : null;
+  }
+
   // Milk
 
   /// The price moves by one step for every 0.1 of fat.
@@ -113,6 +129,12 @@ abstract final class Calc {
     returnCheck: addDays(served, cycleDays),
     dryOff: addDays(served, gestationDays - dryDays),
     calving: addDays(served, gestationDays),
+  );
+
+  /// A day of the moon calendar by the usual table. The sighting of the moon can move it by a day or two.
+  static String moonDay({required int year, required int month, required int day}) => addDays(
+    '1970-01-01',
+    (11 * year + 3) ~/ 30 + 354 * year + 30 * month - (month - 1) ~/ 2 + day + 1948055 - 2440588,
   );
 
   // Stock and money

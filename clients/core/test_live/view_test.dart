@@ -86,6 +86,87 @@ void main() {
           })
           ..write('batch.sell', {'batch_id': batch, 'birds': 50, 'weight_g': 14000 + r.nextInt(999), 'price_p': 17500});
       }
+      // Birds that lay, a buyer who pays later, a hatch, a plan, and a batch that ends (phase 3).
+      final hens = Store.newId(),
+          buyer = Store.newId(),
+          hatch = Store.newId(),
+          last = Store.newId(),
+          yard = Store.newId();
+      store
+        ..write('unit.save', {'id': yard, 'name': 'উঠান $round', 'type': 'shed'})
+        ..write('party.save', {'id': buyer, 'kind': 'buyer', 'name': 'পাইকার $round'})
+        ..write('batch.place', {
+          'id': hens, 'unit_id': yard, 'name': 'লেয়ার $round', 'kind': 'layer', 'bought': 500, 'price_p': 4000,
+          'party_id': buyer, 'paid_p': 1500000, //
+        }, workDate: day(40))
+        ..write('batch.daily', {
+          'batch_id': hens, 'dead': 4,
+          'feed': [
+            {'item_id': item, 'g': 30000},
+          ], //
+        }, workDate: day(5))
+        ..write('batch.signs', {
+          'batch_id': hens,
+          'signs': {'heat': 1 + round % 3, 'unknown': 1, 'legs': 0},
+        }, workDate: day(5))
+        ..write('batch.brood', {'batch_id': hens, 'sign': 'side', 'temp_c10': 311}, workDate: day(38))
+        ..write('eggs.collect', {'batch_id': hens, 'good': 200, 'cracked': round}, workDate: day(4))
+        ..write('batch.daily', {
+          'batch_id': hens, 'dead': 1,
+          'feed': [
+            {'item_id': item, 'g': 25000},
+          ], //
+        }, workDate: day(3))
+        ..write('eggs.collect', {'batch_id': hens, 'good': 210}, workDate: day(3))
+        ..write('expense.add', {'kind': 'labour', 'amount_p': 40000 + round, 'batch_id': hens}, workDate: day(3))
+        ..write('expense.add', {'kind': 'litter', 'amount_p': 90000, 'batch_id': hens}, workDate: day(8))
+        ..write('eggs.out', {
+          'batch_id': hens, 'grade': 'good', 'pieces': 120, 'way': 'sold', 'price_p': 1050000, 'paid_p': 50000,
+          'party_id': buyer, 'account': 'bkash', //
+        })
+        ..write('eggs.out', {'batch_id': hens, 'grade': 'good', 'pieces': 6, 'way': 'home'})
+        ..write('batch.set', {
+          'batch_id': hens,
+          'plan': {
+            'widen': [39, 41],
+            'light': [
+              {'day': 40, 'min': 660},
+            ],
+            if (round == 1) 'rear_p': 7777777,
+          },
+        })
+        ..write('hatch.save', {
+          'id': hatch, 'species': 'hen', 'eggs': 60, 'days': 21, 'check_day': 7, if (round.isEven) 'batch_id': hens, //
+        }, workDate: day(8 + round * 8))
+        ..write('plan.save', {
+          'id': Store.newId(),
+          'kind': 'broiler',
+          'birds': 1000,
+          'place_on': day(-5),
+          'sell_on': day(-40),
+          'cost_p': 1, //
+        })
+        ..write('unit.save', {'id': last, 'name': 'শেষ $round', 'type': 'shed'})
+        ..write('batch.place', {
+          'id': last,
+          'unit_id': last,
+          'name': 'শেষ $round',
+          'kind': 'sonali',
+          'bought': 100,
+          'chick_g': 40,
+          'price_p': 3000, //
+        }, workDate: day(50))
+        ..write('batch.daily', {'batch_id': last, 'dead': 3}, workDate: day(20))
+        ..write('batch.signs', {
+          'batch_id': last,
+          'signs': {'weak': 2},
+        }, workDate: day(20))
+        ..write('batch.weigh', {'batch_id': last, 'avg_g': 700}, workDate: day(2))
+        ..write('batch.sell', {'batch_id': last, 'birds': 97, 'weight_g': 70000, 'price_p': 25000})
+        ..write('batch.close', {'batch_id': last, 'note': 'ভালো'})
+        ..write('unit.state', {'id': last, 'state': 'cleaning'})
+        ..write('unit.state', {'id': last, 'state': 'resting', 'rest_days': 10});
+      if (round.isOdd) store.write('hatch.check', {'id': hatch, 'clear': 4, 'dead': 1});
       store
         ..write('task.save', {'id': Store.newId(), 'title': 'কাজ $round', 'due_on': day(round), 'repeat_days': 2})
         ..write('treatment.save', {
@@ -105,7 +186,7 @@ void main() {
         SyncResult.done,
         reason: '${store.entries(EntryStatus.refused).map((e) => (e.type, e.answer))}',
       );
-      expect(store.entries(EntryStatus.refused), isEmpty);
+      expect([for (final e in store.entries(EntryStatus.refused)) (e.type, e.answer)], isEmpty);
       expect(store.unsent, 0);
       expect(before, _plain(store.view!), reason: 'round $round');
       expect(Today.tasks(store.state!), store.state!['today_tasks']);
@@ -118,7 +199,7 @@ Object? _plain(Json s) => {
   'today': s['today_tasks'],
   'day': s['day'],
   'units': {
-    for (final u in s['units'] as List) u['id']: [u['state'], u['name'], u['capacity']],
+    for (final u in s['units'] as List) u['id']: [u['state'], u['name'], u['capacity'], u['rest_until']],
   },
   'items': {
     for (final i in s['items'] as List) i['id']: [i['in_store'], i['price_p']],
@@ -132,11 +213,28 @@ Object? _plain(Json s) => {
     for (final e in (s['purses'] as Map? ?? const {}).entries)
       if (e.value != 0) e.key: e.value,
   },
+  'parties': {
+    for (final p in s['parties'] as List) p['id']: [p['name'], p['we_owe_p'], p['owes_us_p']],
+  },
+  'hatches': {for (final h in s['hatches'] as List) h['id']: h},
+  'plans': {for (final p in s['plans'] as List) p['id']: p},
+  'past': {
+    for (final b in s['past'] as List)
+      b['id']: {
+        for (final k in const ['name', 'placed_on', 'closed_on', 'kind']) k: b[k],
+        // What kinds of feed it had is added by the server.
+        for (final e in (b['figures'] as Map).entries)
+          if (!const {'feeds', 'costs_p', 'missing_days', 'egg_store'}.contains(e.key))
+            e.key: e.value is Map || e.value is List && (e.value as List).isEmpty
+                ? '${e.value}'.replaceAll('[]', '{}')
+                : e.value,
+      },
+  },
   'order': {for (final a in s['animals'] as List) a['id']: a['milk_order']},
   'batches': {
     for (final b in s['batches'] as List)
       b['id']: {
-        for (final k in const ['state', 'placed_on', 'counted_from', 'crowded', 'days']) k: b[k],
+        for (final k in const ['state', 'placed_on', 'counted_from', 'crowded', 'days', 'plan', 'hatchery_id']) k: b[k],
         for (final k in const [
           'placed',
           'left',
@@ -158,7 +256,7 @@ Object? _plain(Json s) => {
           'profit_p',
           'cost_per_kg_p',
           'no_loss_price_p',
-          'costs_p',
+          'costs_p', 'eggs', 'egg_store', 'lay_from', 'lay_hens', 'rear_p', //
         ])
           k: (b['figures'] as Map)[k],
       },

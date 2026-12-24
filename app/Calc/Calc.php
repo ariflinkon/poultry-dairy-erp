@@ -107,6 +107,33 @@ final class Calc
         return $eggs > 0 ? self::ratio([$hens, $feedG, $feedPriceP], [1000, $eggs]) : null;
     }
 
+    /** Feed, other costs and the part of rearing the hens, for one egg. */
+    public static function eggCost(int $eggs, int $feedP, int $otherP, int $rearP): ?int
+    {
+        return $eggs > 0 ? self::ratio([$feedP + $otherP + $rearP], $eggs) : null;
+    }
+
+    /** What the hens cost before they laid, less what they bring at the end, spread evenly over the months in which they lay. */
+    public static function rearShare(int $costP, int $endP, int $months, int $days): int
+    {
+        return self::ratio([max(0, $costP - $endP), $days, 12], [$months, 365]);
+    }
+
+    public static function partX10(int $part, int $whole): ?int
+    {
+        return $whole > 0 ? self::ratio([$part, 1000], $whole) : null;
+    }
+
+    /** After how many days something that falls evenly reaches a mark. Null when it does not fall. */
+    public static function daysUntil(int $before, int $now, int $apart, int $need): ?int
+    {
+        if ($now <= $need) {
+            return 0;
+        }
+
+        return $before > $now ? intdiv(($now - $need) * $apart + $before - $now - 1, $before - $now) : null;
+    }
+
     // Milk
 
     /** The price moves by one step for every 0.1 of fat. */
@@ -130,6 +157,12 @@ final class Calc
             'dryOff' => self::addDays($served, $gestationDays - $dryDays),
             'calving' => self::addDays($served, $gestationDays),
         ];
+    }
+
+    /** A day of the moon calendar by the usual table. The sighting of the moon can move it by a day or two. */
+    public static function moonDay(int $year, int $month, int $day): string
+    {
+        return self::addDays('1970-01-01', intdiv(11 * $year + 3, 30) + 354 * $year + 30 * $month - intdiv($month - 1, 2) + $day + 1948055 - 2440588);
     }
 
     // Stock and money

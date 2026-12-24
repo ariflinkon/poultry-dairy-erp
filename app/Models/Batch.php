@@ -15,7 +15,7 @@ class Batch extends Model
 
     protected function casts(): array
     {
-        return ['snapshot' => 'array', 'isolated' => 'boolean'];
+        return ['snapshot' => 'array', 'plan' => 'array', 'isolated' => 'boolean'];
     }
 
     public function unit(): BelongsTo
