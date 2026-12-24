@@ -269,6 +269,115 @@ final class Calc
         return array_map(fn ($s) => $s * $sign, $shares);
     }
 
+    // Debts, needs and money ahead
+
+    /**
+     * What is still owed and how old it is, when the oldest is always paid first. Payments have a minus.
+     *
+     * @param  list<array{on: string, p: int}>  $lines
+     */
+    public static function aging(array $lines, string $today): array
+    {
+        $paid = -array_sum(array_filter(array_column($lines, 'p'), fn ($p) => $p < 0));
+        $debts = array_values(array_filter($lines, fn ($l) => $l['p'] > 0));
+        usort($debts, fn ($a, $b) => $a['on'] <=> $b['on']);
+        $out = ['leftP' => array_sum(array_column($lines, 'p')), 'to30' => 0, 'to60' => 0, 'to90' => 0, 'over90' => 0, 'oldestOn' => null];
+        foreach ($debts as $debt) {
+            $off = min($paid, $debt['p']);
+            $paid -= $off;
+            if (($left = $debt['p'] - $off) > 0) {
+                $age = self::ageDays($debt['on'], $today);
+                $out[$age <= 30 ? 'to30' : ($age <= 60 ? 'to60' : ($age <= 90 ? 'to90' : 'over90'))] += $left;
+                $out['oldestOn'] ??= $debt['on'];
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Two books beside each other: the same amount within a few days is the same line. Each line is used once.
+     *
+     * @param  list<array{on: string, p: int}>  $ours
+     * @param  list<array{on: string, p: int}>  $theirs
+     */
+    public static function matchLines(array $ours, array $theirs, int $within): array
+    {
+        $pairs = [];
+        $left = array_keys($theirs);
+        $alone = [];
+        foreach ($ours as $i => $our) {
+            $best = null;
+            foreach ($left as $j) {
+                $apart = abs(self::ageDays($our['on'], $theirs[$j]['on']));
+                if ($theirs[$j]['p'] === $our['p'] && $apart <= $within && ($best === null || $apart < $best[1])) {
+                    $best = [$j, $apart];
+                }
+            }
+            if ($best === null) {
+                $alone[] = $i;
+            } else {
+                $pairs[] = [$i, $best[0]];
+                $left = array_values(array_diff($left, [$best[0]]));
+            }
+        }
+
+        return ['pairs' => $pairs, 'onlyOurs' => $alone, 'onlyTheirs' => $left, 'differenceP' => array_sum(array_column($theirs, 'p')) - array_sum(array_column($ours, 'p'))];
+    }
+
+    /** What has to be bought for so many days. A part of a pack is a whole pack. */
+    public static function needed(int $perDay, int $days, int $inStore, ?int $pack): array
+    {
+        $buy = max(0, $perDay * $days - max(0, $inStore));
+
+        return ['total' => $perDay * $days, 'buy' => $buy, 'packs' => $pack === null ? null : intdiv($buy + $pack - 1, $pack)];
+    }
+
+    /**
+     * The purse over the coming days: its lowest day and the first day on which it is short.
+     *
+     * @param  list<array{on: string, p: int}>  $moves
+     */
+    public static function cashAhead(int $cashP, array $moves): array
+    {
+        $days = [];
+        foreach ($moves as $m) {
+            $days[$m['on']] = ($days[$m['on']] ?? 0) + $m['p'];
+        }
+        ksort($days);
+        $now = $low = $cashP;
+        $lowOn = $shortOn = null;
+        foreach ($days as $on => $p) {
+            $now += $p;
+            if ($lowOn === null || $now < $low) {
+                [$low, $lowOn] = [$now, $on];
+            }
+            $shortOn ??= $now < 0 ? $on : null;
+        }
+
+        return ['endP' => $now, 'lowP' => $low, 'lowOn' => $lowOn, 'shortOn' => $shortOn];
+    }
+
+    /** Something that serves for years: what one month costs, and what it is worth now. */
+    public static function wear(int $priceP, int $endP, int $months, string $boughtOn, string $on): array
+    {
+        // A month is 30.4375 days, 1461 for every 48, so that nothing is rounded before the end.
+        $span = max(1, $months) * 1461;
+        $gone = max(0, min($span, self::ageDays($boughtOn, $on) * 48));
+
+        return ['monthP' => self::ratio([$priceP - $endP], max(1, $months)), 'worthP' => $priceP - self::ratio([$priceP - $endP, $gone], $span)];
+    }
+
+    /** One line of a ration for one animal a day. Without a weight that the rule asks for there is no amount. */
+    public static function ration(?int $weightG, int $milkMl, bool $pregnant, int $per100kgG, int $perLitreG, int $fixedG, int $pregnantG): ?int
+    {
+        if ($per100kgG > 0 && $weightG === null) {
+            return null;
+        }
+
+        return self::ratio([$per100kgG * ($weightG ?? 0) + $perLitreG * $milkMl * 100], 100000) + $fixedG + ($pregnant ? $pregnantG : 0);
+    }
+
     // Withdrawal period
 
     /** Sale is held through the last day of the period. An unknown period is never taken as zero. */

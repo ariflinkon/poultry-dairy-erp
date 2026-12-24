@@ -45,11 +45,39 @@ Object? calcByName(String fn, Map<String, dynamic> i) {
       return {'average': r.average, 'changeX10': r.changeX10, 'signal': r.signal, 'estimated': r.estimated};
     case 'split':
       return Calc.split(amountP: i['amountP'], weights: List<int>.from(i['weights']));
+    case 'aging':
+      final r = Calc.aging(lines: _dated(i['lines']), today: i['today']);
+      return {
+        'leftP': r.leftP, 'to30': r.to30, 'to60': r.to60, 'to90': r.to90, 'over90': r.over90, //
+        'oldestOn': r.oldestOn,
+      };
+    case 'matchLines':
+      final r = Calc.matchLines(ours: _dated(i['ours']), theirs: _dated(i['theirs']), within: i['within']);
+      return {
+        'pairs': r.pairs, 'onlyOurs': r.onlyOurs, 'onlyTheirs': r.onlyTheirs, 'differenceP': r.differenceP, //
+      };
+    case 'needed':
+      final r = Calc.needed(perDay: i['perDay'], days: i['days'], inStore: i['inStore'], pack: i['pack']);
+      return {'total': r.total, 'buy': r.buy, 'packs': r.packs};
+    case 'cashAhead':
+      final r = Calc.cashAhead(cashP: i['cashP'], moves: _dated(i['moves']));
+      return {'endP': r.endP, 'lowP': r.lowP, 'lowOn': r.lowOn, 'shortOn': r.shortOn};
+    case 'wear':
+      final r = Calc.wear(
+        priceP: i['priceP'],
+        endP: i['endP'],
+        months: i['months'],
+        boughtOn: i['boughtOn'],
+        on: i['on'],
+      );
+      return {'monthP': r.monthP, 'worthP': r.worthP};
     case 'milkUnexplained':
       return Calc.milkUnexplained(totalMl: i['totalMl'], usedMl: List<int>.from(i['usedMl']));
   }
   return _apply(_plain[fn]!, i);
 }
+
+List<Dated> _dated(Object? v) => [for (final l in (v as List).cast<Map>()) (on: l['on'] as String, p: l['p'] as int)];
 
 Object? _apply(Function f, Map<String, dynamic> i) =>
     Function.apply(f, const [], {for (final e in i.entries) Symbol(e.key): e.value});
@@ -80,4 +108,5 @@ final _plain = <String, Function>{
   'nextHeat': Calc.nextHeat,
   'tapeWeight': Calc.tapeWeight,
   'dailyGain': Calc.dailyGain,
+  'ration': Calc.ration,
 };

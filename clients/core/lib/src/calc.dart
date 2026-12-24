@@ -3,6 +3,9 @@
 /// Rounded once, at the end, half away from zero. shared/calc-vectors.json tests both.
 library;
 
+/// An amount of money on a day.
+typedef Dated = ({String on, int p});
+
 typedef Sale = ({int birds, int weightG, int amountP});
 
 abstract final class Calc {
@@ -212,6 +215,137 @@ abstract final class Calc {
     }
     return [for (final s in shares) s * sign];
   }
+
+  // Debts, needs and money ahead
+
+  /// What is still owed and how old it is, when the oldest is always paid first. Payments have a minus.
+  static ({int leftP, int to30, int to60, int to90, int over90, String? oldestOn}) aging({
+    required List<Dated> lines,
+    required String today,
+  }) {
+    var paid = -_sum([
+      for (final l in lines)
+        if (l.p < 0) l.p,
+    ]);
+    final parts = [0, 0, 0, 0];
+    String? oldest;
+    final debts = [
+      for (final l in lines)
+        if (l.p > 0) l,
+    ]..sort((a, b) => a.on.compareTo(b.on));
+    for (final d in debts) {
+      final off = paid < d.p ? paid : d.p, left = d.p - off;
+      paid -= off;
+      if (left == 0) continue;
+      final age = ageDays(placedOn: d.on, on: today);
+      parts[age <= 30
+              ? 0
+              : age <= 60
+              ? 1
+              : age <= 90
+              ? 2
+              : 3] +=
+          left;
+      oldest ??= d.on;
+    }
+    return (
+      leftP: _sum([for (final l in lines) l.p]),
+      to30: parts[0],
+      to60: parts[1],
+      to90: parts[2],
+      over90: parts[3],
+      oldestOn: oldest,
+    );
+  }
+
+  /// Two books beside each other: the same amount within a few days is the same line. Each line is used once.
+  static ({List<List<int>> pairs, List<int> onlyOurs, List<int> onlyTheirs, int differenceP}) matchLines({
+    required List<Dated> ours,
+    required List<Dated> theirs,
+    required int within,
+  }) {
+    final pairs = <List<int>>[], alone = <int>[], left = [for (var j = 0; j < theirs.length; j++) j];
+    for (final (i, our) in ours.indexed) {
+      int? best;
+      var near = within + 1;
+      for (final j in left) {
+        final apart = ageDays(placedOn: our.on, on: theirs[j].on).abs();
+        if (theirs[j].p == our.p && apart < near) (best, near) = (j, apart);
+      }
+      if (best == null) {
+        alone.add(i);
+      } else {
+        pairs.add([i, best]);
+        left.remove(best);
+      }
+    }
+    return (
+      pairs: pairs,
+      onlyOurs: alone,
+      onlyTheirs: left,
+      differenceP: _sum([for (final l in theirs) l.p]) - _sum([for (final l in ours) l.p]),
+    );
+  }
+
+  /// What has to be bought for so many days. A part of a pack is a whole pack.
+  static ({int total, int buy, int? packs}) needed({
+    required int perDay,
+    required int days,
+    required int inStore,
+    required int? pack,
+  }) {
+    final total = perDay * days, short = total - (inStore > 0 ? inStore : 0), buy = short > 0 ? short : 0;
+    return (total: total, buy: buy, packs: pack == null ? null : (buy + pack - 1) ~/ pack);
+  }
+
+  /// The purse over the coming days: its lowest day and the first day on which it is short.
+  static ({int endP, int lowP, String? lowOn, String? shortOn}) cashAhead({
+    required int cashP,
+    required List<Dated> moves,
+  }) {
+    final days = <String, int>{};
+    for (final m in moves) {
+      days[m.on] = (days[m.on] ?? 0) + m.p;
+    }
+    var now = cashP, low = cashP;
+    String? lowOn, shortOn;
+    for (final on in days.keys.toList()..sort()) {
+      now += days[on]!;
+      if (lowOn == null || now < low) (low, lowOn) = (now, on);
+      if (now < 0) shortOn ??= on;
+    }
+    return (endP: now, lowP: low, lowOn: lowOn, shortOn: shortOn);
+  }
+
+  /// Something that serves for years: what one month costs, and what it is worth now.
+  static ({int monthP, int worthP}) wear({
+    required int priceP,
+    required int endP,
+    required int months,
+    required String boughtOn,
+    required String on,
+  }) {
+    // A month is 30.4375 days, 1461 for every 48, so that nothing is rounded before the end.
+    final span = (months < 1 ? 1 : months) * 1461;
+    final gone = (ageDays(placedOn: boughtOn, on: on) * 48).clamp(0, span);
+    return (
+      monthP: ratio([priceP - endP], [months < 1 ? 1 : months]),
+      worthP: priceP - ratio([priceP - endP, gone], [span]),
+    );
+  }
+
+  /// One line of a ration for one animal a day. Without a weight that the rule asks for there is no amount.
+  static int? ration({
+    required int? weightG,
+    required int milkMl,
+    required bool pregnant,
+    required int per100kgG,
+    required int perLitreG,
+    required int fixedG,
+    required int pregnantG,
+  }) => per100kgG > 0 && weightG == null
+      ? null
+      : ratio([per100kgG * (weightG ?? 0) + perLitreG * milkMl * 100], [100000]) + fixedG + (pregnant ? pregnantG : 0);
 
   // Withdrawal period
 
