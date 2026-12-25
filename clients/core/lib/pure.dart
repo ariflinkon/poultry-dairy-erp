@@ -18,6 +18,7 @@ export 'src/kinds.dart';
 export 'src/mix.dart';
 export 'src/owner.dart';
 export 'src/plan.dart';
+export 'src/lessons.dart';
 export 'src/reports.dart';
 export 'src/said.dart';
 export 'src/shelf.dart';

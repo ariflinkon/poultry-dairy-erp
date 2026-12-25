@@ -9,6 +9,7 @@ import { BookPage } from './pages/Book';
 import { EggsPage, PlansPage } from './pages/Eggs';
 import { AnimalPage, AnimalsPage, FatteningPage, HerdPage, LeftPage } from './pages/Cattle';
 import { BatchPage, FarmPage, Gone, UnitPage } from './pages/FarmPages';
+import { LearnPage } from './pages/Learn';
 import { HistoryPage, WaitingPage } from './pages/History';
 import { MilkPage } from './pages/Milk';
 import { MoneyPage } from './pages/Money';
@@ -59,6 +60,7 @@ function usePlaces(): Place[][] {
             ...(can('people') ? [{ to: '/people', words: tr('কর্মী ও ফোন', 'People'), icon: 'ui/users-three' }] : []),
             ...(can('farm.manage') && !desk ? [{ to: '/bring', words: tr('Excel থেকে আনা', 'Bring from Excel'), icon: 'ui/upload-simple' }] : []),
             { to: '/farms', words: tr('সব খামার', 'All farms'), icon: 'ui/squares-four' },
+            ...(Core.lessons().length ? [{ to: '/learn', words: tr('শেখা', 'Learn'), icon: 'ui/graduation-cap' }] : []),
             { to: '/settings', words: tr('সেটিংস', 'Settings'), icon: 'ui/gear-six' },
         ],
     ];
@@ -108,6 +110,7 @@ function Page({ path }: { path: string }) {
         case 'history': return <HistoryPage />;
         case 'people': return can('people') ? <PeoplePage /> : <Gone />;
         case 'farms': return <FarmsPage />;
+        case 'learn': return Core.lessons().length ? <LearnPage /> : <Gone />;
         case 'settings': return <SettingsPage />;
         default: return <Gone />;
     }

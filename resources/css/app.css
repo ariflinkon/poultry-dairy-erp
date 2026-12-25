@@ -3722,3 +3722,49 @@ progress {
     height: 0.75rem;
     accent-color: var(--yolk);
 }
+.lessons {
+    columns: 24rem;
+    column-gap: 2.5rem;
+
+    & .taught {
+        break-inside: avoid;
+    }
+}
+.taught {
+    border-bottom: 1px solid var(--rule);
+
+    .panel:not(.lessons) &:last-child {
+        border: 0;
+    }
+    .drawer > & {
+        padding: 0 1.25rem;
+    }
+    & summary {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        min-height: 3rem;
+        cursor: pointer;
+        font-weight: 600;
+        list-style: none;
+
+        & small {
+            display: block;
+            font-weight: 400;
+            color: var(--soft);
+        }
+        &::after {
+            content: '+';
+            margin-left: auto;
+            font-size: 1.4rem;
+            color: var(--soft);
+        }
+    }
+    &[open] summary::after {
+        content: '−';
+    }
+    & .steps {
+        padding-bottom: 1rem;
+        max-width: 42rem;
+    }
+}

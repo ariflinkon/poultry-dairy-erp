@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Say, tr } from './core';
+import { Core, Say, tr, type Lesson } from './core';
 import { Trouble, useFarm } from './farm';
 import { parseFixed, plainFixed } from './numbers';
 import { Link } from './route';
@@ -154,7 +154,18 @@ export const useOpen = () => useContext(Opening);
 
 // ---- forms, in a drawer beside the page they belong to
 
-export function Drawer({ title, under, icon, onClose, children, wide, dairy }: { title: string; under?: ReactNode; icon?: string; onClose: () => void; children: ReactNode; wide?: boolean; dairy?: boolean }) {
+/** A lesson of one minute, closed until somebody wants it. */
+export function Taught({ lesson, icon = 'ui/graduation-cap', topic }: { lesson: Lesson; icon?: string; topic?: string }) {
+    return (
+        <details className="taught">
+            <summary><Pic name={icon} size={topic ? 30 : 22} /><span>{lesson.title}{topic && <small>{topic}</small>}</span></summary>
+            <ol className="steps">{lesson.steps.map((x) => <li key={x}>{x}</li>)}</ol>
+        </details>
+    );
+}
+
+/** `about` is the type of the entry that is written here. What has been taught about that work stands above the form (F141). */
+export function Drawer({ title, under, icon, onClose, children, wide, dairy, about }: { about?: string; title: string; under?: ReactNode; icon?: string; onClose: () => void; children: ReactNode; wide?: boolean; dairy?: boolean }) {
     const box = useRef<HTMLDialogElement>(null);
     const name = useId();
     useLayoutEffect(() => {
@@ -180,6 +191,7 @@ export function Drawer({ title, under, icon, onClose, children, wide, dairy }: {
                     <Button kind="bare" icon="ui/x" onClick={onClose} aria-label={tr('বন্ধ করুন', 'Close')} />
                 </div>
             </div>
+            {about && Core.learn(about).map((l) => <Taught key={l.id} lesson={l} />)}
             {children}
         </dialog>
     );

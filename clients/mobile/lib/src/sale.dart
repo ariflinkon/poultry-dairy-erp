@@ -84,6 +84,7 @@ class _SellPageState extends State<SellPage> {
         (_company || _price != null && _pay.ok(amount)) &&
         HoldPart.ok(here, holds, _reason);
     return Sheet(
+      about: 'batch.sell',
       title: tr('মুরগি বিক্রি', 'Sell birds'),
       under: batch['name'] as String,
       icon: Kinds.icon(batch['kind'] as String),

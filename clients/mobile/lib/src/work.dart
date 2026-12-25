@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'form.dart';
 import 'cattle_forms.dart' show Small;
 import 'here.dart';
+import 'lessons.dart';
 import 'look.dart';
 import 'notes.dart';
 import 'pages/daily_page.dart';
@@ -179,6 +180,7 @@ class _DayPageState extends State<DayPage> {
               chosen: {_day},
               onTap: (d) => setState(() => _day = d),
             ),
+          const Taught('batch.daily'),
         ],
       ),
       asks: [
@@ -429,6 +431,7 @@ class _MilkPageState extends State<MilkPage> {
     );
     if (_all || cows.isEmpty) {
       return Sheet(
+        about: 'milk.record',
         title: _all ? tr('মোট দুধ', 'All the milk') : tr('দুধ', 'Milk'),
         under: Say.when(_day, here.today),
         icon: 'farm/milk-can',
@@ -775,6 +778,14 @@ class _WeighPageState extends State<WeighPage> {
                   under: here.find('units', widget.batch['unit_id'])?['name'] as String?,
                   icon: 'farm/weigh',
                   onBack: () => Navigator.maybePop(context),
+                  action: switch (Lessons.of(here.farm, 'weigh')) {
+                    [final l, ...] => IconButton(
+                      onPressed: () => open(context, LessonPage(l)),
+                      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                      icon: Pic('ui/graduation-cap', size: 26, color: on, label: l['title'] as String),
+                    ),
+                    _ => null,
+                  },
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
@@ -990,6 +1001,7 @@ class _PlacePageState extends State<PlacePage> {
       onChanged: (v) => setState(() => _n[key] = v),
     );
     return Sheet(
+      about: 'batch.place',
       title: tr('বাচ্চা তোলা', 'New chicks'),
       under: placed > 0 ? tr('শেডে থাকবে ${Say.number(left)}টি', '${Say.number(left)} birds in the shed') : null,
       icon: 'farm/chick',
@@ -1610,6 +1622,7 @@ class _ExpensePageState extends State<ExpensePage> {
   Widget build(BuildContext context) {
     final here = Here.of(context), batches = here.list('batches');
     return Sheet(
+      about: 'expense.add',
       title: tr('খরচ', 'Expense'),
       icon: 'ui/hand-coins',
       foot: Go(
@@ -1703,6 +1716,7 @@ class _PursePageState extends State<PursePage> {
         if (a != but) (value: a, words: MoneyWords.purse(a), icon: null),
     ];
     return Sheet(
+      about: 'purse.move',
       title: tr('জমা, তোলা ও সরানো', 'Put in, take out, move'),
       icon: 'ui/wallet',
       foot: Go(
@@ -1800,6 +1814,7 @@ class _BuyFeedPageState extends State<BuyFeedPage> {
     final bag = _bagKg == null ? ((item?['pack'] as int?) ?? here.units.bagG) : _bagKg! * 1000;
     final ready = (_bags ?? 0) > 0 && bag > 0 && (_cost ?? 0) > 0 && (item != null || _name.text.trim().isNotEmpty);
     return Sheet(
+      about: 'stock.buy',
       title: tr('খাদ্য কেনা', 'Feed bought'),
       under: (_bags ?? 0) > 0 && (_cost ?? 0) > 0
           ? tr(

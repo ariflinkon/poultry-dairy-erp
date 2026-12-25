@@ -15,6 +15,11 @@ final class Lists
 {
     private const ANIMALS = ['kinds'];
 
+    /** What a lesson can be about (F141). The app shows it beside the forms of that work. */
+    public const TOPICS = ['daily', 'brooding', 'weigh', 'eggs', 'milk', 'heat', 'calving', 'calf', 'feed', 'medicine', 'vaccine', 'sick', 'dead', 'clean', 'worker', 'sell', 'money', 'app'];
+
+    private const TOPIC_NAMES = 'daily, brooding, weigh, eggs, milk, heat, calving, calf, feed, medicine, vaccine, sick, dead, clean, worker, sell, money, app';
+
     /** Columns of the table that is pasted in: [type, must it be there]. `x10`, `x100` and `p` are written with a decimal point and kept as whole numbers. */
     public const KINDS = [
         'breed' => ['name' => 'Breed standards', 'expert' => true, 'fields' => ['kind'], 'help' => 'One line for each day of age. For laying, one line for each week with the day it begins.',
@@ -29,6 +34,7 @@ final class Lists
             'columns' => ['what' => ['what', true], 'low' => ['p', true], 'high' => ['p', true]]],
         'alert' => ['name' => 'Warnings of disease', 'expert' => true, 'fields' => ['words', 'kinds', 'district', 'until'], 'help' => 'Never the name or the place of a farm.', 'columns' => []],
         'service' => ['name' => 'Services nearby', 'expert' => false, 'fields' => ['what', 'phone', 'district', 'upazila'], 'help' => 'A hospital for animals, a laboratory or a public office, with its public number.', 'columns' => []],
+        'lesson' => ['name' => 'Lessons', 'expert' => true, 'fields' => ['words', 'kinds', 'what'], 'help' => 'A minute of reading beside the work it is about, one step on each line, never a dose, a withdrawal period or a day of a vaccine. In "What it is" write one of: '.self::TOPIC_NAMES.'.', 'columns' => []],
     ];
 
     public const WHAT = [...FarmOps::KINDS, 'eggs', 'milk', 'beef'];
@@ -61,6 +67,10 @@ final class Lists
         }
         if ($d['kind'] === 'alert') {
             isset($data['words']) || self::no('data', 'Write what a farmer should do.');
+        }
+        if ($d['kind'] === 'lesson') {
+            isset($data['words']) || self::no('data', 'Write the steps, one on each line.');
+            in_array($data['what'] = mb_strtolower(trim($data['what'] ?? '')), self::TOPICS, true) || self::no('data', 'A lesson is about one of: '.self::TOPIC_NAMES.'.');
         }
         // Everything that a page asks for is there, also when it is empty.
         $data += match ($d['kind']) {
@@ -182,6 +192,13 @@ final class Lists
         usort($out, fn ($a, $b) => strcmp($a['name'], $b['name']));
 
         return $out;
+    }
+
+    /** The published lessons for these animals. */
+    public static function lessons(array $kinds, string $today): array
+    {
+        return self::approved('lesson', $today)->filter(fn ($l) => ($l->data['kinds'] ?? []) === [] || array_intersect($l->data['kinds'], $kinds) !== [])->sortBy('id')
+            ->map(fn ($l) => ['id' => $l->id, 'topic' => $l->data['what'], 'title' => $l->name, 'words' => $l->data['words']])->values()->all();
     }
 
     private static function no(string $field, string $words): never

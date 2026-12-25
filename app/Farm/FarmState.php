@@ -140,6 +140,7 @@ final class FarmState
         }
         // What the approved lists say, to fill in a form with. Each line carries its source.
         $state['known'] = (object) array_filter(['medicine' => $member->can('treat') ? Lists::known('medicine', $today) : [], 'nutrient' => $member->can('buy') ? Lists::known('nutrient', $today) : []]);
+        $state['lessons'] = Lists::lessons($farm->kinds, $today);
         $mine = Channels::mine();
         $state['channels'] = (object) ($member->can('see.debts') && $member->can('sell') ? $mine : array_intersect_key($mine, ['share' => 1]));
         if ($member->can('farm.manage')) {

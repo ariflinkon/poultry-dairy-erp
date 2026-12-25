@@ -3,11 +3,13 @@
 namespace Tests\Feature;
 
 use App\Farm\Channels;
+use App\Farm\Lists;
 use App\Hub\Hub;
 use App\Models\AccountPhone;
 use App\Models\AppSetting;
 use App\Models\Farm;
 use App\Models\Message;
+use App\Models\ReferenceList;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -91,6 +93,42 @@ class AdminTest extends FarmTestCase
         $this->admin('admin/lists/approve', ['id' => $id, 'by' => 'ডা. পরীক্ষা']);
         $this->assertSame([['id' => "$id-0", 'name' => 'ক', 'maker' => 'খ', 'source' => 'প্যাকেটের লেখা', 'values' => ['antibiotic' => true, 'meat_days' => 0]]], $this->state($this->signIn($farm))['known']['medicine']);
         $this->assertArrayNotHasKey('medicine', (array) $this->state($this->signIn($farm, 'accountant'))['known']);
+    }
+
+    public function test_f141_a_lesson_is_read_only_after_an_expert_and_only_where_it_belongs(): void
+    {
+        $birds = $this->signIn($this->farm());
+        $worker = $this->signIn(Farm::findOrFail($birds['farm']), 'worker');
+        $write = fn (array $data) => $this->list(['kind' => 'lesson', 'code' => $data['what'], 'name' => 'ডিম রাখা', 'data' => $data]);
+        $this->assertStringContainsString('about one of', json_encode($write(['words' => 'x', 'what' => 'dragons'])->assertStatus(422)->json('errors')));
+        $write(['what' => 'eggs'])->assertStatus(422);
+        $id = $write(['what' => 'Eggs ', 'words' => "এক\nদুই", 'kinds' => ['layer', 'broiler']])->assertOk()->json('id');
+        $cows = $write(['what' => 'milk', 'words' => 'এক', 'kinds' => ['goat']])->assertOk()->json('id');
+        $this->assertSame([], $this->state($worker)['lessons']);
+        $this->admin('admin/lists/approve', ['id' => $id, 'by' => 'ডা. পরীক্ষা'])->assertOk();
+        $this->admin('admin/lists/approve', ['id' => $cows, 'by' => 'ডা. পরীক্ষা'])->assertOk();
+        $this->assertSame([['id' => $id, 'topic' => 'eggs', 'title' => 'ডিম রাখা', 'words' => "এক\nদুই"]], $this->state($worker)['lessons']);
+        $this->admin('admin/lists/withdraw', ['id' => $id])->assertOk();
+        $this->assertSame([], $this->state($worker)['lessons']);
+    }
+
+    public function test_f141_the_drafts_wait_for_approval_and_are_never_written_twice(): void
+    {
+        $drafts = require database_path('lessons/bn.php');
+        $this->artisan('farm:lessons')->assertSuccessful();
+        $this->artisan('farm:lessons')->assertSuccessful();
+        $this->assertSame(count($drafts), ReferenceList::where('kind', 'lesson')->whereNull('approved_at')->count());
+        $this->assertSame([], $this->state($this->signIn($this->farm()))['lessons']);
+        foreach ($drafts as $l) {
+            $this->assertLessThanOrEqual(600, mb_strlen($l['words']), $l['code']);
+            // No dose, no withdrawal period and no day of a vaccine: the only number is the length of a PIN.
+            $this->assertSame([], array_diff(preg_match_all('/[0-9০-৯]+/u', $l['words'], $m) ? $m[0] : [], $l['code'] === 'app-people' ? ['৬'] : []), $l['code']);
+        }
+        $this->assertEqualsCanonicalizing(Lists::TOPICS, array_values(array_unique(array_column($drafts, 'topic'))));
+        // The apps know the same topics.
+        preg_match('/topics = \[(.*?)\]/s', file_get_contents(base_path('clients/core/lib/src/lessons.dart')), $m);
+        preg_match_all("/'([a-z]+)'/", $m[1], $names);
+        $this->assertSame(Lists::TOPICS, $names[1]);
     }
 
     public function test_a_new_logo_is_on_the_web_and_on_phones_and_can_go_back(): void

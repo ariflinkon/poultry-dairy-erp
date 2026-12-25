@@ -45,7 +45,7 @@ const saved = () => page.waitForFunction(() => document.querySelector('.note')?.
 test('every page opens at two widths, by day and night and with large letters, and nothing sticks out', async () => {
   const { batches, past: [{ id: past }], animals, parties } = await state();
   const batch = batches.find((b) => b.name === 'ব্যাচ ৭').id;
-  const paths = ['/', '/owner', '/calendar', '/money/whatif', '/book', '/farm', `/batch/${batch}`, '/animals', `/animal/${animals.find((a) => a.name === 'লালী').id}`, '/herd', '/milk', '/fattening', '/left', `/keep/${batch}`, '/deaths', '/eggs', '/results', `/card/${past}`, '/plans', '/money', '/health', '/health/medicines', '/health/illness', '/health/antibiotics', '/health/vet', '/safety', '/store', '/store/mix', '/store/order', '/debts', '/debts/loan', `/party/${parties[0].id}`, '/money/profit', '/money/ahead', '/money/balance', '/money/buyers', '/money/feeds', '/staff', '/staff/attend', '/staff/ill', '/papers', '/reports', '/others', '/bring', '/around', '/history', '/people', '/farms', '/settings', '/no-such-page'];
+  const paths = ['/', '/owner', '/calendar', '/money/whatif', '/book', '/learn', '/farm', `/batch/${batch}`, '/animals', `/animal/${animals.find((a) => a.name === 'লালী').id}`, '/herd', '/milk', '/fattening', '/left', `/keep/${batch}`, '/deaths', '/eggs', '/results', `/card/${past}`, '/plans', '/money', '/health', '/health/medicines', '/health/illness', '/health/antibiotics', '/health/vet', '/safety', '/store', '/store/mix', '/store/order', '/debts', '/debts/loan', `/party/${parties[0].id}`, '/money/profit', '/money/ahead', '/money/balance', '/money/buyers', '/money/feeds', '/staff', '/staff/attend', '/staff/ill', '/papers', '/reports', '/others', '/bring', '/around', '/history', '/people', '/farms', '/settings', '/no-such-page'];
   // Each look has its own window, side by side.
   await Promise.all([[1366, 'day', 'normal'], [1920, 'night', 'normal'], [1366, 'night', 'large'], [768, 'day', 'normal']].map(async ([width, look, size]) => {
     const own = await browser.newContext({ viewport: { width, height: 900 } });
@@ -517,6 +517,20 @@ test('F130 F131 F140 a report comes as PDF and as Excel for the chosen days, and
   await page.getByRole('link', { name: 'মাসের রিপোর্ট নিন' }).click();
   await page.waitForURL(/\/reports\/\d{4}-\d\d-01_/);
   assert.match(await page.locator('.band').innerText(), /১ [^–]+ – [২৩]/);
+});
+
+test('F138 F141 F143 a lesson stands beside its form, on its own page and with the help', async () => {
+  await go('/learn');
+  const rules = page.locator('.taught', { hasText: 'কর্মীর সুরক্ষা' });
+  await rules.locator('summary').click();
+  await rules.getByText('জ্বর, কাশি, শ্বাসকষ্ট').waitFor();
+  await go('/store');
+  await page.getByRole('button', { name: 'কেনা', exact: true }).first().click();
+  await page.locator('dialog .taught', { hasText: 'খাদ্য কেনা ও রাখা' }).waitFor();
+  await page.keyboard.press('Escape');
+  await go('/settings');
+  await page.locator('.taught', { hasText: 'ভুল লিখে ফেললে কী করব?' }).locator('summary').click();
+  await page.getByText('তারপর ঠিকটা নতুন করে লিখুন।').waitFor();
 });
 
 test('F129 F133 others are seen only after joining, and a question is answered from the own numbers', async () => {

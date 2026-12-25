@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'cattle_forms.dart';
 import 'here.dart';
+import 'lessons.dart';
 import 'parts.dart';
 import 'sign_in.dart';
 import 'version.dart';
@@ -66,6 +67,10 @@ class _SupportPageState extends State<SupportPage> {
               'The support can only look: houses, batches and why an entry was stopped. It sees no money, no price, no name of a buyer and no phone number. That it looked stands in the history.',
             ),
           ),
+        ],
+        if (Lessons.of(here.farm, 'app') case final answers when answers.isNotEmpty) ...[
+          Over(tr('সাধারণ প্রশ্ন', 'Common questions')),
+          for (final l in answers) lessonLine(context, l),
         ],
         Line(
           icon: 'ui/device-mobile',

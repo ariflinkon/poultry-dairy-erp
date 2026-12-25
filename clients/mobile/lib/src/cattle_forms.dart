@@ -178,6 +178,7 @@ class _HeatPageState extends State<HeatPage> {
     final best = Calc.serveAt(seen: _day, minute: minuteOf(_time));
     final waited = a['calved_on'] == null ? null : Calc.ageDays(placedOn: a['calved_on'] as String, on: _day);
     return Sheet(
+      about: 'cow.heat',
       title: tr('গরম হয়েছে', 'In heat'),
       under: TaskWords.animalName(a),
       icon: animalIcon(a),
@@ -312,6 +313,7 @@ class _ServePageState extends State<ServePage> {
     final rules = Herd.rules(settingsOf(here), a['species'] as String), pays = here.can('expense');
     final cost = _cost ?? 0;
     return Sheet(
+      about: 'cow.serve',
       title: tr('বীজ দেওয়া', 'Service'),
       under: TaskWords.animalName(a),
       icon: 'farm/semen-straw',
@@ -471,6 +473,7 @@ class _CheckPageState extends State<CheckPage> {
     if (a == null || turn!['service_id'] == null) return const Gone();
     final served = turn['served_on'] as String, since = Calc.ageDays(placedOn: served, on: _day);
     return Sheet(
+      about: 'cow.check',
       title: tr('গর্ভ পরীক্ষা', 'Pregnancy test'),
       under: TaskWords.animalName(a),
       icon: 'ui/stethoscope',
@@ -577,6 +580,7 @@ class _CalvePageState extends State<CalvePage> {
     if (a == null) return const Gone();
     final turn = Herd.turn(here.farm, a), left = turn['days_left'] as int?;
     return Sheet(
+      about: 'cow.calve',
       title: _born ? tr('প্রসব', 'Calving') : tr('প্রসবের প্রস্তুতি', 'Ready for calving'),
       under: TaskWords.animalName(a),
       icon: 'farm/calf',
@@ -757,6 +761,7 @@ class _DryPageState extends State<DryPage> {
     if (a == null) return const Gone();
     final turn = Herd.turn(here.farm, a), left = turn['days_left'] as int?, ml = Herd.mlPerDay(here.farm, widget.id);
     return Sheet(
+      about: 'cow.dry',
       title: tr('দুধ শুকানো', 'Drying off'),
       under: TaskWords.animalName(a),
       icon: 'farm/milk-can',
@@ -805,6 +810,7 @@ class _CalfPageState extends State<CalfPage> {
         wean = here.setting('wean_days') as int?;
     final calf = a['state'] == 'calf';
     return Sheet(
+      about: 'calf.care',
       title: tr('বাছুরের যত্ন', 'Care of the calf'),
       under: TaskWords.animalName(a),
       icon: 'farm/calf',
@@ -934,6 +940,7 @@ class _AnimalWeighPageState extends State<AnimalWeighPage> {
           );
     final unit = _inch ? tr('ইঞ্চি', 'inches') : tr('সেমি', 'cm');
     return Sheet(
+      about: 'animal.weigh',
       title: tr('ওজন', 'Weight'),
       under: TaskWords.animalName(a),
       icon: 'farm/weigh',
@@ -1218,6 +1225,7 @@ class _UdderPageState extends State<UdderPage> {
     if (a == null) return const Gone();
     final bad = _q.values.any((v) => (v ?? 0) >= 2);
     return Sheet(
+      about: 'cow.udder',
       title: tr('ওলান পরীক্ষা', 'Udder test'),
       under: TaskWords.animalName(a),
       icon: 'farm/drinker',
@@ -1303,6 +1311,7 @@ class _LeavePageState extends State<LeavePage> {
         ? Holds.on(here.list('holds'), product: 'meat', date: _day, animalId: widget.id)
         : const <Json>[];
     return Sheet(
+      about: 'animal.sell',
       title: tr('বিক্রি, মৃত্যু বা চুরি', 'Sold, dead or stolen'),
       under: TaskWords.animalName(a),
       icon: animalIcon(a),

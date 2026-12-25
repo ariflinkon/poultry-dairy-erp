@@ -46,7 +46,7 @@ export function EntryForm({ type, given = {}, under, day: first, onClose, onSave
     };
     return (
         <>
-            <Drawer title={form.title} under={under} icon={form.icon} dairy={!birds} wide={form.asks.some((q) => q.kind === 'lines')} onClose={close}>
+            <Drawer about={type} title={form.title} under={under} icon={form.icon} dairy={!birds} wide={form.asks.some((q) => q.kind === 'lines')} onClose={close}>
                 <Form ready={lacks === null} onDone={close} save={save} lacks={lacks}>
                     {form.words && <p className="lead">{form.words}</p>}
                     <div className="asks">

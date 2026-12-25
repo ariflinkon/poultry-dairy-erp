@@ -221,6 +221,7 @@ class _SellMilkPageState extends State<SellMilkPage> {
         : null;
     final price = by ?? _price, amount = _ml == null || price == null ? null : Calc.amount(qty: _ml!, priceP: price);
     return Sheet(
+      about: 'milk.sell',
       title: tr('দুধ বিক্রি', 'Milk sold'),
       icon: 'ui/hand-coins',
       dairy: true,
@@ -396,6 +397,7 @@ class _MilkTestPageState extends State<MilkTestPage> {
       onChanged: (v) => setState(() => _v[k] = v),
     );
     return Sheet(
+      about: 'milk.test',
       title: tr('দুধের পরীক্ষা', 'Milk test'),
       icon: 'farm/vial',
       dairy: true,

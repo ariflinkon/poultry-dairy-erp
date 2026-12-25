@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Core, Say, Units, tr } from '../core';
 import { call, Trouble, useFarm } from '../farm';
-import { Band, Button, cx, Drawer, Failed, Field, Form, Loading, NumberField, Panel, Pic, Pick, TextField, useOpen, useServer } from '../parts';
+import { Band, Button, cx, Drawer, Failed, Field, Form, Loading, NumberField, Panel, Pic, Pick, Taught, TextField, useOpen, useServer } from '../parts';
 
 function KindsPick({ chosen, onPick }: { chosen: string[]; onPick: (k: string) => void }) {
     const { birds, cattle } = Core.kinds();
@@ -189,13 +189,17 @@ export function SettingsPage() {
     );
 }
 
-/** Help (F143) and the 24 hours in which the support may look. The message to the support names the version and nothing of the farm. */
+/** Every build has its own name, and the one that runs here says which it is. */
+const webIs = /-([\w-]{8})\.js/.exec(import.meta.url)?.[1] ?? 'dev';
+
+/** Help (F143): answers to common questions, the support, and the 24 hours in which the support may look. The message to the support names the version and nothing of the farm. */
 function HelpPanel() {
     const { s, tell } = useFarm();
     const [until, setUntil] = useState(s.support_until ?? null);
     const [busy, setBusy] = useState(false);
     const owner = s.me.role === 'owner';
-    if (!owner && !s.help) return null;
+    const answers = Core.lessons().find((g) => g.topic === 'app')?.lessons ?? [];
+    if (!owner && !s.help && !answers.length) return null;
     const let_ = async (on: boolean) => {
         setBusy(true);
         try {
@@ -209,11 +213,12 @@ function HelpPanel() {
     const clock = until && Say.clock(new Date((until + 6 * 3600) * 1000).toISOString().slice(11, 16));
     return (
         <Panel title={tr('সাহায্য', 'Help')}>
+            {answers.map((l) => <Taught key={l.id} lesson={l} />)}
             <div className="settings">
                 {s.help && (
                     <div>
-                        <a className="button quiet" href={`https://wa.me/${s.help.replace('+', '')}?text=${encodeURIComponent(tr('সাহায্য দরকার। ওয়েব থেকে লিখছি।', 'I need help. I use the web.'))}`} target="_blank" rel="noreferrer"><Pic name="ui/phone" size={20} />{tr('WhatsApp-এ সাপোর্টকে লিখুন', 'Write to the support on WhatsApp')}</a>
-                        <p className="hint">{tr('বার্তায় খামারের কোনো তথ্য থাকে না।', 'The message holds nothing of your farm.')}</p>
+                        <a className="button quiet" href={`https://wa.me/${s.help.replace('+', '')}?text=${encodeURIComponent(tr(`সাহায্য দরকার। ওয়েব, সংস্করণ ${webIs}`, `I need help. Web, version ${webIs}`))}`} target="_blank" rel="noreferrer"><Pic name="ui/phone" size={20} />{tr('WhatsApp-এ সাপোর্টকে লিখুন', 'Write to the support on WhatsApp')}</a>
+                        <p className="hint">{tr('বার্তায় শুধু পাতার সংস্করণ থাকে, খামারের কোনো তথ্য নয়।', 'The message names the version of the page and nothing of your farm.')}</p>
                     </div>
                 )}
                 {owner && (

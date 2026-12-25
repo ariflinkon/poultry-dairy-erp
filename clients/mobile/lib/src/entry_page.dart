@@ -30,6 +30,7 @@ class _EntryPageState extends State<EntryPage> {
     final here = Here.of(context), form = Forms.of(here.farm, widget.type);
     final lacks = Forms.lacks(here.farm, widget.type, _answers);
     return Sheet(
+      about: widget.type,
       title: form.title,
       under: widget.under,
       icon: form.icon,

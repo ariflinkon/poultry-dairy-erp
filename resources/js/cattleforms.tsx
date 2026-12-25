@@ -49,7 +49,7 @@ export function HeatForm({ animal: a }: { animal: Animal }) {
     const waited = a.calved_on ? daysFrom(a.calved_on, day) : null;
     const rests = waited !== null && waited < rules.wait;
     return (
-        <Drawer dairy title={tr('গরম হয়েছে', 'In heat')} icon={animalIcon(a)} under={animalName(a)} onClose={() => close(null)}>
+        <Drawer dairy about="cow.heat" title={tr('গরম হয়েছে', 'In heat')} icon={animalIcon(a)} under={animalName(a)} onClose={() => close(null)}>
             <Form onDone={() => close(null)} save={async () => void (await write({ type: 'cow.heat', day, data: { animal_id: a.id, time, signs } }))}>
                 <p className="sum">
                     {rests ? <><b>{tr('পরের গরমে বীজ দিন', 'Serve her at the next heat')}</b>{tr(`প্রসবের পর ${Say.days(waited!)}, এখনও বিশ্রামের সময়`, `${Say.days(waited!)} after calving, she still rests`)}</>
@@ -109,7 +109,7 @@ export function ServeForm({ animal: a }: { animal: Animal }) {
     };
     const male = { goat: tr('পাঁঠা', 'By a buck'), sheep: tr('ভেড়া', 'By a ram') }[a.species] ?? tr('ষাঁড়', 'By a bull');
     return (
-        <Drawer dairy title={tr('বীজ দেওয়া', 'Service')} icon="farm/semen-straw" under={animalName(a)} onClose={() => close(null)}>
+        <Drawer dairy about="cow.serve" title={tr('বীজ দেওয়া', 'Service')} icon="farm/semen-straw" under={animalName(a)} onClose={() => close(null)}>
             <Form ready={!turn.pregnant && (way === 'straw' || !!name) && (!cost || !pays || payOk(pay, cost))} onDone={() => close(null)} save={save}>
                 {turn.pregnant && <p className="lead watch">{tr('সে গাভিন, বীজ দেওয়া যাবে না। ভুল হলে আগে গর্ভ পরীক্ষার ফল লিখুন।', 'She is pregnant and cannot be served. If that is wrong, write a new pregnancy test first.')}</p>}
                 {rules.gestation !== null && !turn.pregnant && <p className="sum"><b>{Say.date(Core.addDays(day, rules.gestation))}</b>{tr('গর্ভ ধরলে সম্ভাব্য প্রসব', 'If she takes, she calves about then')}</p>}
@@ -146,9 +146,9 @@ export function CheckForm({ animal: a }: { animal: Animal }) {
     const [result, setResult] = useState<string | null>(null);
     const [by, setBy] = useState('');
     const turn = Core.turn(a);
-    if (!turn.service_id || !turn.served_on) return <Drawer dairy title={tr('গর্ভ পরীক্ষা', 'Pregnancy test')} icon="ui/stethoscope" under={animalName(a)} onClose={() => close(null)}><Empty icon="farm/semen-straw" title={tr('আগে বীজ দেওয়ার কথা লিখুন', 'Write the service first')} /></Drawer>;
+    if (!turn.service_id || !turn.served_on) return <Drawer dairy about="cow.check" title={tr('গর্ভ পরীক্ষা', 'Pregnancy test')} icon="ui/stethoscope" under={animalName(a)} onClose={() => close(null)}><Empty icon="farm/semen-straw" title={tr('আগে বীজ দেওয়ার কথা লিখুন', 'Write the service first')} /></Drawer>;
     return (
-        <Drawer dairy title={tr('গর্ভ পরীক্ষা', 'Pregnancy test')} icon="ui/stethoscope" onClose={() => close(null)}
+        <Drawer dairy about="cow.check" title={tr('গর্ভ পরীক্ষা', 'Pregnancy test')} icon="ui/stethoscope" onClose={() => close(null)}
             under={tr(`${animalName(a)}, বীজের পর ${Say.days(daysFrom(turn.served_on, day))}`, `${animalName(a)}, ${Say.days(daysFrom(turn.served_on, day))} after the service`)}>
             <Form ready={result !== null} onDone={() => close(null)} save={async () => void (await write({ type: 'cow.check', day, data: { service_id: turn.service_id, result, ...(by.trim() ? { by: by.trim() } : {}) } }))}>
                 <Pick title={tr('ফল কী?', 'The result')} chosen={result ? [result] : []} onPick={setResult}
@@ -202,7 +202,7 @@ export function CalveForm({ animal: a }: { animal: Animal }) {
     const when = left === null ? null : left > 0 ? tr(`আর ${Say.days(left)}`, `${Say.days(left)} left`) : left === 0 ? tr('আজ', 'Today') : tr(`${Say.days(-left)} পার হয়েছে`, `${Say.days(-left)} over`);
     if (!born) {
         return (
-            <Drawer dairy title={tr('প্রসবের প্রস্তুতি', 'Ready for calving')} icon="farm/calf" under={animalName(a)} onClose={() => close(null)}>
+            <Drawer dairy about="cow.calve" title={tr('প্রসবের প্রস্তুতি', 'Ready for calving')} icon="farm/calf" under={animalName(a)} onClose={() => close(null)}>
                 <div className="form">
                     <div className="form-fields">
                         {when && <p className="sum"><b>{when}</b>{tr(`সম্ভাব্য দিন ${Say.date(turn.calving_on!)}`, `Expected on ${Say.date(turn.calving_on!)}`)}</p>}
@@ -217,7 +217,7 @@ export function CalveForm({ animal: a }: { animal: Animal }) {
         );
     }
     return (
-        <Drawer dairy title={tr('প্রসব', 'Calving')} icon="farm/calf" under={animalName(a)} onClose={() => close(null)}>
+        <Drawer dairy about="cow.calve" title={tr('প্রসব', 'Calving')} icon="farm/calf" under={animalName(a)} onClose={() => close(null)}>
             <Form onDone={() => close(null)} save={async () => void (await write({
                 type: 'cow.calve', day,
                 data: { id, animal_id: a.id, time, ease, placenta, young: list.map((y) => ({ id: y.id, sex: y.sex, alive: y.alive, ...(y.alive && y.name.trim() ? { name: y.name.trim() } : {}), ...(y.alive && y.tag.trim() ? { tag: y.tag.trim() } : {}), ...(y.alive && y.weight_g ? { weight_g: y.weight_g } : {}) })) },
@@ -259,7 +259,7 @@ export function DryForm({ animal: a }: { animal: Animal }) {
     const [day, setDay] = useState(s.today);
     const ml = Core.mlPerDay(a.id), left = Core.turn(a).days_left;
     return (
-        <Drawer dairy title={tr('দুধ শুকানো', 'Drying off')} icon="farm/milk-can" onClose={() => close(null)} under={[animalName(a), left !== null && tr(`প্রসবের বাকি ${Say.days(Math.max(0, left))}`, `${Say.days(Math.max(0, left))} to calving`)].filter(Boolean).join(', ')}>
+        <Drawer dairy about="cow.dry" title={tr('দুধ শুকানো', 'Drying off')} icon="farm/milk-can" onClose={() => close(null)} under={[animalName(a), left !== null && tr(`প্রসবের বাকি ${Say.days(Math.max(0, left))}`, `${Say.days(Math.max(0, left))} to calving`)].filter(Boolean).join(', ')}>
             <Form go={tr('শেষ দোহানো হয়ে গেছে', 'The last milking is done')} onDone={() => close(null)} save={async () => void (await write({ type: 'cow.dry', day, data: { animal_id: a.id } }))}>
                 {ml !== null && <p className="lead">{tr(`এখন দিনে দুধ ${Units.litre(ml)}`, `She gives ${Units.litre(ml)} a day now`)}</p>}
                 <h3>{tr('যেভাবে করবেন', 'How to do it')}</h3>
@@ -289,7 +289,7 @@ export function CalfForm({ animal: a }: { animal: Animal }) {
         ]);
     };
     return (
-        <Drawer dairy title={tr('বাছুরের যত্ন', 'Care of the calf')} icon="farm/calf" onClose={() => close(null)} under={[animalName(a), a.born_on && tr(`বয়স ${Say.days(daysFrom(a.born_on, s.today))}`, `${Say.days(daysFrom(a.born_on, s.today))} old`)].filter(Boolean).join(', ')}>
+        <Drawer dairy about="calf.care" title={tr('বাছুরের যত্ন', 'Care of the calf')} icon="farm/calf" onClose={() => close(null)} under={[animalName(a), a.born_on && tr(`বয়স ${Say.days(daysFrom(a.born_on, s.today))}`, `${Say.days(daysFrom(a.born_on, s.today))} old`)].filter(Boolean).join(', ')}>
             <Form ready={calf && (changed || navel || weaned) && (first ?? 0) <= 2880} onDone={() => close(null)} save={save}>
                 <NumberField title={tr('জন্মের কত মিনিট পর শালদুধ খেল?', 'Minutes from the birth to the first milk')} unit={tr('মিনিট', 'minutes')} value={first} onChange={setFirst} hint={first ? Core.hours(first) : tr('এক ঘণ্টা মানে ৬০', 'One hour is 60')} />
                 {care.navel_on ? <p className="lead">{tr(`নাভির যত্ন হয়েছে: ${Say.when(care.navel_on)}`, `Navel cared for: ${Say.when(care.navel_on)}`)}</p>
@@ -320,7 +320,7 @@ export function WeighAnimalForm({ animal: a }: { animal: Animal }) {
     const gain = g !== null && before.last_g !== null && before.last_on! < day ? Core.calc<number | null>('dailyGain', { fromG: before.last_g, toG: g, days: daysFrom(before.last_on!, day) }) : null;
     const unit = inch ? tr('ইঞ্চি', 'inches') : tr('সেমি', 'cm');
     return (
-        <Drawer dairy title={tr('ওজন', 'Weight')} icon="farm/weigh" under={animalName(a)} onClose={() => close(null)}>
+        <Drawer dairy about="animal.weigh" title={tr('ওজন', 'Weight')} icon="farm/weigh" under={animalName(a)} onClose={() => close(null)}>
             <Form ready={g !== null && g >= 200 && g <= 2000000} onDone={() => close(null)} save={async () => {
                 await write({ type: 'animal.weigh', day, data: { animal_id: a.id, ...(way === 'tape' ? { girth_cm: g1, length_cm: l1 } : { weight_g: g }) } });
                 choose({ weighBy: way, inch });
@@ -380,7 +380,7 @@ export function UdderForm({ animal: a }: { animal: Animal }) {
     const { quarters, marks: all } = Core.cow();
     const bad = Object.values(marks).some((m) => (m ?? 0) >= 2);
     return (
-        <Drawer dairy title={tr('ওলান পরীক্ষা', 'Udder test')} icon="farm/drinker" under={animalName(a)} onClose={() => close(null)}>
+        <Drawer dairy about="cow.udder" title={tr('ওলান পরীক্ষা', 'Udder test')} icon="farm/drinker" under={animalName(a)} onClose={() => close(null)}>
             <Form ready={quarters.every((q) => q.id in marks)} onDone={() => close(null)} save={async () => void (await write({ type: 'cow.udder', day, data: { animal_id: a.id, quarters: marks } }))}>
                 <Button icon="ui/check-circle" onClick={() => setMarks(Object.fromEntries(quarters.map((q) => [q.id, marks[q.id] ?? (q.id in marks ? null : 0)])))}>{tr('বাকি সব ভালো', 'All the others are clean')}</Button>
                 <Udder marks={marks} one={(q, name) => (
@@ -419,7 +419,7 @@ export function LeaveForm({ animal: a, way: first }: { animal: Animal; way?: str
             : { type: 'animal.gone', day, data: { animal_id: a.id, way, reason: why.trim() } });
     };
     return (
-        <Drawer dairy title={tr('বিক্রি, মৃত্যু বা চুরি', 'Sold, dead or stolen')} icon={animalIcon(a)} under={animalName(a)} onClose={() => close(null)}>
+        <Drawer dairy about="animal.sell" title={tr('বিক্রি, মৃত্যু বা চুরি', 'Sold, dead or stolen')} icon={animalIcon(a)} under={animalName(a)} onClose={() => close(null)}>
             <Form ready={sold ? price !== null && payOk(pay, price) && holdOk(until, pass) : why.trim() !== ''} onDone={() => { close(null); if (location.pathname.includes(a.id)) go('/animals'); }} save={save}>
                 <Pick chosen={[way]} onPick={setWay} choices={[...(can('sell') ? [{ value: 'sold', words: tr('বিক্রি', 'Sold'), icon: 'ui/handshake' }] : []), { value: 'dead', words: tr('মারা গেছে', 'Dead'), icon: 'ui/skull' }, { value: 'stolen', words: tr('চুরি', 'Stolen'), icon: 'ui/warning' }]} />
                 {sold && (
@@ -551,7 +551,7 @@ export function SellMilkForm() {
     const price = by ?? typed, amount = ml && price !== null ? Core.calc('amount', { qty: ml, priceP: price }) : 0;
     const over = ml !== null && s.tank_ml != null && ml > s.tank_ml;
     return (
-        <Drawer dairy title={tr('দুধ বিক্রি', 'Milk sold')} icon="ui/hand-coins" onClose={() => close(null)}>
+        <Drawer dairy about="milk.sell" title={tr('দুধ বিক্রি', 'Milk sold')} icon="ui/hand-coins" onClose={() => close(null)}>
             <Form ready={!!ml && !over && price !== null && price >= 0 && payOk(pay, amount)} onDone={() => close(null)} go={tr('বিক্রি সেভ করুন', 'Save the sale')} save={async () => {
                 await write([...partyEntry(pay.who, 'buyer'), { type: 'milk.sell', day, data: { ml, price_p: price, ...payData(pay, amount) } }]);
                 if (by === null) choose({ prices: { ...choices.prices, milk: price! } });
@@ -588,7 +588,7 @@ export function MilkTestForm() {
     const got = Object.fromEntries(Object.entries(v).filter(([, n]) => n !== null));
     const party = source === 'centre' ? partyId(who) : null;
     return (
-        <Drawer dairy title={tr('দুধের পরীক্ষা', 'Milk test')} icon="farm/vial" onClose={() => close(null)}>
+        <Drawer dairy about="milk.test" title={tr('দুধের পরীক্ষা', 'Milk test')} icon="farm/vial" onClose={() => close(null)}>
             <Form ready={Object.keys(got).length > 0 && !Object.keys(got).some(wrong)} onDone={() => close(null)} save={async () => void (await write([...(party ? partyEntry(who, 'centre') : []), { type: 'milk.test', day, data: { source, ...(party ? { party_id: party } : {}), ...got } }]))}>
                 <Pick chosen={[source]} onPick={setSource} choices={[{ value: 'own', words: tr('নিজের পরীক্ষা', 'Own test'), icon: 'farm/milk-can' }, { value: 'centre', words: tr('কেন্দ্রের রসিদ', 'Receipt of the centre'), icon: 'ui/receipt' }]} />
                 {source === 'centre' && <WithField kind="centre" chosen={who} onChange={setWho} />}

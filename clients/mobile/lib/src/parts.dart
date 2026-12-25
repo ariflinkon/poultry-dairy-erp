@@ -1,6 +1,7 @@
 import 'package:farm_core/farm_core.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'lessons.dart';
 import 'look.dart';
 
 /// The upper part of every page: yolk for birds, milk for cattle, running up behind the clock of the phone.
@@ -213,6 +214,7 @@ String birds(int n) => tr('${Say.number(n)}টি', Say.number(n));
 class Sheet extends StatelessWidget {
   const Sheet({
     super.key,
+    this.about,
     required this.title,
     this.under,
     required this.icon,
@@ -223,6 +225,8 @@ class Sheet extends StatelessWidget {
     this.action,
   });
 
+  /// The type of the entry that is written here. What is taught about it stands above the form.
+  final String? about;
   final String title, icon;
   final String? under;
   final bool dairy;
@@ -260,7 +264,10 @@ class Sheet extends StatelessWidget {
               ),
               Material(
                 color: Look.of(context).sheet,
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [if (about != null) Taught(about!), ...children],
+                ),
               ),
             ],
           ),

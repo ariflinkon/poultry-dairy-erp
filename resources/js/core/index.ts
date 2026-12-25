@@ -23,6 +23,9 @@ export const tr = (bangla: string, english: string): string => (lang === 'bn' ? 
 export type Words = { icon: string; title: string; under: string | null };
 export type FlockDay = { day: number; grams: number; weighed: boolean; fcr_x100: number | null };
 
+/** What is taught about one piece of work: its steps in their order. */
+export type Lesson = { id: number; title: string; steps: string[] };
+
 export const Core = {
     use: (state: unknown) => ask<null>('use', state),
     calc: <T = number>(fn: string, input: Record<string, unknown>) => ask<T>('calc', fn, input),
@@ -110,6 +113,8 @@ export const Core = {
     others: (rows: OtherRow[]) => ask<{ icon: string; kind: string; title: string; own: string; others: string; better: boolean | null }[]>('others', rows),
     examples: () => ask<string[]>('examples'),
     answer: (text: string) => ask<{ title: string; words: string; vet: boolean; lines: { icon: string; title: string; under: string | null; value: string }[] }>('answer', text),
+    learn: (type: string) => ask<Lesson[]>('learn', type),
+    lessons: () => ask<{ topic: string; icon: string; title: string; lessons: Lesson[] }[]>('lessons'),
     reports: () => ask<{ kinds: { id: string; icon: string; title: string; about: string }[]; spans: { words: string; from: string; to: string }[]; weekdays: string[] }>('reports'),
     duty: () => ask<{ name: string; under: string; value: string; open: number; late: number }[]>('duty'),
     watch: () => ask<{ loss_p: number; lines: WatchLine[] }>('watch'),

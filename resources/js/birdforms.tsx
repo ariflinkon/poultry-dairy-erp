@@ -31,7 +31,7 @@ export function SellForm({ batch }: { batch: Batch }) {
         : price === floor ? tr('লাভও নেই, লোকসানও নেই', 'No profit and no loss')
         : tr(`কেজিতে ${Say.taka(price - floor, false)} লাভ`, `${Say.taka(price - floor, false)} earned on each kg`);
     return (
-        <Drawer title={tr('মুরগি বিক্রি', 'Sell birds')} icon={Core.kind(batch.kind).icon} under={batch.name} onClose={() => close(null)}>
+        <Drawer about="batch.sell" title={tr('মুরগি বিক্রি', 'Sell birds')} icon={Core.kind(batch.kind).icon} under={batch.name} onClose={() => close(null)}>
             <Form ready={!!n && n <= left && !!weight && (theirs || (price !== null && payOk(pay, amount))) && holdOk(until, reason)} onDone={() => close(null)} go={tr('বিক্রি সেভ করুন', 'Save the sale')}
                 save={async () => {
                     await write([...(theirs ? [] : partyEntry(pay.who, 'buyer')), {
@@ -91,7 +91,7 @@ export function SignsForm({ batch, day: first }: { batch: Batch; day?: string })
     const sum = Object.values(n).reduce<number>((a, b) => a + (b ?? 0), 0);
     const signs = Core.signs();
     return (
-        <Drawer title={tr('কী দেখে মরেছে', 'What was seen on the dead')} icon="farm/heap" under={unitOf(s, batch.unit_id)?.name ?? batch.name} onClose={() => close(null)}>
+        <Drawer about="batch.signs" title={tr('কী দেখে মরেছে', 'What was seen on the dead')} icon="farm/heap" under={unitOf(s, batch.unit_id)?.name ?? batch.name} onClose={() => close(null)}>
             <Form ready={dead > 0 && sum <= dead} onDone={() => close(null)}
                 save={async () => void (await write({ type: 'batch.signs', day, data: { batch_id: batch.id, signs: sum ? Object.fromEntries(Object.entries(n).filter(([, v]) => v)) : { unknown: 0 } } }))}>
                 <Pick title={tr('কোন দিন?', 'Which day?')} chosen={[day]} choices={days.slice(0, 7).concat(days.slice(0, 7).includes(day) ? [] : [day]).map((d) => ({ value: d, words: `${Say.when(d)}, ${Say.number(dayOf(batch, d)?.dead ?? 0)}` }))}
@@ -139,7 +139,7 @@ export function BroodForm({ batch }: { batch: Batch }) {
     const all = Core.broods();
     const changed = JSON.stringify(widen) !== JSON.stringify(plan.widen ?? []);
     return (
-        <Drawer title={tr('ব্রুডিং', 'Brooding')} icon="farm/brooder" under={`${batch.name}, ${tr(`${Say.number(age)} দিন বয়স`, `${Say.days(age)} old`)}`} onClose={() => close(null)}>
+        <Drawer about="batch.brood" title={tr('ব্রুডিং', 'Brooding')} icon="farm/brooder" under={`${batch.name}, ${tr(`${Say.number(age)} দিন বয়স`, `${Say.days(age)} old`)}`} onClose={() => close(null)}>
             <Form ready={sign !== null || changed} onDone={() => close(null)}
                 save={async () => void (await write([
                     ...(sign ? [{ type: 'batch.brood', data: { batch_id: batch.id, sign, ...(temp !== null ? { temp_c10: temp } : {}) } }] : []),
@@ -205,7 +205,7 @@ export function CollectForm({ batch }: { batch: Batch }) {
     const far = sum + before > batch.figures.left * 2;
     const words = Object.fromEntries(Core.grades().map((g) => [g.id, g.words]));
     return (
-        <Drawer title={tr('ডিম তোলা', 'Collect eggs')} icon="farm/egg" under={unitOf(s, batch.unit_id)?.name ?? batch.name} onClose={() => close(null)}>
+        <Drawer about="eggs.collect" title={tr('ডিম তোলা', 'Collect eggs')} icon="farm/egg" under={unitOf(s, batch.unit_id)?.name ?? batch.name} onClose={() => close(null)}>
             <Form ready={sum > 0 && !far} onDone={() => close(null)}
                 save={async () => void (await write({ type: 'eggs.collect', day, data: { batch_id: batch.id, good, ...Object.fromEntries(others.filter((g) => n[g]).map((g) => [g, n[g]])) } }))}>
                 <div className="pair">
@@ -245,7 +245,7 @@ export function EggOutForm({ batch }: { batch: Batch }) {
     const until = way === 'broken' ? null : heldUntil('egg', day, { batch: batch.id });
     const name = (u: string) => (u === 'piece' ? tr('একটি', 'One') : Units.eggName(u));
     return (
-        <Drawer title={tr('ডিম বিক্রি বা ব্যবহার', 'Sell or use eggs')} icon="farm/egg-tray" under={batch.name} onClose={() => close(null)}>
+        <Drawer about="eggs.out" title={tr('ডিম বিক্রি বা ব্যবহার', 'Sell or use eggs')} icon="farm/egg-tray" under={batch.name} onClose={() => close(null)}>
             <Form ready={pieces > 0 && pieces <= have && holdOk(until, reason) && (!sold || (price !== null && payOk(pay, amount)))} onDone={() => close(null)}
                 save={async () => void (await write([...(sold ? partyEntry(pay.who, 'buyer') : []), {
                     type: 'eggs.out', day,

@@ -107,6 +107,7 @@ class _BroodPageState extends State<BroodPage> {
       'plan': {'widen': days..sort()},
     });
     return Sheet(
+      about: 'batch.brood',
       title: tr('ব্রুডিং', 'Brooding'),
       under: '${batch['name']}, ${tr('${Say.number(age)} দিন বয়স', '${Say.days(age)} old')}',
       icon: 'farm/brooder',
@@ -271,6 +272,7 @@ class _SignsPageState extends State<SignsPage> {
     }
 
     return Sheet(
+      about: 'batch.signs',
       title: tr('কী দেখে মরেছে', 'What was seen on the dead'),
       under: '${batch['name']}, ${Say.when(widget.day, here.today)}',
       icon: Kinds.icon(batch['kind'] as String),

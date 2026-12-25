@@ -9,6 +9,7 @@ import 'hear.dart';
 import 'herd_rules.dart';
 import 'here.dart';
 import 'history.dart';
+import 'lessons.dart';
 import 'look.dart';
 import 'owner.dart';
 import 'papers.dart';
@@ -181,6 +182,13 @@ class MoreTab extends StatelessWidget {
           value: here.choice('wifi_only') == true ? tr('চালু', 'On') : tr('বন্ধ', 'Off'),
           onTap: () => here.choose('wifi_only', here.choice('wifi_only') != true),
         ),
+        if (here.list('lessons').isNotEmpty)
+          Line(
+            icon: 'ui/graduation-cap',
+            title: tr('শেখা', 'Learn'),
+            under: tr('এক মিনিট করে, কাজ ধরে ধরে', 'A minute each, by the work'),
+            onTap: () => open(context, const LearnPage()),
+          ),
         Line(
           icon: 'ui/question',
           title: tr('সাহায্য', 'Help'),

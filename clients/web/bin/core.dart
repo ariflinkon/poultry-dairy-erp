@@ -282,6 +282,16 @@ final _all = <String, Object? Function(List<dynamic> a)>{
   'others': (a) => Others.rows((a[0] as List).cast<Json>()),
   'examples': (_) => Answers.examples(_view),
   'answer': (a) => Answers.of(_view, a[0] as String),
+  'learn': (a) => _taught(Lessons.of(_view, Lessons.about(a[0] as String))),
+  'lessons': (_) => [
+    for (final g in Lessons.groups(_view))
+      {
+        'topic': g.topic,
+        'icon': Lessons.topic(g.topic).icon,
+        'title': Lessons.topic(g.topic).title,
+        'lessons': _taught(g.lessons),
+      },
+  ],
   'reports': (_) => {
     'kinds': [
       for (final r in Reports.list(_view))
@@ -428,3 +438,7 @@ void main() {
     _all[name.toDart]!(jsonDecode(args.toDart) as List),
   ).toJS).toJS;
 }
+
+List<Json> _taught(List<Json> lessons) => [
+  for (final l in lessons) {'id': l['id'], 'title': l['title'], 'steps': Lessons.steps(l)},
+];

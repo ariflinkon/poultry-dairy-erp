@@ -63,7 +63,7 @@ export function DayForm({ batch: id, day: first }: { batch: string; day?: string
         });
     };
     return (
-        <Drawer title={unitOf(s, batch.unit_id)?.name ?? batch.name} icon={Core.kind(batch.kind).icon} onClose={() => close(null)}
+        <Drawer about="batch.daily" title={unitOf(s, batch.unit_id)?.name ?? batch.name} icon={Core.kind(batch.kind).icon} onClose={() => close(null)}
             under={`${Say.when(day)}, ${tr(`${Say.number(Core.calc('ageDays', { placedOn: batch.placed_on, on: day }))} দিন বয়স`, `${Say.days(Core.calc('ageDays', { placedOn: batch.placed_on, on: day }))} old`)}`}>
             <Form onDone={() => close(null)} save={save} ready={Object.values(v).some((n) => n !== null) || Object.keys(v).length > 0}>
                 {now?.written && (
@@ -156,7 +156,7 @@ export function PlaceForm({ unit: first, plan, chicks }: { unit?: string; plan?:
         await write(entries);
     };
     return (
-        <Drawer title={tr('বাচ্চা তোলা', 'New chicks')} icon="farm/chick" onClose={() => close(null)} under={placed > 0 ? tr(`শেডে থাকবে ${Say.number(left)}টি`, `${Say.number(left)} birds in the shed`) : undefined}>
+        <Drawer about="batch.place" title={tr('বাচ্চা তোলা', 'New chicks')} icon="farm/chick" onClose={() => close(null)} under={placed > 0 ? tr(`শেডে থাকবে ${Say.number(left)}টি`, `${Say.number(left)} birds in the shed`) : undefined}>
             <Form onDone={() => close(null)} save={save} stop={Core.room('batches', 1) ?? (left > 0 ? Core.room('birds', left) : null)} ready={get('bought') > 0 && left >= 0 && (unit !== null || shed.trim() !== '') && (!price || payOk(pay, price))}>
                 {kinds.length > 1 && (
                     <Pick title={tr('কোন পাখি?', 'Which birds?')} choices={kinds.map((k) => ({ value: k, words: Core.kind(k).name, icon: Core.kind(k).icon }))} chosen={[kind]}
@@ -211,7 +211,7 @@ export function WeighForm({ batch }: { batch: Batch }) {
     const avg = grams.length && !bad.length ? Core.ratio([grams.reduce((a, b) => a + b, 0)], [grams.length]) : null;
     const even = avg && grams.length >= 10 ? Core.ratio([grams.filter((w) => Math.abs(w - avg) * 10 <= avg).length, 100], [grams.length]) : null;
     return (
-        <Drawer title={tr('ওজন নেওয়া', 'Weighing')} icon="farm/weigh" onClose={() => close(null)} under={batch.name}>
+        <Drawer about="batch.weigh" title={tr('ওজন নেওয়া', 'Weighing')} icon="farm/weigh" onClose={() => close(null)} under={batch.name}>
             <Form ready={avg !== null && grams.length <= 2000} onDone={() => close(null)} save={async () => void (await write({ type: 'batch.weigh', day, data: { batch_id: batch.id, weights: grams } }))}>
                 <Field title={tr('প্রতিটি মুরগির ওজন, গ্রামে', 'Weight of each bird, in grams')} hint={tr('একটির পর একটি লিখুন, অথবা Excel থেকে paste করুন', 'One after the other, or paste them from a spreadsheet')}>
                     <textarea rows={8} value={text} onChange={(e) => setText(e.target.value)} inputMode="numeric" />
@@ -417,7 +417,7 @@ export function ExpenseForm({ batch }: { batch?: string }) {
         });
     };
     return (
-        <Drawer title={tr('খরচ', 'Expense')} icon="ui/hand-coins" onClose={() => close(null)}>
+        <Drawer about="expense.add" title={tr('খরচ', 'Expense')} icon="ui/hand-coins" onClose={() => close(null)}>
             <Form ready={kind !== null && !!amount} onDone={() => close(null)} save={save}>
                 <NumberField title={tr('কত টাকা', 'How much')} unit={taka()} places={2} value={amount} onChange={setAmount} />
                 <Pick title={tr('কিসের খরচ?', 'What for?')} choices={Core.expenses().map((k) => ({ value: k, words: Core.expense(k) }))} chosen={kind ? [kind] : []} onPick={setKind} />
@@ -448,7 +448,7 @@ export function PurseForm() {
         await write({ type: 'purse.move', day, data: { from: way === 'in' ? 'owner' : purse, to: way === 'in' ? purse : way === 'out' ? 'owner' : to, amount_p: amount } });
     };
     return (
-        <Drawer title={tr('জমা, তোলা ও সরানো', 'Put in, take out, move')} icon="ui/wallet" onClose={() => close(null)}>
+        <Drawer about="purse.move" title={tr('জমা, তোলা ও সরানো', 'Put in, take out, move')} icon="ui/wallet" onClose={() => close(null)}>
             <Form ready={!!amount} onDone={() => close(null)} save={save}>
                 <Pick chosen={[way]} onPick={setWay}
                     choices={[
@@ -488,7 +488,7 @@ export function BuyFeedForm({ item: first }: { item?: string }) {
         await write(entries);
     };
     return (
-        <Drawer title={tr('খাদ্য কেনা', 'Feed bought')} icon="farm/feed-sack" onClose={() => close(null)}
+        <Drawer about="stock.buy" title={tr('খাদ্য কেনা', 'Feed bought')} icon="farm/feed-sack" onClose={() => close(null)}
             under={bags && cost && bag ? tr(`প্রতি কেজি ${Say.taka(Core.ratio([cost, 1000], [bags * bag]), false)}`, `${Say.taka(Core.ratio([cost, 1000], [bags * bag]), false)} per kg`) : undefined}>
             <Form ready={!!bags && !!cost && bag > 0 && (!!found || name.trim() !== '')} onDone={() => close(null)} save={save}>
                 {feeds.length > 0 && (
@@ -537,7 +537,7 @@ export function MilkForm({ session: first, day: firstDay }: { session?: 'am' | '
     };
     const tooMuch = written.some((c) => ml[c.id]! > 60000);
     return (
-        <Drawer dairy title={tr('দুধ', 'Milk')} icon="farm/milk-can" onClose={() => close(null)}
+        <Drawer dairy about="milk.record" title={tr('দুধ', 'Milk')} icon="farm/milk-can" onClose={() => close(null)}
             under={written.length ? tr(`মোট ${Units.litre(written.reduce((a, c) => a + ml[c.id]!, 0))}`, `${Units.litre(written.reduce((a, c) => a + ml[c.id]!, 0))} in all`) : Say.when(day)}>
             <Form onDone={() => close(null)} save={save} ready={all ? !!total : written.length > 0 && !tooMuch && (held.length === 0 || mixed !== null)}>
                 <Pick chosen={[session]} onPick={(v) => { setSession(v); setMl({}); }} choices={[{ value: 'am', words: tr('সকাল', 'Morning'), icon: 'ui/sun' }, { value: 'pm', words: tr('বিকাল', 'Evening'), icon: 'ui/moon-stars' }]} />

@@ -42,6 +42,7 @@ class _CollectPageState extends State<CollectPage> {
       onChanged: (v) => setState(() => _n[key] = v),
     );
     return Sheet(
+      about: 'eggs.collect',
       title: tr('ডিম তোলা', 'Collect eggs'),
       under: here.find('units', batch['unit_id'])?['name'] as String?,
       icon: 'farm/egg',
@@ -147,6 +148,7 @@ class _EggOutPageState extends State<EggOutPage> {
     final ready =
         pieces > 0 && !short && HoldPart.ok(here, holds, _reason) && (!sold || (_price != null && _pay.ok(amount)));
     return Sheet(
+      about: 'eggs.out',
       title: tr('ডিম বিক্রি বা ব্যবহার', 'Sell or use eggs'),
       under: batch['name'] as String,
       icon: 'farm/egg-tray',

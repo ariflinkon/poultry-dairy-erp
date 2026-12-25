@@ -10,6 +10,7 @@ import 'package:farm_app/src/debts.dart';
 import 'package:farm_app/src/entry_page.dart';
 import 'package:farm_app/src/here.dart';
 import 'package:farm_app/src/history.dart';
+import 'package:farm_app/src/lessons.dart';
 import 'package:farm_app/src/more_tab.dart';
 import 'package:farm_app/src/owner.dart';
 import 'package:farm_app/src/parts.dart';
@@ -205,6 +206,25 @@ void main() {
       },
     });
     expect(Today.tasks(here.farm).map((t) => t['task']), contains('report:month'));
+  });
+
+  testWidgets('F138 F141 F143 a lesson opens beside its form and with the help, and is read aloud', (tester) async {
+    final server = bookFarm();
+    server.state['lessons'] = [
+      {'id': 1, 'topic': 'worker', 'title': 'কর্মীর সুরক্ষা', 'words': 'দস্তানা পরুন।\nজ্বর হলে মালিককে জানান।'},
+      {'id': 2, 'topic': 'app', 'title': 'ভুল লিখলে কী করব?', 'words': 'ইতিহাস খুলুন।'},
+    ];
+    await openApp(tester, phone, server, size: tall);
+    await go(tester, const EntryPage('ill.save'));
+    await tapOn(tester, 'কর্মীর সুরক্ষা');
+    expect(find.text('জ্বর হলে মালিককে জানান।'), findsOneWidget);
+    await tapOn(tester, 'পড়ে শোনাও');
+    expect(phone.spoken.last, contains('দস্তানা পরুন।'));
+    await go(tester, const SupportPage());
+    await tapOn(tester, 'ভুল লিখলে কী করব?');
+    expect(find.text('ইতিহাস খুলুন।'), findsOneWidget);
+    await go(tester, const LearnPage());
+    expect(find.text('অ্যাপ নিয়ে প্রশ্ন'), findsOneWidget);
   });
 
   testWidgets('F129 the average of others is asked for only after joining', (tester) async {

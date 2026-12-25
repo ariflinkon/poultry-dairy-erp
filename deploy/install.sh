@@ -23,6 +23,8 @@ mkdir -p storage/app/private storage/app/mpdf storage/app/backups
 "$PHP" artisan down --retry=15 || true
 trap '"$PHP" artisan up' EXIT
 "$PHP" artisan migrate --force
+# Drafts only: they wait in the lists of the super admin until somebody approves them.
+"$PHP" artisan farm:lessons
 # Not optimize:clear: it would empty the cache too, where running limits are.
 for part in clear-compiled event:clear config:clear route:clear view:clear; do "$PHP" artisan "$part" -q; done
 "$PHP" artisan config:cache
