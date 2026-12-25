@@ -248,6 +248,18 @@ class Here extends ChangeNotifier with WidgetsBindingObserver {
   /// `shown` for that farm, `own` for one to try things out on, null for a real one.
   String? get sample => (farm['farm'] as Json)['sample'] as String?;
 
+  /// When everything of this customer goes, because the owner asked for it.
+  DateTime? get erasedAt => switch (farm['erase_at']) {
+    final int at => DateTime.fromMillisecondsSinceEpoch(at * 1000),
+    _ => null,
+  };
+
+  /// Asks for that, or calls it off.
+  Future<void> leaveForGood(bool on) async {
+    await api.post('account/leave', {'on': on});
+    await sync();
+  }
+
   /// Throws away the farm that was for trying things out, and goes back to the real one.
   Future<void> endSample() async {
     final key = (await api.post('farms/sample/end', const {}))['key'] as String;
@@ -440,8 +452,10 @@ class Here extends ChangeNotifier with WidgetsBindingObserver {
     if (sync != _sync) return;
     sending = false;
     last = result;
-    if (result == SyncResult.wiped) {
-      await _forget(wipe: false);
+    // The day has come on which the owner wanted everything gone, so it goes from this phone too.
+    final gone = result == SyncResult.signedOut && (erasedAt?.isBefore(DateTime.now()) ?? false);
+    if (result == SyncResult.wiped || gone) {
+      await _forget(wipe: gone);
       return;
     }
     _again?.cancel();

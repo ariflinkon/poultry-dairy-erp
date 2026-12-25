@@ -184,6 +184,7 @@ function Shell() {
                         </div>
                     )}
                     <SampleNote />
+                    <GoesNote />
                     <Page path={path} />
                 </main>
             </div>
@@ -204,6 +205,29 @@ function SampleNote() {
             <p>{own ? tr('এটি নমুনা খামার, সব তথ্য বানানো। ইচ্ছামতো লিখে দেখুন, নিজের খামারে কিছু বদলাবে না।', 'This is a sample farm and everything in it is invented. Write what you like, your own farm stays as it is.')
                 : tr('এটি নমুনা খামার, সব তথ্য বানানো। ঘুরে দেখুন, এখানে কিছু সেভ হয় না।', 'This is a sample farm and everything in it is invented. Look around; nothing is saved here.')}</p>
             {own ? <Button onClick={() => open(<EndSample />)}>{tr('নমুনা মুছুন', 'Throw it away')}</Button> : <a className="button quiet" href={url('login')}>{tr('নিজের খামার খুলুন', 'Open your own farm')}</a>}
+        </div>
+    );
+}
+
+/** Everybody in the farm sees that it goes, and the owner calls it off. */
+function GoesNote() {
+    const { s, reload, tell } = useFarm();
+    if (!s.erase_at) return null;
+    const day = Say.date(new Date((s.erase_at + 6 * 3600) * 1000).toISOString().slice(0, 10));
+    const stay = async () => {
+        try {
+            await call('POST', 'account/leave', { on: false });
+            await reload();
+        } catch (e) {
+            if (!(e instanceof Trouble)) throw e;
+            tell(e.message);
+        }
+    };
+    return (
+        <div className="trouble" role="alert">
+            <Pic name="ui/trash" size={24} />
+            <p>{tr(`${day} তারিখে এই অ্যাকাউন্টের সব খামার ও তথ্য মুছে যাবে।`, `All farms and data of this account are deleted on ${day}.`)}</p>
+            {s.me.role === 'owner' && <Button onClick={() => void stay()}>{tr('মোছা বাতিল করুন', 'Call it off')}</Button>}
         </div>
     );
 }

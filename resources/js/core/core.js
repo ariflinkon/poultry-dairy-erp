@@ -6089,303 +6089,306 @@ lz:function lz(){},
 ky:function ky(){},
 ox:function ox(a){this.a=a},
 ow:function ow(a){this.a=a},
-uT(d8,d9,e0){var s,r,q,p,o,n,m,l,k=null,j="ui/note-pencil",i="dead",h="culled",g="water_ml",f="temp_c10",e="farm/weigh",d="weights",c="farm/chick",b="ui/calendar-check",a="kind",a0="birds",a1="place_on",a2="farm/hatch",a3="name",a4="ui/hand-coins",a5="weight_g",a6="price_p",a7="ui/lock-key",a8="farm/milk-can",a9="cows",b0="amount_p",b1="note",b2="from",b3="owner",b4="farm/feed-sack",b5="ui/coins",b6="parties",b7="party_id",b8="farm/cow",b9="ui/stethoscope",c0="ui/warning",c1="farm/calf",c2="girth_cm",c3="animals",c4="group",c5="target_g",c6="farm/vial",c7="fat_x100",c8="ui/share-network",c9="state",d0="farm/shed",d1="ui/check-circle",d2="ui/users-three",d3=new A.hZ(d8),d4=new A.hY(e0),d5=t.f,d6=d5.a(d8.h(0,"farm")).h(0,"settings"),d7=new A.cG(d5.b(d6)?d6:B.i)
-d6=e0.h(0,"batch_id")
-if(d6==null)d6=e0.h(0,"animal_id")
-if(d6==null)d6=e0.h(0,"unit_id")
+uT(d9,e0,e1){var s,r,q,p,o,n,m,l,k=null,j="ui/note-pencil",i="dead",h="culled",g="water_ml",f="temp_c10",e="farm/weigh",d="weights",c="farm/chick",b="ui/calendar-check",a="kind",a0="birds",a1="place_on",a2="farm/hatch",a3="name",a4="ui/hand-coins",a5="weight_g",a6="price_p",a7="ui/lock-key",a8="farm/milk-can",a9="cows",b0="amount_p",b1="note",b2="from",b3="owner",b4="farm/feed-sack",b5="ui/coins",b6="parties",b7="party_id",b8="farm/cow",b9="ui/stethoscope",c0="ui/warning",c1="farm/calf",c2="girth_cm",c3="animals",c4="group",c5="target_g",c6="farm/vial",c7="fat_x100",c8="ui/share-network",c9="ui/trash",d0="state",d1="farm/shed",d2="ui/check-circle",d3="ui/users-three",d4=new A.hZ(d9),d5=new A.hY(e1),d6=t.f,d7=d6.a(d9.h(0,"farm")).h(0,"settings"),d8=new A.cG(d6.b(d7)?d7:B.i)
+d7=e1.h(0,"batch_id")
+if(d7==null)d7=e1.h(0,"animal_id")
+if(d7==null)d7=e1.h(0,"unit_id")
 s=t.N
 r=t.z
-q=A.pw(d8,A.p(["about",d6],s,r))
+q=A.pw(d9,A.p(["about",d7],s,r))
 p=new A.hV()
-o=new A.hX(e0,d4)
-A:{if("batch.daily"===d9){d6=$.a?"\u09a6\u09c8\u09a8\u09bf\u0995 \u09b9\u09bf\u09b8\u09be\u09ac":"Daily entry"
-s="\u09ae\u09b0\u09c7\u099b\u09c7 "+A.u(A.x(d4.$1(i)),k)
-r=A.u(A.x(d4.$1(i)),k)+" died"
+o=new A.hX(e1,d5)
+A:{if("batch.daily"===e0){d7=$.a?"\u09a6\u09c8\u09a8\u09bf\u0995 \u09b9\u09bf\u09b8\u09be\u09ac":"Daily entry"
+s="\u09ae\u09b0\u09c7\u099b\u09c7 "+A.u(A.x(d5.$1(i)),k)
+r=A.u(A.x(d5.$1(i)),k)+" died"
 s=A.b([q,$.a?s:r],t.m)
-r=d4.$1(h)
+r=d5.$1(h)
 if(typeof r!=="number")return r.X()
-if(r>0){r="\u09ac\u09be\u09a4\u09bf\u09b2 "+A.u(A.x(d4.$1(h)),k)
-n=A.u(A.x(d4.$1(h)),k)+" culled"
-s.push($.a?r:n)}r=t.g.a(e0.h(0,"feed"))
-d5=J.I(r==null?B.h:r,d5)
-r=d5.$ti
-d5=new A.k(d5,d5.gk(0),r.i("k<h.E>"))
+if(r>0){r="\u09ac\u09be\u09a4\u09bf\u09b2 "+A.u(A.x(d5.$1(h)),k)
+n=A.u(A.x(d5.$1(h)),k)+" culled"
+s.push($.a?r:n)}r=t.g.a(e1.h(0,"feed"))
+d6=J.I(r==null?B.h:r,d6)
+r=d6.$ti
+d6=new A.k(d6,d6.gk(0),r.i("k<h.E>"))
 r=r.i("h.E")
-while(d5.j()){n=d5.d
-s.push(d7.al(A.e((n==null?r.a(n):n).h(0,"g"))))}if(e0.h(0,g)!=null)s.push(A.av(d4.$1(g)))
-if(e0.h(0,f)!=null)s.push(A.U(d4.$1(f),1,k)+"\xb0")
-d5=new A.v(j,d6,p.$1(s))
-break A}if("batch.weigh"===d9){d5=$.a?"\u0993\u099c\u09a8 \u09a8\u09c7\u0993\u09af\u09bc\u09be":"Weighing"
-d6=A.b([q],t.m)
+while(d6.j()){n=d6.d
+s.push(d8.al(A.e((n==null?r.a(n):n).h(0,"g"))))}if(e1.h(0,g)!=null)s.push(A.av(d5.$1(g)))
+if(e1.h(0,f)!=null)s.push(A.U(d5.$1(f),1,k)+"\xb0")
+d6=new A.v(j,d7,p.$1(s))
+break A}if("batch.weigh"===e0){d6=$.a?"\u0993\u099c\u09a8 \u09a8\u09c7\u0993\u09af\u09bc\u09be":"Weighing"
+d7=A.b([q],t.m)
 s=t.j
-if(s.b(e0.h(0,d))){r=A.u(A.x(J.aa(s.a(e0.h(0,d)))),k)+"\u099f\u09bf \u09ae\u09c1\u09b0\u0997\u09bf"
-s=""+J.aa(s.a(e0.h(0,d)))+" birds"
-d6.push($.a?r:s)}d5=new A.v(e,d5,p.$1(d6))
-break A}if("batch.signs"===d9){d5=$.a?"\u09ae\u09c3\u09a4\u09cd\u09af\u09c1\u09b0 \u09b2\u0995\u09cd\u09b7\u09a3":"Signs on the dead"
-d6=A.b([q],t.m)
-s=t.Y.a(e0.h(0,"signs"))
+if(s.b(e1.h(0,d))){r=A.u(A.x(J.aa(s.a(e1.h(0,d)))),k)+"\u099f\u09bf \u09ae\u09c1\u09b0\u0997\u09bf"
+s=""+J.aa(s.a(e1.h(0,d)))+" birds"
+d7.push($.a?r:s)}d6=new A.v(e,d6,p.$1(d7))
+break A}if("batch.signs"===e0){d6=$.a?"\u09ae\u09c3\u09a4\u09cd\u09af\u09c1\u09b0 \u09b2\u0995\u09cd\u09b7\u09a3":"Signs on the dead"
+d7=A.b([q],t.m)
+s=t.Y.a(e1.h(0,"signs"))
 s=(s==null?B.i:s).gP()
 s=s.gp(s)
 while(s.j()){r=s.gm()
 n=r.b
-if(!J.n(n,0))d6.push(A.cs(A.i(r.a))+" "+A.u(A.x(A.e(n)),k))}d5=new A.v(c,d5,p.$1(d6))
-break A}if("batch.brood"===d9){d5=$.a?"\u09ac\u09cd\u09b0\u09c1\u09a1\u09be\u09b0 \u09a6\u09c7\u0996\u09be":"Brooder"
-d6=A.b([q,A.q4(A.i(e0.h(0,"sign")))],t.m)
-if(e0.h(0,f)!=null)d6.push(A.U(d4.$1(f),1,k)+"\xb0")
-d5=new A.v("farm/brooder",d5,p.$1(d6))
-break A}if("batch.set"===d9){d5=new A.v(b,$.a?"\u09ac\u09cd\u09af\u09be\u099a\u09c7\u09b0 \u09aa\u09b0\u09bf\u0995\u09b2\u09cd\u09aa\u09a8\u09be":"Plan of the batch",q)
-break A}if("plan.save"===d9){d5=$.a?"\u09ac\u09cd\u09af\u09be\u099a \u09aa\u09b0\u09bf\u0995\u09b2\u09cd\u09aa\u09a8\u09be":"Batch planned"
-d6=A.C(e0.h(0,"title"))
-s=A.jX(A.i(e0.h(0,a)))
-r=A.u(A.x(d4.$1(a0)),k)+"\u099f\u09bf"
-n=A.u(A.x(d4.$1(a0)),k)+" birds"
-d6=A.b([d6,s,$.a?r:n],t.m)
-if(typeof e0.h(0,a1)=="string")d6.push(A.M(A.f(e0.h(0,a1))))
-d5=new A.v(b,d5,p.$1(d6))
-break A}if("plan.end"===d9){d5=new A.v(b,$.a?"\u09aa\u09b0\u09bf\u0995\u09b2\u09cd\u09aa\u09a8\u09be \u09b6\u09c7\u09b7":"Plan ended",k)
-break A}if("hatch.save"===d9){d5=$.a?"\u09a1\u09bf\u09ae \u09ac\u09b8\u09be\u09a8\u09cb":"Eggs set"
-d6=A.qI(A.i(e0.h(0,"species")))
-s=A.u(A.x(d4.$1("eggs")),k)+"\u099f\u09bf"
-r=A.u(A.x(d4.$1("eggs")),k)
-d5=new A.v(a2,d5,p.$1(A.b([d6,$.a?s:r],t.m)))
-break A}if("hatch.check"===d9){d5=$.a?"\u09a1\u09bf\u09ae \u09aa\u09b0\u09c0\u0995\u09cd\u09b7\u09be":"Eggs looked through"
-d6="\u0985\u09a8\u09c1\u09b0\u09cd\u09ac\u09b0 "+A.u(A.x(d4.$1("clear")),k)+", \u09a8\u09b7\u09cd\u099f "+A.u(A.x(d4.$1(i)),k)
-s=A.u(A.x(d4.$1("clear")),k)+" not fertile, "+A.u(A.x(d4.$1(i)),k)+" dead"
-d5=new A.v("farm/candle-egg",d5,$.a?d6:s)
-break A}if("hatch.out"===d9){d5=$.a?"\u09ac\u09be\u099a\u09cd\u099a\u09be \u09ab\u09c1\u099f\u09c7\u099b\u09c7":"Hatched"
-d6=A.u(A.x(d4.$1("hatched")),k)+"\u099f\u09bf"
-s=A.u(A.x(d4.$1("hatched")),k)
-d5=new A.v(a2,d5,$.a?d6:s)
-break A}if("batch.place"===d9){d5=$.a?"\u09ac\u09be\u099a\u09cd\u099a\u09be \u09a4\u09cb\u09b2\u09be":"New chicks"
-d6=d3.$2("units",e0.h(0,"unit_id"))
-s=A.C(e0.h(0,a3))
-r=A.u(A.x(d4.$1("bought")),k)+"\u099f\u09bf"
-n=A.u(A.x(d4.$1("bought")),k)
-d5=new A.v(c,d5,p.$1(A.b([d6,s,$.a?r:n],t.m)))
-break A}if("batch.sell"===d9){d5=$.a?"\u09ae\u09c1\u09b0\u0997\u09bf \u09ac\u09bf\u0995\u09cd\u09b0\u09bf":"Birds sold"
-d6=A.u(A.x(d4.$1(a0)),k)+"\u099f\u09bf"
-s=A.u(A.x(d4.$1(a0)),k)+" birds"
-d6=$.a?d6:s
-d6=new A.v(a4,d5,p.$1(A.b([q,d6,A.a5(d4.$1(a5)),o.$1(a6)],t.m)))
-d5=d6
-break A}if("batch.move"===d9){d5=$.a?"\u09ae\u09c1\u09b0\u0997\u09bf \u09b8\u09b0\u09be\u09a8\u09cb":"Birds moved"
-d6=A.u(A.x(d4.$1(a0)),k)+"\u099f\u09bf"
-s=A.u(A.x(d4.$1(a0)),k)
-d5=new A.v("ui/truck",d5,p.$1(A.b([q,$.a?d6:s],t.m)))
-break A}if("batch.close"===d9){d5=new A.v(a7,$.a?"\u09ac\u09cd\u09af\u09be\u099a \u09ac\u09a8\u09cd\u09a7":"Batch closed",q)
-break A}if("eggs.collect"===d9){d5=$.a?"\u09a1\u09bf\u09ae \u09a4\u09cb\u09b2\u09be":"Eggs collected"
-d6=d4.$1("good")
-s=d4.$1("cracked")
-if(typeof d6!=="number")return d6.ad()
+if(!J.n(n,0))d7.push(A.cs(A.i(r.a))+" "+A.u(A.x(A.e(n)),k))}d6=new A.v(c,d6,p.$1(d7))
+break A}if("batch.brood"===e0){d6=$.a?"\u09ac\u09cd\u09b0\u09c1\u09a1\u09be\u09b0 \u09a6\u09c7\u0996\u09be":"Brooder"
+d7=A.b([q,A.q4(A.i(e1.h(0,"sign")))],t.m)
+if(e1.h(0,f)!=null)d7.push(A.U(d5.$1(f),1,k)+"\xb0")
+d6=new A.v("farm/brooder",d6,p.$1(d7))
+break A}if("batch.set"===e0){d6=new A.v(b,$.a?"\u09ac\u09cd\u09af\u09be\u099a\u09c7\u09b0 \u09aa\u09b0\u09bf\u0995\u09b2\u09cd\u09aa\u09a8\u09be":"Plan of the batch",q)
+break A}if("plan.save"===e0){d6=$.a?"\u09ac\u09cd\u09af\u09be\u099a \u09aa\u09b0\u09bf\u0995\u09b2\u09cd\u09aa\u09a8\u09be":"Batch planned"
+d7=A.C(e1.h(0,"title"))
+s=A.jX(A.i(e1.h(0,a)))
+r=A.u(A.x(d5.$1(a0)),k)+"\u099f\u09bf"
+n=A.u(A.x(d5.$1(a0)),k)+" birds"
+d7=A.b([d7,s,$.a?r:n],t.m)
+if(typeof e1.h(0,a1)=="string")d7.push(A.M(A.f(e1.h(0,a1))))
+d6=new A.v(b,d6,p.$1(d7))
+break A}if("plan.end"===e0){d6=new A.v(b,$.a?"\u09aa\u09b0\u09bf\u0995\u09b2\u09cd\u09aa\u09a8\u09be \u09b6\u09c7\u09b7":"Plan ended",k)
+break A}if("hatch.save"===e0){d6=$.a?"\u09a1\u09bf\u09ae \u09ac\u09b8\u09be\u09a8\u09cb":"Eggs set"
+d7=A.qI(A.i(e1.h(0,"species")))
+s=A.u(A.x(d5.$1("eggs")),k)+"\u099f\u09bf"
+r=A.u(A.x(d5.$1("eggs")),k)
+d6=new A.v(a2,d6,p.$1(A.b([d7,$.a?s:r],t.m)))
+break A}if("hatch.check"===e0){d6=$.a?"\u09a1\u09bf\u09ae \u09aa\u09b0\u09c0\u0995\u09cd\u09b7\u09be":"Eggs looked through"
+d7="\u0985\u09a8\u09c1\u09b0\u09cd\u09ac\u09b0 "+A.u(A.x(d5.$1("clear")),k)+", \u09a8\u09b7\u09cd\u099f "+A.u(A.x(d5.$1(i)),k)
+s=A.u(A.x(d5.$1("clear")),k)+" not fertile, "+A.u(A.x(d5.$1(i)),k)+" dead"
+d6=new A.v("farm/candle-egg",d6,$.a?d7:s)
+break A}if("hatch.out"===e0){d6=$.a?"\u09ac\u09be\u099a\u09cd\u099a\u09be \u09ab\u09c1\u099f\u09c7\u099b\u09c7":"Hatched"
+d7=A.u(A.x(d5.$1("hatched")),k)+"\u099f\u09bf"
+s=A.u(A.x(d5.$1("hatched")),k)
+d6=new A.v(a2,d6,$.a?d7:s)
+break A}if("batch.place"===e0){d6=$.a?"\u09ac\u09be\u099a\u09cd\u099a\u09be \u09a4\u09cb\u09b2\u09be":"New chicks"
+d7=d4.$2("units",e1.h(0,"unit_id"))
+s=A.C(e1.h(0,a3))
+r=A.u(A.x(d5.$1("bought")),k)+"\u099f\u09bf"
+n=A.u(A.x(d5.$1("bought")),k)
+d6=new A.v(c,d6,p.$1(A.b([d7,s,$.a?r:n],t.m)))
+break A}if("batch.sell"===e0){d6=$.a?"\u09ae\u09c1\u09b0\u0997\u09bf \u09ac\u09bf\u0995\u09cd\u09b0\u09bf":"Birds sold"
+d7=A.u(A.x(d5.$1(a0)),k)+"\u099f\u09bf"
+s=A.u(A.x(d5.$1(a0)),k)+" birds"
+d7=$.a?d7:s
+d7=new A.v(a4,d6,p.$1(A.b([q,d7,A.a5(d5.$1(a5)),o.$1(a6)],t.m)))
+d6=d7
+break A}if("batch.move"===e0){d6=$.a?"\u09ae\u09c1\u09b0\u0997\u09bf \u09b8\u09b0\u09be\u09a8\u09cb":"Birds moved"
+d7=A.u(A.x(d5.$1(a0)),k)+"\u099f\u09bf"
+s=A.u(A.x(d5.$1(a0)),k)
+d6=new A.v("ui/truck",d6,p.$1(A.b([q,$.a?d7:s],t.m)))
+break A}if("batch.close"===e0){d6=new A.v(a7,$.a?"\u09ac\u09cd\u09af\u09be\u099a \u09ac\u09a8\u09cd\u09a7":"Batch closed",q)
+break A}if("eggs.collect"===e0){d6=$.a?"\u09a1\u09bf\u09ae \u09a4\u09cb\u09b2\u09be":"Eggs collected"
+d7=d5.$1("good")
+s=d5.$1("cracked")
+if(typeof d7!=="number")return d7.ad()
 if(typeof s!=="number")return A.az(s)
-r=d4.$1("small")
+r=d5.$1("small")
 if(typeof r!=="number")return A.az(r)
-n=d4.$1("dirty")
+n=d5.$1("dirty")
 if(typeof n!=="number")return A.az(n)
-n=new A.v("farm/egg",d5,p.$1(A.b([q,d7.aw(d6+s+r+n)],t.m)))
-d5=n
-break A}if("eggs.out"===d9){switch(e0.h(0,"way")){case"home":d5=$.a?"\u09a1\u09bf\u09ae \u09a8\u09bf\u099c\u09c7 \u0996\u09be\u0993\u09af\u09bc\u09be":"Eggs used at home"
+n=new A.v("farm/egg",d6,p.$1(A.b([q,d8.aw(d7+s+r+n)],t.m)))
+d6=n
+break A}if("eggs.out"===e0){switch(e1.h(0,"way")){case"home":d6=$.a?"\u09a1\u09bf\u09ae \u09a8\u09bf\u099c\u09c7 \u0996\u09be\u0993\u09af\u09bc\u09be":"Eggs used at home"
 break
-case"broken":d5=$.a?"\u09a1\u09bf\u09ae \u09ad\u09c7\u0999\u09c7\u099b\u09c7":"Eggs broken"
+case"broken":d6=$.a?"\u09a1\u09bf\u09ae \u09ad\u09c7\u0999\u09c7\u099b\u09c7":"Eggs broken"
 break
-default:d5=$.a?"\u09a1\u09bf\u09ae \u09ac\u09bf\u0995\u09cd\u09b0\u09bf":"Eggs sold"
-break}d5=new A.v("farm/egg-tray",d5,p.$1(A.b([q,d7.aw(d4.$1("pieces")),A.qz(A.i(e0.h(0,"grade")))],t.m)))
-break A}if("milk.record"===d9){if(J.n(e0.h(0,"session"),"pm"))d5=$.a?"\u09ac\u09bf\u0995\u09be\u09b2\u09c7\u09b0 \u09a6\u09c1\u09a7":"Evening milk"
-else d5=$.a?"\u09b8\u0995\u09be\u09b2\u09c7\u09b0 \u09a6\u09c1\u09a7":"Morning milk"
-d6=A.b([],t.m)
+default:d6=$.a?"\u09a1\u09bf\u09ae \u09ac\u09bf\u0995\u09cd\u09b0\u09bf":"Eggs sold"
+break}d6=new A.v("farm/egg-tray",d6,p.$1(A.b([q,d8.aw(d5.$1("pieces")),A.qz(A.i(e1.h(0,"grade")))],t.m)))
+break A}if("milk.record"===e0){if(J.n(e1.h(0,"session"),"pm"))d6=$.a?"\u09ac\u09bf\u0995\u09be\u09b2\u09c7\u09b0 \u09a6\u09c1\u09a7":"Evening milk"
+else d6=$.a?"\u09b8\u0995\u09be\u09b2\u09c7\u09b0 \u09a6\u09c1\u09a7":"Morning milk"
+d7=A.b([],t.m)
 s=t.j
-if(s.b(e0.h(0,a9))){r=A.u(A.x(J.aa(s.a(e0.h(0,a9)))),k)+"\u099f\u09bf \u0997\u09be\u09ad\u09c0"
-s=""+J.aa(s.a(e0.h(0,a9)))+" cows"
-d6.push($.a?r:s)}s=t.g.a(e0.h(0,a9))
+if(s.b(e1.h(0,a9))){r=A.u(A.x(J.aa(s.a(e1.h(0,a9)))),k)+"\u099f\u09bf \u0997\u09be\u09ad\u09c0"
+s=""+J.aa(s.a(e1.h(0,a9)))+" cows"
+d7.push($.a?r:s)}s=t.g.a(e1.h(0,a9))
 if(s==null)s=B.h
-d6.push(A.av(J.oO(s,d4.$1("total_ml"),new A.hT(),t.S)))
-d6=new A.v(a8,d5,p.$1(d6))
-d5=d6
-break A}if("milk.use"===d9){d5=$.a?"\u09a6\u09c1\u09a7\u09c7\u09b0 \u09ac\u09cd\u09af\u09ac\u09b9\u09be\u09b0":"Milk used"
-d5=new A.v(a8,d5,A.av(d4.$1("ml")))
-break A}if("milk.sell"===d9){d5=$.a?"\u09a6\u09c1\u09a7 \u09ac\u09bf\u0995\u09cd\u09b0\u09bf":"Milk sold"
-d5=new A.v(a4,d5,p.$1(A.b([A.av(d4.$1("ml")),o.$1(a6)],t.m)))
-break A}if("milk.order"===d9){d5=new A.v("ui/list-checks",$.a?"\u09a6\u09cb\u09b9\u09be\u09a8\u09cb\u09b0 \u0995\u09cd\u09b0\u09ae \u09ac\u09a6\u09b2":"Order of milking changed",k)
-break A}if("expense.add"===d9){d5=$.a?"\u0996\u09b0\u099a":"Expense"
-d5=new A.v(a4,d5,p.$1(A.b([A.pi(A.i(e0.h(0,a))),o.$1(b0),q,A.C(e0.h(0,b1))],t.m)))
-break A}if("purse.move"===d9){if(J.n(e0.h(0,b2),b3))d5=$.a?"\u099f\u09be\u0995\u09be \u099c\u09ae\u09be":"Money put in"
-else if(J.n(e0.h(0,"to"),b3))d5=$.a?"\u09ae\u09be\u09b2\u09bf\u0995 \u09a4\u09c1\u09b2\u09c7\u099b\u09c7\u09a8":"Taken out by the owner"
-else d5=$.a?"\u099f\u09be\u0995\u09be \u09b8\u09b0\u09be\u09a8\u09cb":"Money moved"
-d6=A.b([o.$1(b0)],t.m)
-if(!J.n(e0.h(0,b2),b3))d6.push(A.dh(A.i(e0.h(0,b2))))
-if(!J.n(e0.h(0,"to"),b3))d6.push(A.dh(A.i(e0.h(0,"to"))))
-d6.push(A.C(e0.h(0,b1)))
-d5=new A.v("ui/wallet",d5,p.$1(d6))
-break A}if("stock.buy"===d9){d5=$.a?"\u0995\u09c7\u09a8\u09be":"Bought"
-d6=A.b([d3.$2("items",e0.h(0,"item_id"))],t.m)
-s=d4.$1("qty")
+d7.push(A.av(J.oO(s,d5.$1("total_ml"),new A.hT(),t.S)))
+d7=new A.v(a8,d6,p.$1(d7))
+d6=d7
+break A}if("milk.use"===e0){d6=$.a?"\u09a6\u09c1\u09a7\u09c7\u09b0 \u09ac\u09cd\u09af\u09ac\u09b9\u09be\u09b0":"Milk used"
+d6=new A.v(a8,d6,A.av(d5.$1("ml")))
+break A}if("milk.sell"===e0){d6=$.a?"\u09a6\u09c1\u09a7 \u09ac\u09bf\u0995\u09cd\u09b0\u09bf":"Milk sold"
+d6=new A.v(a4,d6,p.$1(A.b([A.av(d5.$1("ml")),o.$1(a6)],t.m)))
+break A}if("milk.order"===e0){d6=new A.v("ui/list-checks",$.a?"\u09a6\u09cb\u09b9\u09be\u09a8\u09cb\u09b0 \u0995\u09cd\u09b0\u09ae \u09ac\u09a6\u09b2":"Order of milking changed",k)
+break A}if("expense.add"===e0){d6=$.a?"\u0996\u09b0\u099a":"Expense"
+d6=new A.v(a4,d6,p.$1(A.b([A.pi(A.i(e1.h(0,a))),o.$1(b0),q,A.C(e1.h(0,b1))],t.m)))
+break A}if("purse.move"===e0){if(J.n(e1.h(0,b2),b3))d6=$.a?"\u099f\u09be\u0995\u09be \u099c\u09ae\u09be":"Money put in"
+else if(J.n(e1.h(0,"to"),b3))d6=$.a?"\u09ae\u09be\u09b2\u09bf\u0995 \u09a4\u09c1\u09b2\u09c7\u099b\u09c7\u09a8":"Taken out by the owner"
+else d6=$.a?"\u099f\u09be\u0995\u09be \u09b8\u09b0\u09be\u09a8\u09cb":"Money moved"
+d7=A.b([o.$1(b0)],t.m)
+if(!J.n(e1.h(0,b2),b3))d7.push(A.dh(A.i(e1.h(0,b2))))
+if(!J.n(e1.h(0,"to"),b3))d7.push(A.dh(A.i(e1.h(0,"to"))))
+d7.push(A.C(e1.h(0,b1)))
+d6=new A.v("ui/wallet",d6,p.$1(d7))
+break A}if("stock.buy"===e0){d6=$.a?"\u0995\u09c7\u09a8\u09be":"Bought"
+d7=A.b([d4.$2("items",e1.h(0,"item_id"))],t.m)
+s=d5.$1("qty")
 if(typeof s!=="number")return s.X()
-if(s>0)d6.push(A.a5(d4.$1("qty")))
-d6.push(o.$1("cost_p"))
-d5=new A.v(b4,d5,p.$1(d6))
-break A}if("debt.open"===d9){if(J.n(e0.h(0,"way"),"owes_us"))d5=$.a?"\u0986\u0997\u09c7\u09b0 \u09aa\u09be\u0993\u09a8\u09be":"Owed to us before"
-else d5=$.a?"\u0986\u0997\u09c7\u09b0 \u09a6\u09c7\u09a8\u09be":"Owed by us before"
-d5=new A.v(b5,d5,p.$1(A.b([d3.$2(b6,e0.h(0,b7)),o.$1(b0)],t.m)))
-break A}if("bring.save"===d9){d5=$.a?"\u09ab\u09be\u0987\u09b2 \u09a5\u09c7\u0995\u09c7 \u0986\u09a8\u09be":"Brought from a file"
-d5=new A.v("ui/file-text",d5,A.C(e0.h(0,"file")))
-break A}if("debt.pay"===d9){d5=$.a?"\u09ac\u09be\u0995\u09bf\u09b0 \u099f\u09be\u0995\u09be":"Debt paid"
-d5=new A.v(b5,d5,p.$1(A.b([d3.$2(b6,e0.h(0,b7)),o.$1(b0)],t.m)))
-break A}if("animal.save"===d9){d5=$.a?"\u09aa\u09b6\u09c1\u09b0 \u09a4\u09a5\u09cd\u09af":"Animal"
-d6=e0.h(0,a3)
-if(d6==null)d6=e0.h(0,"tag")
-d5=new A.v("farm/ear-tag",d5,A.i(d6==null?"":d6))
-break A}if("cow.heat"===d9){d5=new A.v(b8,$.a?"\u0997\u09b0\u09ae \u09a6\u09c7\u0996\u09be":"Heat seen",q)
-break A}if("cow.serve"===d9){d5=$.a?"\u09ac\u09c0\u099c \u09a6\u09c7\u0993\u09af\u09bc\u09be":"Service"
-d5=new A.v("farm/semen-straw",d5,p.$1(A.b([q,A.C(e0.h(0,"sire")),o.$1("cost_p")],t.m)))
-break A}if("cow.check"===d9){d5=$.a?"\u0997\u09b0\u09cd\u09ad \u09aa\u09b0\u09c0\u0995\u09cd\u09b7\u09be":"Pregnancy test"
-r=new A.v(b9,d5,p.$1(A.b([q,A.qK(A.p(["kind","check","result",e0.h(0,"result")],s,r)).c],t.m)))
-d5=r
-break A}if("cow.lost"===d9){d5=$.a?"\u0997\u09b0\u09cd\u09ad\u09aa\u09be\u09a4":"Lost the calf"
-d5=new A.v(c0,d5,A.C(e0.h(0,b1)))
-break A}if("cow.calve"===d9){d5=$.a?"\u09aa\u09cd\u09b0\u09b8\u09ac":"Calving"
-d6=t.g
-s=d6.a(e0.h(0,"young"))
+if(s>0)d7.push(A.a5(d5.$1("qty")))
+d7.push(o.$1("cost_p"))
+d6=new A.v(b4,d6,p.$1(d7))
+break A}if("debt.open"===e0){if(J.n(e1.h(0,"way"),"owes_us"))d6=$.a?"\u0986\u0997\u09c7\u09b0 \u09aa\u09be\u0993\u09a8\u09be":"Owed to us before"
+else d6=$.a?"\u0986\u0997\u09c7\u09b0 \u09a6\u09c7\u09a8\u09be":"Owed by us before"
+d6=new A.v(b5,d6,p.$1(A.b([d4.$2(b6,e1.h(0,b7)),o.$1(b0)],t.m)))
+break A}if("bring.save"===e0){d6=$.a?"\u09ab\u09be\u0987\u09b2 \u09a5\u09c7\u0995\u09c7 \u0986\u09a8\u09be":"Brought from a file"
+d6=new A.v("ui/file-text",d6,A.C(e1.h(0,"file")))
+break A}if("debt.pay"===e0){d6=$.a?"\u09ac\u09be\u0995\u09bf\u09b0 \u099f\u09be\u0995\u09be":"Debt paid"
+d6=new A.v(b5,d6,p.$1(A.b([d4.$2(b6,e1.h(0,b7)),o.$1(b0)],t.m)))
+break A}if("animal.save"===e0){d6=$.a?"\u09aa\u09b6\u09c1\u09b0 \u09a4\u09a5\u09cd\u09af":"Animal"
+d7=e1.h(0,a3)
+if(d7==null)d7=e1.h(0,"tag")
+d6=new A.v("farm/ear-tag",d6,A.i(d7==null?"":d7))
+break A}if("cow.heat"===e0){d6=new A.v(b8,$.a?"\u0997\u09b0\u09ae \u09a6\u09c7\u0996\u09be":"Heat seen",q)
+break A}if("cow.serve"===e0){d6=$.a?"\u09ac\u09c0\u099c \u09a6\u09c7\u0993\u09af\u09bc\u09be":"Service"
+d6=new A.v("farm/semen-straw",d6,p.$1(A.b([q,A.C(e1.h(0,"sire")),o.$1("cost_p")],t.m)))
+break A}if("cow.check"===e0){d6=$.a?"\u0997\u09b0\u09cd\u09ad \u09aa\u09b0\u09c0\u0995\u09cd\u09b7\u09be":"Pregnancy test"
+r=new A.v(b9,d6,p.$1(A.b([q,A.qK(A.p(["kind","check","result",e1.h(0,"result")],s,r)).c],t.m)))
+d6=r
+break A}if("cow.lost"===e0){d6=$.a?"\u0997\u09b0\u09cd\u09ad\u09aa\u09be\u09a4":"Lost the calf"
+d6=new A.v(c0,d6,A.C(e1.h(0,b1)))
+break A}if("cow.calve"===e0){d6=$.a?"\u09aa\u09cd\u09b0\u09b8\u09ac":"Calving"
+d7=t.g
+s=d7.a(e1.h(0,"young"))
 s=A.u(A.x(J.aa(s==null?B.h:s)),k)+"\u099f\u09bf \u09ac\u09be\u099a\u09cd\u099a\u09be"
-d6=d6.a(e0.h(0,"young"))
-d6=""+J.aa(d6==null?B.h:d6)+" born"
-d5=new A.v(c1,d5,p.$1(A.b([q,$.a?s:d6],t.m)))
-break A}if("cow.placenta"===d9){d5=new A.v(c1,$.a?"\u09ab\u09c1\u09b2 \u09aa\u09a1\u09bc\u09c7\u099b\u09c7":"Afterbirth is out",k)
-break A}if("cow.dry"===d9){d5=new A.v(a8,$.a?"\u09a6\u09c1\u09a7 \u09b6\u09c1\u0995\u09be\u09a8\u09cb":"Dried off",q)
-break A}if("cow.udder"===d9){d5=new A.v("farm/drinker",$.a?"\u0993\u09b2\u09be\u09a8 \u09aa\u09b0\u09c0\u0995\u09cd\u09b7\u09be":"Udder test",q)
-break A}if("calf.care"===d9){d5=new A.v(c1,$.a?"\u09ac\u09be\u099b\u09c1\u09b0\u09c7\u09b0 \u09af\u09a4\u09cd\u09a8":"Care of the calf",q)
-break A}if("calf.wean"===d9){d5=new A.v(c1,$.a?"\u09a6\u09c1\u09a7 \u099b\u09be\u09a1\u09bc\u09be\u09a8\u09cb":"Weaned",q)
-break A}if("animal.weigh"===d9){d5=$.a?"\u09aa\u09b6\u09c1\u09b0 \u0993\u099c\u09a8":"Animal weighed"
-d6=A.b([q],t.m)
-if(A.a1(e0.h(0,a5)))d6.push(A.a5(d4.$1(a5)))
-if(A.a1(e0.h(0,c2))){s="\u09ac\u09c1\u0995\u09c7\u09b0 \u09ac\u09c7\u09a1\u09bc "+A.u(A.x(d4.$1(c2)),k)+" \u09b8\u09c7\u09ae\u09bf"
-r="girth "+A.i(d4.$1(c2))+" cm"
-d6.push($.a?s:r)}d5=new A.v(e,d5,p.$1(d6))
-break A}if("animal.score"===d9){d5=$.a?"\u09b6\u09b0\u09c0\u09b0\u09c7\u09b0 \u0985\u09ac\u09b8\u09cd\u09a5\u09be":"Body condition"
-d5=new A.v(b8,d5,p.$1(A.b([q,A.U(d4.$1("score_x100"),2,k)],t.m)))
-break A}if("animal.group"===d9){d5=$.a?"\u09a6\u09b2 \u09ac\u09a6\u09b2":"Group changed"
-d6=t.g
-s=d6.a(e0.h(0,c3))
+d7=d7.a(e1.h(0,"young"))
+d7=""+J.aa(d7==null?B.h:d7)+" born"
+d6=new A.v(c1,d6,p.$1(A.b([q,$.a?s:d7],t.m)))
+break A}if("cow.placenta"===e0){d6=new A.v(c1,$.a?"\u09ab\u09c1\u09b2 \u09aa\u09a1\u09bc\u09c7\u099b\u09c7":"Afterbirth is out",k)
+break A}if("cow.dry"===e0){d6=new A.v(a8,$.a?"\u09a6\u09c1\u09a7 \u09b6\u09c1\u0995\u09be\u09a8\u09cb":"Dried off",q)
+break A}if("cow.udder"===e0){d6=new A.v("farm/drinker",$.a?"\u0993\u09b2\u09be\u09a8 \u09aa\u09b0\u09c0\u0995\u09cd\u09b7\u09be":"Udder test",q)
+break A}if("calf.care"===e0){d6=new A.v(c1,$.a?"\u09ac\u09be\u099b\u09c1\u09b0\u09c7\u09b0 \u09af\u09a4\u09cd\u09a8":"Care of the calf",q)
+break A}if("calf.wean"===e0){d6=new A.v(c1,$.a?"\u09a6\u09c1\u09a7 \u099b\u09be\u09a1\u09bc\u09be\u09a8\u09cb":"Weaned",q)
+break A}if("animal.weigh"===e0){d6=$.a?"\u09aa\u09b6\u09c1\u09b0 \u0993\u099c\u09a8":"Animal weighed"
+d7=A.b([q],t.m)
+if(A.a1(e1.h(0,a5)))d7.push(A.a5(d5.$1(a5)))
+if(A.a1(e1.h(0,c2))){s="\u09ac\u09c1\u0995\u09c7\u09b0 \u09ac\u09c7\u09a1\u09bc "+A.u(A.x(d5.$1(c2)),k)+" \u09b8\u09c7\u09ae\u09bf"
+r="girth "+A.i(d5.$1(c2))+" cm"
+d7.push($.a?s:r)}d6=new A.v(e,d6,p.$1(d7))
+break A}if("animal.score"===e0){d6=$.a?"\u09b6\u09b0\u09c0\u09b0\u09c7\u09b0 \u0985\u09ac\u09b8\u09cd\u09a5\u09be":"Body condition"
+d6=new A.v(b8,d6,p.$1(A.b([q,A.U(d5.$1("score_x100"),2,k)],t.m)))
+break A}if("animal.group"===e0){d6=$.a?"\u09a6\u09b2 \u09ac\u09a6\u09b2":"Group changed"
+d7=t.g
+s=d7.a(e1.h(0,c3))
 s=A.u(A.x(J.aa(s==null?B.h:s)),k)+"\u099f\u09bf \u09aa\u09b6\u09c1"
-d6=d6.a(e0.h(0,c3))
-d6=""+J.aa(d6==null?B.h:d6)+" animals"
-d6=A.b([$.a?s:d6],t.m)
-if(typeof e0.h(0,c4)=="string")d6.push(A.eA(A.f(e0.h(0,c4))))
-d5=new A.v(b8,d5,p.$1(d6))
-break A}if("animal.target"===d9){d5=$.a?"\u09ae\u09cb\u099f\u09be\u09a4\u09be\u099c\u09be\u09b0 \u09b2\u0995\u09cd\u09b7\u09cd\u09af":"Fattening target"
-d6=A.b([A.C(e0.h(0,"lot"))],t.m)
-if(A.a1(e0.h(0,c5)))d6.push(A.a5(d4.$1(c5)))
-d5=new A.v("farm/bull",d5,p.$1(d6))
-break A}if("animal.sell"===d9){d5=$.a?"\u09aa\u09b6\u09c1 \u09ac\u09bf\u0995\u09cd\u09b0\u09bf":"Animal sold"
-d5=new A.v(a4,d5,p.$1(A.b([q,o.$1(a6)],t.m)))
-break A}if("animal.gone"===d9){if(J.n(e0.h(0,"way"),"stolen"))d5=$.a?"\u09aa\u09b6\u09c1 \u099a\u09c1\u09b0\u09bf":"Animal stolen"
-else d5=$.a?"\u09aa\u09b6\u09c1 \u09ae\u09be\u09b0\u09be \u0997\u09c7\u099b\u09c7":"Animal died"
-d5=new A.v(c0,d5,p.$1(A.b([q,A.C(e0.h(0,"reason"))],t.m)))
-break A}if("herd.feed"===d9){d6=$.a?"\u0997\u09cb\u09af\u09bc\u09be\u09b2\u09c7\u09b0 \u0996\u09be\u09a6\u09cd\u09af":"Feed of the herd"
+d7=d7.a(e1.h(0,c3))
+d7=""+J.aa(d7==null?B.h:d7)+" animals"
+d7=A.b([$.a?s:d7],t.m)
+if(typeof e1.h(0,c4)=="string")d7.push(A.eA(A.f(e1.h(0,c4))))
+d6=new A.v(b8,d6,p.$1(d7))
+break A}if("animal.target"===e0){d6=$.a?"\u09ae\u09cb\u099f\u09be\u09a4\u09be\u099c\u09be\u09b0 \u09b2\u0995\u09cd\u09b7\u09cd\u09af":"Fattening target"
+d7=A.b([A.C(e1.h(0,"lot"))],t.m)
+if(A.a1(e1.h(0,c5)))d7.push(A.a5(d5.$1(c5)))
+d6=new A.v("farm/bull",d6,p.$1(d7))
+break A}if("animal.sell"===e0){d6=$.a?"\u09aa\u09b6\u09c1 \u09ac\u09bf\u0995\u09cd\u09b0\u09bf":"Animal sold"
+d6=new A.v(a4,d6,p.$1(A.b([q,o.$1(a6)],t.m)))
+break A}if("animal.gone"===e0){if(J.n(e1.h(0,"way"),"stolen"))d6=$.a?"\u09aa\u09b6\u09c1 \u099a\u09c1\u09b0\u09bf":"Animal stolen"
+else d6=$.a?"\u09aa\u09b6\u09c1 \u09ae\u09be\u09b0\u09be \u0997\u09c7\u099b\u09c7":"Animal died"
+d6=new A.v(c0,d6,p.$1(A.b([q,A.C(e1.h(0,"reason"))],t.m)))
+break A}if("herd.feed"===e0){d7=$.a?"\u0997\u09cb\u09af\u09bc\u09be\u09b2\u09c7\u09b0 \u0996\u09be\u09a6\u09cd\u09af":"Feed of the herd"
 s=A.b([],t.m)
-if(typeof e0.h(0,c4)=="string")s.push(A.eA(A.f(e0.h(0,c4))))
+if(typeof e1.h(0,c4)=="string")s.push(A.eA(A.f(e1.h(0,c4))))
 r=t.g
-n=r.a(e0.h(0,c3))
+n=r.a(e1.h(0,c3))
 n=A.u(A.x(J.aa(n==null?B.h:n)),k)+"\u099f\u09bf \u09aa\u09b6\u09c1"
-m=r.a(e0.h(0,c3))
+m=r.a(e1.h(0,c3))
 m=""+J.aa(m==null?B.h:m)+" animals"
 s.push($.a?n:m)
-r=r.a(e0.h(0,"feed"))
-d5=J.I(r==null?B.h:r,d5)
-r=d5.$ti
-d5=new A.k(d5,d5.gk(0),r.i("k<h.E>"))
+r=r.a(e1.h(0,"feed"))
+d6=J.I(r==null?B.h:r,d6)
+r=d6.$ti
+d6=new A.k(d6,d6.gk(0),r.i("k<h.E>"))
 n=t.t
 r=r.i("h.E")
-while(d5.j()){m=d5.d
+while(d6.j()){m=d6.d
 m=A.b([A.e((m==null?r.a(m):m).h(0,"g"))],n)
 l=A.b([10],n)
 l=A.cH(A.D(A.m(m),A.m(l)),2)
 m=$.a?"\u0995\u09c7\u099c\u09bf":"kg"
-s.push(l+" "+m)}d5=new A.v(b4,d6,p.$1(s))
-break A}if("milk.test"===d9){d5=$.a?"\u09a6\u09c1\u09a7\u09c7\u09b0 \u09ae\u09be\u09a8":"Milk quality"
-if(J.n(e0.h(0,"source"),"centre"))d6=$.a?"\u09b8\u0982\u0997\u09cd\u09b0\u09b9 \u0995\u09c7\u09a8\u09cd\u09a6\u09cd\u09b0\u09c7\u09b0 \u09b0\u09b8\u09bf\u09a6":"Receipt of the centre"
-else d6=$.a?"\u09a8\u09bf\u099c\u09c7\u09b0 \u09aa\u09b0\u09c0\u0995\u09cd\u09b7\u09be":"Own test"
-d6=A.b([d6],t.m)
-if(A.a1(e0.h(0,c7))){s="\u09ab\u09cd\u09af\u09be\u099f "+A.U(d4.$1(c7),2,k)+"%"
-r="fat "+A.U(d4.$1(c7),2,k)+"%"
-d6.push($.a?s:r)}d5=new A.v(c6,d5,p.$1(d6))
-break A}if("share.add"===d9){d5=new A.v(c8,$.a?"\u09b2\u09bf\u0982\u0995 \u09ac\u09be\u09a8\u09be\u09a8\u09cb":"Link made",q)
-break A}if("share.end"===d9){d5=new A.v(c8,$.a?"\u09b2\u09bf\u0982\u0995 \u09ac\u09a8\u09cd\u09a7":"Link ended",k)
-break A}if("vet.link"===d9||"vet.end"===d9){if(d9==="vet.link")d5=$.a?"\u09a1\u09be\u0995\u09cd\u09a4\u09be\u09b0\u0995\u09c7 \u09b2\u09bf\u0999\u09cd\u0995 \u09a6\u09c7\u0993\u09af\u09bc\u09be":"Link given to a vet"
-else d5=$.a?"\u09a1\u09be\u0995\u09cd\u09a4\u09be\u09b0\u09c7\u09b0 \u09b2\u09bf\u0999\u09cd\u0995 \u09ac\u09a8\u09cd\u09a7":"Link of a vet ended"
-d5=new A.v(b9,d5,A.C(e0.h(0,a3)))
-break A}if("grant.save"===d9||"grant.end"===d9||"grant.take"===d9){switch(d9){case"grant.save":d5=$.a?"\u09a1\u09bf\u09b2\u09be\u09b0 \u09ac\u09be \u0995\u09cb\u09ae\u09cd\u09aa\u09be\u09a8\u09bf\u0995\u09c7 \u09a6\u09c7\u0996\u09a4\u09c7 \u09a6\u09c7\u0993\u09af\u09bc\u09be":"A dealer or a company may look"
+s.push(l+" "+m)}d6=new A.v(b4,d7,p.$1(s))
+break A}if("milk.test"===e0){d6=$.a?"\u09a6\u09c1\u09a7\u09c7\u09b0 \u09ae\u09be\u09a8":"Milk quality"
+if(J.n(e1.h(0,"source"),"centre"))d7=$.a?"\u09b8\u0982\u0997\u09cd\u09b0\u09b9 \u0995\u09c7\u09a8\u09cd\u09a6\u09cd\u09b0\u09c7\u09b0 \u09b0\u09b8\u09bf\u09a6":"Receipt of the centre"
+else d7=$.a?"\u09a8\u09bf\u099c\u09c7\u09b0 \u09aa\u09b0\u09c0\u0995\u09cd\u09b7\u09be":"Own test"
+d7=A.b([d7],t.m)
+if(A.a1(e1.h(0,c7))){s="\u09ab\u09cd\u09af\u09be\u099f "+A.U(d5.$1(c7),2,k)+"%"
+r="fat "+A.U(d5.$1(c7),2,k)+"%"
+d7.push($.a?s:r)}d6=new A.v(c6,d6,p.$1(d7))
+break A}if("share.add"===e0){d6=new A.v(c8,$.a?"\u09b2\u09bf\u0982\u0995 \u09ac\u09be\u09a8\u09be\u09a8\u09cb":"Link made",q)
+break A}if("share.end"===e0){d6=new A.v(c8,$.a?"\u09b2\u09bf\u0982\u0995 \u09ac\u09a8\u09cd\u09a7":"Link ended",k)
+break A}if("vet.link"===e0||"vet.end"===e0){if(e0==="vet.link")d6=$.a?"\u09a1\u09be\u0995\u09cd\u09a4\u09be\u09b0\u0995\u09c7 \u09b2\u09bf\u0999\u09cd\u0995 \u09a6\u09c7\u0993\u09af\u09bc\u09be":"Link given to a vet"
+else d6=$.a?"\u09a1\u09be\u0995\u09cd\u09a4\u09be\u09b0\u09c7\u09b0 \u09b2\u09bf\u0999\u09cd\u0995 \u09ac\u09a8\u09cd\u09a7":"Link of a vet ended"
+d6=new A.v(b9,d6,A.C(e1.h(0,a3)))
+break A}if("grant.save"===e0||"grant.end"===e0||"grant.take"===e0){switch(e0){case"grant.save":d6=$.a?"\u09a1\u09bf\u09b2\u09be\u09b0 \u09ac\u09be \u0995\u09cb\u09ae\u09cd\u09aa\u09be\u09a8\u09bf\u0995\u09c7 \u09a6\u09c7\u0996\u09a4\u09c7 \u09a6\u09c7\u0993\u09af\u09bc\u09be":"A dealer or a company may look"
 break
-case"grant.end":d5=$.a?"\u0996\u09be\u09ae\u09be\u09b0 \u09a6\u09c7\u0996\u09be \u09ac\u09a8\u09cd\u09a7":"May no longer look"
+case"grant.end":d6=$.a?"\u0996\u09be\u09ae\u09be\u09b0 \u09a6\u09c7\u0996\u09be \u09ac\u09a8\u09cd\u09a7":"May no longer look"
 break
-default:d5=$.a?"\u09a8\u09a4\u09c1\u09a8 \u0996\u09be\u09ae\u09be\u09b0 \u09af\u09cb\u0997 \u09b9\u09af\u09bc\u09c7\u099b\u09c7":"A farm was added"
-break}d5=new A.v("ui/eye",d5,d3.$2(b6,e0.h(0,b7)))
-break A}if("support.open"===d9||"support.end"===d9||"support.look"===d9){switch(d9){case"support.open":d5=$.a?"\u09b8\u09be\u09aa\u09cb\u09b0\u09cd\u099f\u0995\u09c7 \u09e8\u09ea \u0998\u09a3\u09cd\u099f\u09be \u09a6\u09c7\u0996\u09a4\u09c7 \u09a6\u09c7\u0993\u09af\u09bc\u09be":"Support may look for 24 hours"
+default:d6=$.a?"\u09a8\u09a4\u09c1\u09a8 \u0996\u09be\u09ae\u09be\u09b0 \u09af\u09cb\u0997 \u09b9\u09af\u09bc\u09c7\u099b\u09c7":"A farm was added"
+break}d6=new A.v("ui/eye",d6,d4.$2(b6,e1.h(0,b7)))
+break A}if("support.open"===e0||"support.end"===e0||"support.look"===e0){switch(e0){case"support.open":d6=$.a?"\u09b8\u09be\u09aa\u09cb\u09b0\u09cd\u099f\u0995\u09c7 \u09e8\u09ea \u0998\u09a3\u09cd\u099f\u09be \u09a6\u09c7\u0996\u09a4\u09c7 \u09a6\u09c7\u0993\u09af\u09bc\u09be":"Support may look for 24 hours"
 break
-case"support.end":d5=$.a?"\u09b8\u09be\u09aa\u09cb\u09b0\u09cd\u099f\u09c7\u09b0 \u09a6\u09c7\u0996\u09be \u09ac\u09a8\u09cd\u09a7":"Support may no longer look"
+case"support.end":d6=$.a?"\u09b8\u09be\u09aa\u09cb\u09b0\u09cd\u099f\u09c7\u09b0 \u09a6\u09c7\u0996\u09be \u09ac\u09a8\u09cd\u09a7":"Support may no longer look"
 break
-default:d5=$.a?"\u09b8\u09be\u09aa\u09cb\u09b0\u09cd\u099f \u0996\u09be\u09ae\u09be\u09b0\u099f\u09bf \u09a6\u09c7\u0996\u09c7\u099b\u09c7":"Support looked at the farm"
-break}d5=new A.v("ui/question",d5,k)
-break A}if("message.send"===d9){d5=$.a?"\u09ac\u09be\u0995\u09bf \u09ae\u09a8\u09c7 \u0995\u09b0\u09be\u09a8\u09cb":"Reminder of a debt"
-d6=A.i(e0.h(0,"channel"))==="sms"?"SMS":"WhatsApp"
-switch(e0.h(0,c9)){case"sent":s=$.a?"\u09aa\u09be\u09a0\u09be\u09a8\u09cb \u09b9\u09af\u09bc\u09c7\u099b\u09c7":"sent"
+default:d6=$.a?"\u09b8\u09be\u09aa\u09cb\u09b0\u09cd\u099f \u0996\u09be\u09ae\u09be\u09b0\u099f\u09bf \u09a6\u09c7\u0996\u09c7\u099b\u09c7":"Support looked at the farm"
+break}d6=new A.v("ui/question",d6,k)
+break A}if("account.leave"===e0||"account.stay"===e0){if(e0==="account.leave")d6=$.a?"\u0985\u09cd\u09af\u09be\u0995\u09be\u0989\u09a8\u09cd\u099f \u0993 \u09b8\u09ac \u09a4\u09a5\u09cd\u09af \u09ae\u09c1\u099b\u09a4\u09c7 \u09ac\u09b2\u09be":"Asked to delete the account and all data"
+else d6=$.a?"\u09ae\u09cb\u099b\u09be \u09ac\u09be\u09a4\u09bf\u09b2, \u09b8\u09ac \u09a5\u09be\u0995\u09ac\u09c7":"Deleting called off, everything stays"
+d6=new A.v(c9,d6,k)
+break A}if("message.send"===e0){d6=$.a?"\u09ac\u09be\u0995\u09bf \u09ae\u09a8\u09c7 \u0995\u09b0\u09be\u09a8\u09cb":"Reminder of a debt"
+d7=A.i(e1.h(0,"channel"))==="sms"?"SMS":"WhatsApp"
+switch(e1.h(0,d0)){case"sent":s=$.a?"\u09aa\u09be\u09a0\u09be\u09a8\u09cb \u09b9\u09af\u09bc\u09c7\u099b\u09c7":"sent"
 break
 case"test":s=$.a?"\u09aa\u09b0\u09c0\u0995\u09cd\u09b7\u09be, \u09af\u09be\u09af\u09bc\u09a8\u09bf":"a test, nothing went out"
 break
 default:s=$.a?"\u09af\u09be\u09af\u09bc\u09a8\u09bf":"did not go out"
-break}s=new A.v(c8,d5,p.$1(A.b([d6,s],t.m)))
-d5=s
-break A}if("sensor.add"===d9||"sensor.end"===d9){if(d9==="sensor.add")d5=$.a?"\u09a4\u09be\u09aa\u09ae\u09be\u09a4\u09cd\u09b0\u09be\u09b0 \u09af\u09a8\u09cd\u09a4\u09cd\u09b0 \u09af\u09cb\u0997":"Device added"
-else d5=$.a?"\u09a4\u09be\u09aa\u09ae\u09be\u09a4\u09cd\u09b0\u09be\u09b0 \u09af\u09a8\u09cd\u09a4\u09cd\u09b0 \u09ac\u09a8\u09cd\u09a7":"Device ended"
-d5=new A.v("ui/thermometer-simple",d5,A.C(e0.h(0,a3)))
-break A}if("treatment.save"===d9){d5=$.a?"\u099a\u09bf\u0995\u09bf\u09ce\u09b8\u09be":"Treatment"
-d5=new A.v("farm/syringe",d5,p.$1(A.b([q,A.C(e0.h(0,"medicine"))],t.m)))
-break A}if("unit.save"===d9){d5=$.a?"\u09b6\u09c7\u09a1 \u09ac\u09be \u0997\u09cb\u09af\u09bc\u09be\u09b2":"Shed or barn"
-d5=new A.v(d0,d5,A.C(e0.h(0,a3)))
-break A}if("unit.state"===d9){d5=$.a?"\u09b6\u09c7\u09a1\u09c7\u09b0 \u0985\u09ac\u09b8\u09cd\u09a5\u09be":"State of a shed"
-d5=new A.v(d0,d5,p.$1(A.b([d3.$2("units",e0.h(0,"id")),A.rv(A.i(e0.h(0,c9)))],t.m)))
-break A}if("item.save"===d9){d5=$.a?"\u09ae\u099c\u09c1\u09a6\u09c7\u09b0 \u099c\u09bf\u09a8\u09bf\u09b8":"Thing in store"
-d5=new A.v(b4,d5,A.C(e0.h(0,a3)))
-break A}if("party.save"===d9){d5=$.a?"\u09b2\u09c7\u09a8\u09a6\u09c7\u09a8\u09c7\u09b0 \u09a8\u09be\u09ae":"Trade partner"
-d5=new A.v("ui/handshake",d5,A.C(e0.h(0,a3)))
-break A}if("farm.save"===d9){d5=$.a?"\u0996\u09be\u09ae\u09be\u09b0\u09c7\u09b0 \u09b8\u09c7\u099f\u09bf\u0982":"Settings of the farm"
-d5=new A.v("ui/gear-six",d5,A.C(e0.h(0,a3)))
-break A}if("task.save"===d9){d5=$.a?"\u09a8\u09bf\u099c\u09c7\u09b0 \u0995\u09be\u099c":"Own task"
-d5=new A.v(b,d5,A.C(e0.h(0,"title")))
-break A}if("task.mark"===d9){if(J.n(e0.h(0,c9),"done"))d5=$.a?"\u0995\u09be\u099c \u09b9\u09af\u09bc\u09c7\u099b\u09c7":"Task done"
-else d5=$.a?"\u0995\u09be\u099c \u09aa\u09b0\u09c7 \u09b0\u09be\u0996\u09be":"Task put off"
-d5=new A.v(d1,d5,typeof e0.h(0,"due_on")=="string"?A.M(A.f(e0.h(0,"due_on"))):k)
-break A}if("task.end"===d9){d5=new A.v(b,$.a?"\u0995\u09be\u099c \u09ac\u09be\u09a6":"Task ended",k)
-break A}if("file.add"===d9){d5=J.n(e0.h(0,a),"voice")?"ui/microphone":"ui/camera"
-if(J.n(e0.h(0,a),"voice"))d6=$.a?"\u0995\u09a5\u09be\u09b0 \u09a8\u09cb\u099f":"Spoken note"
-else d6=$.a?"\u099b\u09ac\u09bf":"Photo"
-d6=new A.v(d5,d6,q)
-d5=d6
-break A}if("file.remove"===d9){d5=new A.v("ui/trash",$.a?"\u099b\u09ac\u09bf \u09ac\u09be \u0995\u09a5\u09be \u09b8\u09b0\u09be\u09a8\u09cb":"Photo or note taken away",k)
-break A}if("person.save"===d9){d5=$.a?"\u0995\u09b0\u09cd\u09ae\u09c0\u09b0 \u09a4\u09a5\u09cd\u09af":"Person"
-d5=new A.v(d2,d5,A.C(e0.h(0,a3)))
-break A}if("person.stop"===d9){d5=new A.v(d2,$.a?"\u0995\u09b0\u09cd\u09ae\u09c0\u09b0 \u09aa\u09cd\u09b0\u09ac\u09c7\u09b6 \u09ac\u09a8\u09cd\u09a7":"Access ended",k)
-break A}if("person.pin"===d9){d5=new A.v(a7,$.a?"\u09a8\u09a4\u09c1\u09a8 PIN":"New PIN",k)
-break A}if("phone.remove"===d9){d5=new A.v("ui/device-mobile",$.a?"\u09ab\u09cb\u09a8 \u09ac\u09be\u09a6":"Phone removed",k)
-break A}if("review.decide"===d9){d5=new A.v("ui/check",$.a?"\u09b8\u09bf\u09a6\u09cd\u09a7\u09be\u09a8\u09cd\u09a4":"Decision",k)
-break A}if("entry.correct"===d9){d5=$.a?"\u09ad\u09c1\u09b2 \u09a0\u09bf\u0995 \u0995\u09b0\u09be":"Correction"
-d5=new A.v("ui/pencil-simple-line",d5,A.C(e0.h(0,"reason")))
-break A}if("record.end"===d9){d5=$.a?"\u09b6\u09c7\u09b7 \u0995\u09b0\u09be":"Closed"
-d5=new A.v(d1,d5,A.C(e0.h(0,b1)))
-break A}if("vaccine.start"===d9){d5=new A.v(c6,$.a?"\u099f\u09bf\u0995\u09be\u09b0 \u09b8\u09c2\u099a\u09bf \u09ac\u09b8\u09be\u09a8\u09cb":"Vaccine plan put on",q)
-break A}if("milk.round"===d9){d5=$.a?"\u09ac\u09be\u09a1\u09bc\u09bf \u09ac\u09be\u09a1\u09bc\u09bf \u09a6\u09c1\u09a7":"Milk round"
-d6=t.g
-s=d6.a(e0.h(0,"lines"))
+break}s=new A.v(c8,d6,p.$1(A.b([d7,s],t.m)))
+d6=s
+break A}if("sensor.add"===e0||"sensor.end"===e0){if(e0==="sensor.add")d6=$.a?"\u09a4\u09be\u09aa\u09ae\u09be\u09a4\u09cd\u09b0\u09be\u09b0 \u09af\u09a8\u09cd\u09a4\u09cd\u09b0 \u09af\u09cb\u0997":"Device added"
+else d6=$.a?"\u09a4\u09be\u09aa\u09ae\u09be\u09a4\u09cd\u09b0\u09be\u09b0 \u09af\u09a8\u09cd\u09a4\u09cd\u09b0 \u09ac\u09a8\u09cd\u09a7":"Device ended"
+d6=new A.v("ui/thermometer-simple",d6,A.C(e1.h(0,a3)))
+break A}if("treatment.save"===e0){d6=$.a?"\u099a\u09bf\u0995\u09bf\u09ce\u09b8\u09be":"Treatment"
+d6=new A.v("farm/syringe",d6,p.$1(A.b([q,A.C(e1.h(0,"medicine"))],t.m)))
+break A}if("unit.save"===e0){d6=$.a?"\u09b6\u09c7\u09a1 \u09ac\u09be \u0997\u09cb\u09af\u09bc\u09be\u09b2":"Shed or barn"
+d6=new A.v(d1,d6,A.C(e1.h(0,a3)))
+break A}if("unit.state"===e0){d6=$.a?"\u09b6\u09c7\u09a1\u09c7\u09b0 \u0985\u09ac\u09b8\u09cd\u09a5\u09be":"State of a shed"
+d6=new A.v(d1,d6,p.$1(A.b([d4.$2("units",e1.h(0,"id")),A.rv(A.i(e1.h(0,d0)))],t.m)))
+break A}if("item.save"===e0){d6=$.a?"\u09ae\u099c\u09c1\u09a6\u09c7\u09b0 \u099c\u09bf\u09a8\u09bf\u09b8":"Thing in store"
+d6=new A.v(b4,d6,A.C(e1.h(0,a3)))
+break A}if("party.save"===e0){d6=$.a?"\u09b2\u09c7\u09a8\u09a6\u09c7\u09a8\u09c7\u09b0 \u09a8\u09be\u09ae":"Trade partner"
+d6=new A.v("ui/handshake",d6,A.C(e1.h(0,a3)))
+break A}if("farm.save"===e0){d6=$.a?"\u0996\u09be\u09ae\u09be\u09b0\u09c7\u09b0 \u09b8\u09c7\u099f\u09bf\u0982":"Settings of the farm"
+d6=new A.v("ui/gear-six",d6,A.C(e1.h(0,a3)))
+break A}if("task.save"===e0){d6=$.a?"\u09a8\u09bf\u099c\u09c7\u09b0 \u0995\u09be\u099c":"Own task"
+d6=new A.v(b,d6,A.C(e1.h(0,"title")))
+break A}if("task.mark"===e0){if(J.n(e1.h(0,d0),"done"))d6=$.a?"\u0995\u09be\u099c \u09b9\u09af\u09bc\u09c7\u099b\u09c7":"Task done"
+else d6=$.a?"\u0995\u09be\u099c \u09aa\u09b0\u09c7 \u09b0\u09be\u0996\u09be":"Task put off"
+d6=new A.v(d2,d6,typeof e1.h(0,"due_on")=="string"?A.M(A.f(e1.h(0,"due_on"))):k)
+break A}if("task.end"===e0){d6=new A.v(b,$.a?"\u0995\u09be\u099c \u09ac\u09be\u09a6":"Task ended",k)
+break A}if("file.add"===e0){d6=J.n(e1.h(0,a),"voice")?"ui/microphone":"ui/camera"
+if(J.n(e1.h(0,a),"voice"))d7=$.a?"\u0995\u09a5\u09be\u09b0 \u09a8\u09cb\u099f":"Spoken note"
+else d7=$.a?"\u099b\u09ac\u09bf":"Photo"
+d7=new A.v(d6,d7,q)
+d6=d7
+break A}if("file.remove"===e0){d6=new A.v(c9,$.a?"\u099b\u09ac\u09bf \u09ac\u09be \u0995\u09a5\u09be \u09b8\u09b0\u09be\u09a8\u09cb":"Photo or note taken away",k)
+break A}if("person.save"===e0){d6=$.a?"\u0995\u09b0\u09cd\u09ae\u09c0\u09b0 \u09a4\u09a5\u09cd\u09af":"Person"
+d6=new A.v(d3,d6,A.C(e1.h(0,a3)))
+break A}if("person.stop"===e0){d6=new A.v(d3,$.a?"\u0995\u09b0\u09cd\u09ae\u09c0\u09b0 \u09aa\u09cd\u09b0\u09ac\u09c7\u09b6 \u09ac\u09a8\u09cd\u09a7":"Access ended",k)
+break A}if("person.pin"===e0){d6=new A.v(a7,$.a?"\u09a8\u09a4\u09c1\u09a8 PIN":"New PIN",k)
+break A}if("phone.remove"===e0){d6=new A.v("ui/device-mobile",$.a?"\u09ab\u09cb\u09a8 \u09ac\u09be\u09a6":"Phone removed",k)
+break A}if("review.decide"===e0){d6=new A.v("ui/check",$.a?"\u09b8\u09bf\u09a6\u09cd\u09a7\u09be\u09a8\u09cd\u09a4":"Decision",k)
+break A}if("entry.correct"===e0){d6=$.a?"\u09ad\u09c1\u09b2 \u09a0\u09bf\u0995 \u0995\u09b0\u09be":"Correction"
+d6=new A.v("ui/pencil-simple-line",d6,A.C(e1.h(0,"reason")))
+break A}if("record.end"===e0){d6=$.a?"\u09b6\u09c7\u09b7 \u0995\u09b0\u09be":"Closed"
+d6=new A.v(d2,d6,A.C(e1.h(0,b1)))
+break A}if("vaccine.start"===e0){d6=new A.v(c6,$.a?"\u099f\u09bf\u0995\u09be\u09b0 \u09b8\u09c2\u099a\u09bf \u09ac\u09b8\u09be\u09a8\u09cb":"Vaccine plan put on",q)
+break A}if("milk.round"===e0){d6=$.a?"\u09ac\u09be\u09a1\u09bc\u09bf \u09ac\u09be\u09a1\u09bc\u09bf \u09a6\u09c1\u09a7":"Milk round"
+d7=t.g
+s=d7.a(e1.h(0,"lines"))
 s=A.u(A.x(J.aa(s==null?B.h:s)),k)+"\u099f\u09bf \u09ac\u09be\u09a1\u09bc\u09bf"
-d6=d6.a(e0.h(0,"lines"))
-d6=""+J.aa(d6==null?B.h:d6)+" houses"
-d5=new A.v(a8,d5,$.a?s:d6)
-break A}if("wage.pay"===d9){d5=A.pt(A.i(e0.h(0,"what")))
-d6=A.lg(d8,e0.h(0,"id"))
-d5=new A.v(a4,d5,p.$1(A.b([A.C(d6==null?k:d6.h(0,a3)),o.$1(b0),A.C(e0.h(0,b1))],t.m)))
-break A}d5=$.bW().J(d9)
-if(d5){d5=new A.hU(d8,d9,p,q,d3,e0,o).$0()
-break A}d5=new A.v(j,$.a?"\u09b2\u09c7\u0996\u09be":"Entry",q)
-break A}return d5},
+d7=d7.a(e1.h(0,"lines"))
+d7=""+J.aa(d7==null?B.h:d7)+" houses"
+d6=new A.v(a8,d6,$.a?s:d7)
+break A}if("wage.pay"===e0){d6=A.pt(A.i(e1.h(0,"what")))
+d7=A.lg(d9,e1.h(0,"id"))
+d6=new A.v(a4,d6,p.$1(A.b([A.C(d7==null?k:d7.h(0,a3)),o.$1(b0),A.C(e1.h(0,b1))],t.m)))
+break A}d6=$.bW().J(e0)
+if(d6){d6=new A.hU(d9,e0,p,q,d4,e1,o).$0()
+break A}d6=new A.v(j,$.a?"\u09b2\u09c7\u0996\u09be":"Entry",q)
+break A}return d6},
 pi(a){var s
 switch(a){case"medicine":s=$.a?"\u0993\u09b7\u09c1\u09a7":"Medicine"
 break

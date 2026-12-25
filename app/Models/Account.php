@@ -18,6 +18,6 @@ class Account extends Model
 
     protected function casts(): array
     {
-        return ['access' => 'array', 'access_at' => 'datetime', 'access_stale' => 'boolean', 'suspended_at' => 'datetime'];
+        return ['access' => 'array', 'access_at' => 'datetime', 'access_stale' => 'boolean', 'suspended_at' => 'datetime', 'erase_at' => 'datetime'];
     }
 }

@@ -8,4 +8,6 @@ return [
     // The address that opens the phone app after sign-in in the browser.
     'app_link' => env('APP_LINK', 'farmbook://signed-in'),
     'access_minutes' => 15,
+    // Who runs this service, named only on the privacy page, as the stores want it.
+    'operator' => env('OPERATOR_NAME'),
 ];

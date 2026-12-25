@@ -8,6 +8,7 @@ use App\Http\Controllers\FarmsController;
 use App\Http\Controllers\FilesController;
 use App\Http\Controllers\GrantsController;
 use App\Http\Controllers\HistoryController;
+use App\Http\Controllers\LeavingController;
 use App\Http\Controllers\MessagesController;
 use App\Http\Controllers\PapersController;
 use App\Http\Controllers\PeopleController;
@@ -65,5 +66,6 @@ Route::prefix('v1')->middleware(['throttle:farm', EnterFarm::class])->group(func
     Route::get('phones', [PeopleController::class, 'phones']);
     Route::post('messages', MessagesController::class)->middleware('throttle:30,1,messages');
     Route::post('support', [FarmsController::class, 'support']);
+    Route::post('account/leave', [LeavingController::class, 'ask']);
     Route::post('phones/remove', [PeopleController::class, 'removePhone']);
 });

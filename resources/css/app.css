@@ -2990,6 +2990,49 @@ th[aria-sort] .sort {
     }
 }
 
+/* ---- privacy, and how to delete an account */
+
+.policy {
+    width: 100%;
+    max-width: 46rem;
+    margin-bottom: 2rem;
+    padding-bottom: 1.5rem;
+    border-radius: 22px;
+    background: var(--sheet);
+    box-shadow: var(--shade);
+    overflow: hidden;
+
+    & header {
+        padding: 2rem 2rem 1.6rem;
+        background: var(--milk-field);
+    }
+    & h1 {
+        font-size: 2.1rem;
+        font-weight: 740;
+        line-height: 1.25;
+    }
+    & section,
+    & .policy-date {
+        margin: 1.5rem 2rem 0;
+    }
+    & h2 {
+        margin-bottom: 0.5rem;
+        font-size: 1.25rem;
+        font-weight: 700;
+    }
+    & li {
+        margin: 0 0 0.45rem 1.2rem;
+        list-style: disc;
+        line-height: 1.6;
+    }
+    & section p {
+        margin-bottom: 0.75rem;
+    }
+    & .policy-date {
+        color: var(--soft);
+    }
+}
+
 /* ---- the card that a buyer opens from a link */
 
 .public {

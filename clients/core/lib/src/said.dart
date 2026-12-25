@@ -303,6 +303,13 @@ abstract final class EntryWords {
         },
         under: null,
       ),
+      'account.leave' || 'account.stay' => (
+        icon: 'ui/trash',
+        title: type == 'account.leave'
+            ? tr('অ্যাকাউন্ট ও সব তথ্য মুছতে বলা', 'Asked to delete the account and all data')
+            : tr('মোছা বাতিল, সব থাকবে', 'Deleting called off, everything stays'),
+        under: null,
+      ),
       'message.send' => (
         icon: 'ui/share-network',
         title: tr('বাকি মনে করানো', 'Reminder of a debt'),

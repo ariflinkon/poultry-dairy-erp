@@ -49,6 +49,7 @@ class MoreTab extends StatelessWidget {
                 : tr('এখানে যা লেখেন তা জমা থাকে না', 'What you write here is not kept'),
             onTap: () => here.sample == 'own' ? _throwAway(context) : unawaited(here.leave()),
           ),
+        if (here.erasedAt != null) const GoesLine(),
         if (waiting > 0)
           Line(
             icon: 'ui/question',
@@ -208,6 +209,13 @@ class MoreTab extends StatelessWidget {
           under: tr('সাপোর্ট ও অ্যাপের সংস্করণ', 'Support and the version of the app'),
           onTap: () => open(context, const SupportPage()),
         ),
+        if (here.me['role'] == 'owner' && here.sample == null && here.erasedAt == null)
+          Line(
+            icon: 'ui/trash',
+            title: tr('অ্যাকাউন্ট ও সব তথ্য মুছুন', 'Delete the account and all data'),
+            under: tr('৭ দিন সময় থাকে, তারপর ফেরানো যায় না', 'You have 7 days, after that there is no way back'),
+            onTap: () => _forGood(context),
+          ),
         Line(icon: 'ui/sign-out', title: tr('বের হন', 'Leave'), last: true, onTap: () => _leave(context)),
         const Center(
           child: Padding(padding: EdgeInsets.only(top: 24), child: FaceMark(size: 36)),
@@ -215,6 +223,27 @@ class MoreTab extends StatelessWidget {
         const SizedBox(height: 24),
       ],
     );
+  }
+
+  Future<void> _forGood(BuildContext context) async {
+    final here = Here.read(context);
+    final yes = await sure(
+      context,
+      title: tr('অ্যাকাউন্ট ও সব তথ্য মুছবেন?', 'Delete the account and all data?'),
+      words: tr(
+        'আপনার সব খামার, সব লেখা, ছবি, নাম ও ফোন নম্বর ৭ দিন পরে মুছে যাবে, আর সব কর্মীর প্রবেশ বন্ধ হবে। রাখতে চাইলে আগে রিপোর্টের পাতা থেকে নামিয়ে নিন। ৭ দিনের মধ্যে এখান থেকেই ফেরানো যায়।',
+        'All your farms, entries, photos, names and phone numbers go after 7 days, and no worker can come in any more. To keep a copy, download it first from the page of the reports. Within 7 days you can call it off here.',
+      ),
+      yes: tr('৭ দিন পরে সব মুছুন', 'Delete it all in 7 days'),
+      no: tr('না, থাক', 'No, keep it'),
+      alarm: true,
+    );
+    if (!yes) return;
+    try {
+      await here.leaveForGood(true);
+    } on ApiError catch (e) {
+      if (context.mounted) tell(context, wrong(e));
+    }
   }
 
   Future<void> _throwAway(BuildContext context) async {
@@ -264,6 +293,36 @@ class MoreTab extends StatelessWidget {
       alarm: unsent > 0,
     );
     if (yes) await here.leave();
+  }
+}
+
+/// Everybody in the farm sees that it goes; the owner calls it off with a tap.
+class GoesLine extends StatelessWidget {
+  const GoesLine({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final here = Here.of(context), at = here.erasedAt;
+    if (at == null) return const SizedBox.shrink();
+    final day = Say.date(at.toUtc().add(const Duration(hours: 6)).toIso8601String().substring(0, 10)),
+        owner = here.me['role'] == 'owner';
+    return Line(
+      icon: 'ui/trash',
+      held: true,
+      title: tr('$day তারিখে সব তথ্য মুছে যাবে', 'Everything is deleted on $day'),
+      under: owner
+          ? tr('মোছা বাতিল করতে চাপুন', 'Tap to call it off')
+          : tr('খামারের মালিক মুছতে বলেছেন', 'The owner of the farm asked for it'),
+      onTap: !owner
+          ? null
+          : () async {
+              try {
+                await here.leaveForGood(false);
+              } on ApiError catch (e) {
+                if (context.mounted) tell(context, wrong(e));
+              }
+            },
+    );
   }
 }
 

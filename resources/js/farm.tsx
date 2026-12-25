@@ -71,7 +71,7 @@ export type State = {
     face?: { name: string; name_en: string; icon: string | null; light: string | null; dark: string | null };
     known?: Record<string, { id: string; name: string; maker: string | null; source: string }[]>;
     channels?: Partial<Record<'sms' | 'whatsapp' | 'email' | 'share', { mode: string; left: number | null }>>;
-    help?: string | null; support_until?: number | null;
+    help?: string | null; support_until?: number | null; erase_at?: number | null;
     breeds: { kind: string; code: string; name: string }[];
     units?: Unit[]; batches?: Batch[]; animals?: Animal[]; items?: Item[]; milk?: Milking[]; people?: Person[]; past?: Past[]; plans?: BatchPlan[]; hatches?: Hatch[]; vaccinations?: Vaccination[]; vaccine_plans?: { id: number; name: string; source: string; kinds: string[] }[]; holds?: Hold[]; books?: Record<string, Record<string, unknown>[]>; around?: Around; links?: { id: string; name: string; until: string }[]; sensors?: Sensor[]; grants?: Grant[]; may_desk?: boolean; parties?: Party[]; services?: Service[]; calvings?: { id: string; animal_id: string; placenta: string }[]; gone?: Left[]; shares?: Share[]; milk_days?: { on: string }[]; tank_ml?: number; milk_price_p?: number | null; waiting?: Waiting[]; files?: FileRow[];
     standards?: Record<string, { days?: { day: number; weight_g?: number | null; temp_c10?: number | null; light_min?: number | null }[]; source?: string }>;

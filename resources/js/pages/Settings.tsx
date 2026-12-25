@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Core, Say, Units, tr } from '../core';
 import { call, Trouble, useFarm } from '../farm';
-import { Band, Button, cx, Drawer, Failed, Field, Form, Loading, NumberField, Panel, Pic, Pick, Taught, TextField, useOpen, useServer } from '../parts';
+import { Ask, Band, Button, cx, Drawer, Failed, Field, Form, Loading, NumberField, Panel, Pic, Pick, Taught, TextField, useOpen, useServer } from '../parts';
 
 function KindsPick({ chosen, onPick }: { chosen: string[]; onPick: (k: string) => void }) {
     const { birds, cattle } = Core.kinds();
@@ -183,9 +183,27 @@ export function SettingsPage() {
                     </div>
                 </Panel>
                 <HelpPanel />
+                {s.me.role === 'owner' && !s.farm.sample && !s.erase_at && (
+                    <Panel title={tr('অ্যাকাউন্ট মোছা', 'Deleting the account')} under={tr('৭ দিন সময় থাকে, তারপর আর ফেরানো যায় না।', 'You have 7 days, after that there is no way back.')}>
+                        <div className="buttons"><Button icon="ui/trash" onClick={() => open(<LeaveForGood />)}>{tr('অ্যাকাউন্ট ও সব তথ্য মুছুন', 'Delete the account and all data')}</Button></div>
+                    </Panel>
+                )}
                 </div>
             </div>
         </div>
+    );
+}
+
+function LeaveForGood() {
+    const { reload } = useFarm();
+    const open = useOpen();
+    return (
+        <Ask alarm title={tr('অ্যাকাউন্ট ও সব তথ্য মুছবেন?', 'Delete the account and all data?')} yes={tr('৭ দিন পরে সব মুছুন', 'Delete it all in 7 days')} onClose={() => open(null)}
+            words={tr('আপনার সব খামার, সব লেখা, ছবি, নাম ও ফোন নম্বর ৭ দিন পরে মুছে যাবে, আর সব কর্মীর প্রবেশ বন্ধ হবে। রাখতে চাইলে আগে রিপোর্টের পাতা থেকে নামিয়ে নিন। ৭ দিনের মধ্যে ফেরানো যায়।', 'All your farms, entries, photos, names and phone numbers go after 7 days, and no worker can come in any more. To keep a copy, download it first from the page of the reports. Within 7 days you can call it off.')}
+            onYes={async () => {
+                await call('POST', 'account/leave', { on: true });
+                await reload();
+            }} />
     );
 }
 

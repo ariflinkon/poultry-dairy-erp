@@ -129,6 +129,7 @@ class TodayTab extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const SyncLine(),
+                if (here.erasedAt != null) const GoesLine(),
                 const _BarnOffer(),
                 if (mine > 0)
                   Line(

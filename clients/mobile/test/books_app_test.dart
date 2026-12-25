@@ -245,6 +245,30 @@ void main() {
     expect((here.stage, here.sample), (Stage.ready, null));
   });
 
+  testWidgets('the owner has everything deleted, may call it off, and after the day it is gone from the phone', (tester) async {
+    final server = bookFarm(), asked = <Object?>[];
+    server.other['account/leave'] = (_, body) {
+      final on = (jsonDecode(body) as Json)['on'] as bool;
+      asked.add(on);
+      server.state['erase_at'] = on ? DateTime.now().add(const Duration(days: 7)).millisecondsSinceEpoch ~/ 1000 : null;
+      return {'at': server.state['erase_at']};
+    };
+    final here = await openApp(tester, phone, server);
+    await tapOn(tester, 'আরও');
+    await tapOn(tester, 'অ্যাকাউন্ট ও সব তথ্য মুছুন');
+    await tapOn(tester, '৭ দিন পরে সব মুছুন');
+    await tapOn(tester, 'মোছা বাতিল করতে চাপুন');
+    expect((here.erasedAt, asked.join(' ')), (null, 'true false'));
+
+    server.state['erase_at'] = DateTime.now().subtract(const Duration(hours: 1)).millisecondsSinceEpoch ~/ 1000;
+    await tester.runAsync(here.sync);
+    server.other['state'] = (_, _) => FakeServer.no('sign_in', '', 401);
+    server.other['entries'] = server.other['state']!;
+    await tester.runAsync(here.sync);
+    await settle(tester);
+    expect(here.stage, Stage.signIn);
+  });
+
   testWidgets('F138 F141 F143 a lesson opens beside its form and with the help, and is read aloud', (tester) async {
     final server = bookFarm();
     server.state['lessons'] = [

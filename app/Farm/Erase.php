@@ -2,6 +2,7 @@
 
 namespace App\Farm;
 
+use App\Models\Account;
 use App\Models\Farm;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -10,6 +11,23 @@ use Illuminate\Support\Facades\Storage;
 /** Takes a farm away with everything in it. There is no way back, so whoever calls this has asked first. */
 final class Erase
 {
+    /** So long the owner may still change their mind. */
+    public const DAYS = 7;
+
+    /** Everything of one customer: all farms, the people in them, their photos and papers, and the customer. */
+    public static function account(Account $account): void
+    {
+        foreach (Farm::where('account_id', $account->id)->get() as $farm) {
+            self::farm($farm);
+        }
+        DB::transaction(function () use ($account) {
+            DB::table('account_phones')->where('account_id', $account->id)->delete();
+            $account->delete();
+            // Who also works in the farm of somebody else stays a person there.
+            DB::table('users')->where('id', $account->owner_id)->whereNotIn('id', DB::table('memberships')->select('user_id'))->delete();
+        });
+    }
+
     public static function farm(Farm $farm): void
     {
         DB::transaction(function () use ($farm) {

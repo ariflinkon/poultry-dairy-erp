@@ -3,6 +3,7 @@
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\FaceController;
 use App\Http\Controllers\HubController;
+use App\Http\Controllers\LeavingController;
 use App\Http\Controllers\SampleController;
 use App\Http\Controllers\SharesController;
 use App\Http\Controllers\SignInController;
@@ -43,6 +44,12 @@ Route::middleware(['throttle:60,1,shown', PageHeaders::class])->withoutMiddlewar
 Route::middleware(['throttle:30,1,shown', PageHeaders::class])->group(function () {
     Route::get('d/{secret}', [VetLinkController::class, 'page'])->where('secret', '[A-Za-z0-9]{40}');
     Route::post('d/{secret}', [VetLinkController::class, 'enter'])->where('secret', '[A-Za-z0-9]{40}');
+});
+
+// The stores ask for both, and they open without an account.
+Route::middleware(['throttle:60,1,shown', PageHeaders::class])->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, CheckOriginUnlessBearer::class])->group(function () {
+    Route::get('privacy', [LeavingController::class, 'page']);
+    Route::get('delete-account', [LeavingController::class, 'page']);
 });
 
 // The sample farm, for looking around without an account (F142).

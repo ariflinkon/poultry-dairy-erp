@@ -52,6 +52,8 @@ final class FarmState
             'today' => $today,
             'me' => ['id' => $member->id, 'name' => $member->user->name, 'role' => $member->role, 'can' => self::abilities($member)],
             'farm' => $farm->only('name', 'kinds', 'mode', 'district', 'upazila', 'locked_until', 'sample') + ['settings' => $money ? $farm->settings : array_diff_key($farm->settings ?? [], ['manager_sale_limit_p' => 1])],
+            // Everybody in the farm hears that it goes, so that nobody goes on writing into it.
+            'erase_at' => $farm->account->erase_at?->timestamp,
             'breeds' => Standards::breeds($farm->kinds),
             'face' => Face::shown(),
         ];
