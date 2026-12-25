@@ -54,6 +54,15 @@ class AdminTest extends FarmTestCase
         $this->admin('admin/nothing')->assertNotFound();
     }
 
+    public function test_the_admin_sees_who_asked_to_be_deleted(): void
+    {
+        $owner = $this->signIn($this->farm());
+        $asked = fn () => $this->admin('admin/customers')->assertOk()->json('items.0.delete_requested_at');
+        $this->assertNull($asked());
+        $this->ask($owner, 'POST', 'account/leave', ['on' => true])->assertOk();
+        $this->assertSame(now()->toIso8601String(), $asked());
+    }
+
     public function test_a_list_counts_only_after_somebody_approved_it_and_an_old_batch_keeps_its_own(): void
     {
         $owner = $this->signIn($this->farm());
