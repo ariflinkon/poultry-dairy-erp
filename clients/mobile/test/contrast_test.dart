@@ -38,4 +38,29 @@ void main() {
       expect(weak, isEmpty);
     });
   }
+
+  test('the colours of the super admin are worn, and the built-in ones come back', () {
+    Look.wear({
+      'look': {
+        'on': '#0F3B34',
+        'accent': '#8FDCC0',
+        'press': ['#9FE1CA', '#89D3B8'],
+        'field': ['#BDEADA', '#8FDCC0', '#85CCB2'],
+        'night': ['#385044', '#2D3D34', '#222A23'],
+      },
+    });
+    expect(Look.yolk, const Color(0xff8fdcc0));
+    expect(Look.onYolk, const Color(0xff0f3b34));
+    expect(Look.light.yolkField[1], const Color(0xff8fdcc0));
+    expect(Look.night.yolkField.last, const Color(0xff222a23));
+    expect(Look.light.milkField[1], const Color(0xffcfe3f5));
+    // Something this version does not know changes nothing.
+    Look.wear({
+      'look': {'accent': 'green'},
+    });
+    expect(Look.yolk, const Color(0xff8fdcc0));
+    Look.wear(const {});
+    expect(Look.yolk, const Color(0xffffc21a));
+    expect(Look.light.yolkField[1], const Color(0xffffc832));
+  });
 }

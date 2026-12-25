@@ -76,7 +76,7 @@ body {
     min-width: 20rem;
     background: var(--ground);
     color: var(--ink);
-    font: 450 1rem/1.5 'Anek Bangla Variable', sans-serif;
+    font: 450 1rem/1.5 var(--letters, 'Anek Bangla Variable'), 'Anek Bangla Variable', sans-serif;
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
 }
@@ -243,7 +243,7 @@ table {
             border-radius: 1rem;
             background: #ffc21a;
             color: #1f1b16;
-            font: 650 0.875rem/1.5rem 'Anek Bangla Variable';
+            font: 650 0.875rem/1.5rem var(--letters, 'Anek Bangla Variable'), 'Anek Bangla Variable';
             text-align: center;
         }
         &:hover {

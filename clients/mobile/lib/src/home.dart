@@ -9,6 +9,7 @@ import 'dealers.dart';
 import 'farm_tab.dart';
 import 'milk.dart';
 import 'hear.dart';
+import 'face.dart';
 import 'here.dart';
 import 'look.dart';
 import 'money_tab.dart';
@@ -30,10 +31,11 @@ class FarmApp extends StatelessWidget {
     child: Builder(
       builder: (context) {
         final here = Here.of(context), theme = here.choice('theme') as String? ?? 'system';
+        Look.wear(here.face);
         return MaterialApp(
           // Another farm, another person or another language: no page of the one before stays open.
           key: ValueKey((here.stage, here.stage == Stage.ready ? here.choice('person') : null, Say.inBangla)),
-          title: tr('খামার', 'Farm'),
+          title: faceName(here.face) ?? tr('খামার', 'Farm'),
           debugShowCheckedModeBanner: false,
           theme: themeOf(Look.light),
           darkTheme: themeOf(Look.night),

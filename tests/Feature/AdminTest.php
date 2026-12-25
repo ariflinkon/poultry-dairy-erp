@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Farm\Channels;
 use App\Farm\Lists;
+use App\Hub\Face;
 use App\Hub\Hub;
+use App\Hub\Palette;
 use App\Models\AccountPhone;
 use App\Models\AppSetting;
 use App\Models\Farm;
@@ -157,6 +159,33 @@ class AdminTest extends FarmTestCase
         $page = $this->withSession(['farm_token' => $this->signIn(Farm::first(), 'owner', 'web')['secret']])->get('/')->assertSee('নতুন নাম')->assertSee($face['icon']);
         $this->assertStringNotContainsStringIgnoringCase('geckox', strip_tags($page->content()));
         $this->admin('admin/branding/back')->assertJsonPath('name', 'খামার')->assertJsonPath('pictures.icon', null)->assertJsonPath('before.name', 'নতুন নাম');
+    }
+
+    public function test_titles_colours_and_letters_are_chosen_and_what_cannot_be_read_is_refused(): void
+    {
+        $names = ['name' => 'নতুন নাম', 'name_en' => 'New name'];
+        $page = $this->admin('admin/branding')->assertOk()->assertJsonPath('title', null)->assertJsonPath('main', '#1F1B16')->assertJsonCount(8, 'themes')->json();
+        $this->assertNull(Face::shown()['look']);
+        $this->assertSame('', Face::css());
+        foreach (array_reverse($page['themes']) as $theme) {
+            $this->admin('admin/branding/save', $names + ['main' => $theme['main'], 'accent' => $theme['accent']])->assertOk()->assertJsonPath('accent', $theme['accent']);
+            foreach (Face::shown()['look']['night'] ?? [] as $under) {
+                $this->assertGreaterThanOrEqual(4.5, Palette::contrast('#F3EDE1', $under), $theme['name']);
+            }
+        }
+        foreach ([...$page['font_files']['bn'], ...$page['font_files']['en']] as $file) {
+            $this->assertFileExists(public_path('brand-fonts/'.basename($file)));
+        }
+        $this->admin('admin/branding/save', $names + ['title' => 'নতুন নাম: খামারের হিসাব', 'title_en' => null, 'main' => '#0f3b34', 'accent' => '#8FDCC0', 'font' => 'baloo', 'font_en' => 'inter'])->assertOk()->assertJsonPath('title_en', null);
+        $key = $this->signIn($this->farm(), 'owner', 'web');
+        app()->setLocale('bn'); // the calls of the admin, in the same process, spoke English
+        $this->withSession(['farm_token' => $key['secret']])->get('/')->assertSee('<title>নতুন নাম: খামারের হিসাব</title>', false)->assertSee('--yolk:#8FDCC0', false)->assertSee("--letters:'Inter','Baloo Da 2'", false)->assertSee('/mark/0f3b34-8fdcc0.svg');
+        $this->assertSame(['on' => '#0F3B34', 'accent' => '#8FDCC0'], array_slice($this->state($key)['face']['look'], 0, 2));
+        $this->get('/mark/0f3b34-8fdcc0.svg')->assertOk()->assertSee('#0f3b34', false)->assertDontSee('#FFC832', false);
+        $this->get('/app.webmanifest')->assertOk()->assertJsonPath('name', 'নতুন নাম: খামারের হিসাব');
+        $this->admin('admin/branding/save', $names + ['main' => '#FFC832'])->assertStatus(422);
+        $this->admin('admin/branding/save', $names + ['accent' => '#1F5F99'])->assertStatus(422)->assertJsonPath('message', 'Dark letters cannot be read on this supporting colour. Choose a lighter one.');
+        $this->admin('admin/branding/back')->assertOk()->assertJsonPath('main', '#1F1B16');
     }
 
     private function channels(string $sms, ?int $quota = null, array $carrier = []): TestResponse

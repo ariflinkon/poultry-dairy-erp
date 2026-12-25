@@ -11,6 +11,7 @@ use App\Farm\Lists;
 use App\Farm\Weather;
 use App\Hub\Face;
 use App\Hub\Hub;
+use App\Hub\Palette;
 use App\Models\Account;
 use App\Models\AppSetting;
 use App\Models\Batch;
@@ -45,10 +46,10 @@ class AdminController extends Controller
         $act = match ($what) {
             'overview' => $this->overview(...), 'customers' => $this->customers(...), 'customer' => $this->customer(...),
             'customer/recheck' => $this->recheck(...), 'customer/suspend' => $this->suspend(...), 'customer/logs' => $this->look(...),
-            'branding' => fn () => Face::told(), 'branding/save' => $this->saveFace(...), 'branding/back' => function () {
+            'branding' => fn () => Face::page(), 'branding/save' => $this->saveFace(...), 'branding/back' => function () {
                 abort_unless(Face::back(), 422, 'There is no look before this one.');
 
-                return Face::told();
+                return Face::page();
             },
             'channels' => $this->channels(...), 'channels/save' => $this->saveChannels(...), 'report' => $this->report(...),
             'settings' => $this->settings(...), 'settings/save' => $this->saveSettings(...),
@@ -231,10 +232,12 @@ class AdminController extends Controller
 
     private function saveFace(Request $request): array
     {
-        $d = $request->validate(['name' => 'required|string|max:60', 'name_en' => 'required|string|max:60', 'pictures' => 'array', 'pictures.*' => 'nullable|string|max:2900000']);
-        Face::save(trim($d['name']), trim($d['name_en']), $d['pictures'] ?? []);
+        $colour = ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/D'];
+        $d = $request->validate(['name' => 'required|string|max:60', 'name_en' => 'required|string|max:60', 'title' => 'nullable|string|max:80', 'title_en' => 'nullable|string|max:80', 'main' => $colour, 'accent' => $colour,
+            'font' => 'nullable|in:'.implode(',', array_keys(Palette::FONTS['font'])), 'font_en' => 'nullable|in:'.implode(',', array_keys(Palette::FONTS['font_en'])), 'pictures' => 'array', 'pictures.*' => 'nullable|string|max:2900000']);
+        Face::save($d, $d['pictures'] ?? []);
 
-        return Face::told();
+        return Face::page();
     }
 
     private function channels(): array

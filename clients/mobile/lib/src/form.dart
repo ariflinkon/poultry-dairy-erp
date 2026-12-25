@@ -316,7 +316,7 @@ class PickRow<T> extends StatelessWidget {
                           // The tick says it without colour too.
                           if (chosen.contains(c.value)) ...[
                             const SizedBox(width: 6),
-                            const Pic('ui/check', size: 18, color: Look.onYolk),
+                            Pic('ui/check', size: 18, color: Look.onYolk),
                           ],
                         ],
                       ),
