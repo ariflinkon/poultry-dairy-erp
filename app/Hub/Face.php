@@ -11,36 +11,68 @@ use Illuminate\Validation\ValidationException;
 /** The name and the pictures of the app, set by the super admin and shown on the web, on phones and on the sign-in of geckox.net. The one before is kept. */
 final class Face
 {
-    public const PICTURES = ['light', 'dark', 'icon', 'favicon', 'mail'];
+    public const PICTURES = ['light', 'dark', 'icon', 'favicon', 'mail', 'app'];
 
-    private const COLOURS = ['main' => '#1F1B16', 'accent' => '#FFC832', 'deep' => '#1F1B16', 'ground' => '#FBF7EE', 'ink' => '#1F1B16'];
+    /** The look besides the names and pictures. A title that is null follows the name. */
+    private const START = ['title' => null, 'title_en' => null, 'font' => 'anek', 'font_en' => 'anek'] + Palette::START;
 
     /** What may stand in an SVG. Everything else, scripts and addresses first of all, is a reason to refuse the file. */
     private const TAGS = ['svg', 'g', 'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'defs', 'linearGradient', 'radialGradient', 'stop', 'clipPath', 'mask', 'use', 'symbol', 'title', 'desc', 'text', 'tspan', 'style', 'metadata'];
 
-    /** @return array{name: string, name_en: string, pictures: array<string, ?string>} files, not addresses */
+    /** @return array<string, mixed> files, not addresses */
     private static function now(): array
     {
-        return AppSetting::read('face') + ['name' => __('setup.app_name', locale: 'bn'), 'name_en' => __('setup.app_name', locale: 'en'), 'pictures' => array_fill_keys(self::PICTURES, null)];
+        $kept = AppSetting::read('face') + ['name' => __('setup.app_name', locale: 'bn'), 'name_en' => __('setup.app_name', locale: 'en'), 'pictures' => []] + self::START;
+
+        return ['pictures' => $kept['pictures'] + array_fill_keys(self::PICTURES, null)] + $kept;
     }
 
-    /** For geckox.net: names, addresses of the pictures and the colours. */
+    /** For geckox.net: names, titles, addresses of the pictures and the colours. */
     public static function told(): array
+    {
+        $now = self::now();
+
+        return ['name' => $now['name'], 'name_en' => $now['name_en'], 'title' => $now['title'] ?? $now['name'], 'title_en' => $now['title_en'] ?? $now['name_en'], 'pictures' => array_map(self::url(...), $now['pictures']) + ['mark' => self::mark($now)],
+            'colours' => ['main' => $now['main'], 'accent' => $now['accent'], 'deep' => $now['main'], 'ground' => '#FBF7EE', 'ink' => $now['main']]];
+    }
+
+    /** For the Branding page of the super admin: also what can be chosen, and the one before. */
+    public static function page(): array
     {
         $now = self::now();
         $before = $now['before'] ?? null;
 
-        return ['name' => $now['name'], 'name_en' => $now['name_en'], 'pictures' => array_map(self::url(...), $now['pictures']), 'colours' => self::COLOURS,
-            'before' => $before === null ? null : ['name' => $before['name'], 'name_en' => $before['name_en']]];
+        return array_intersect_key($now, self::START) + ['themes' => Palette::THEMES, 'fonts' => Palette::names('font'), 'fonts_en' => Palette::names('font_en'), 'font_files' => ['bn' => Palette::files('font'), 'en' => Palette::files('font_en')],
+            'mark' => url('mark').'/{main}-{accent}.svg', 'before' => $before === null ? null : ['name' => $before['name'], 'name_en' => $before['name_en']]] + self::told();
     }
 
-    /** For the web and the phones. Without a picture they show their own. */
+    /** For the web and the phones. Without a picture they show their own; `look` is null while the colours are the ones they have. */
     public static function shown(): array
     {
         $now = self::now();
         $p = $now['pictures'];
 
-        return ['name' => $now['name'], 'name_en' => $now['name_en'], 'icon' => self::url($p['icon'] ?? $p['favicon']), 'favicon' => self::url($p['favicon'] ?? $p['icon']), 'light' => self::url($p['light']), 'dark' => self::url($p['dark'] ?? $p['light'])];
+        return ['name' => $now['name'], 'name_en' => $now['name_en'], 'title' => $now['title'] ?? $now['name'], 'title_en' => $now['title_en'] ?? $now['name_en'], 'icon' => self::url($p['icon'] ?? $p['favicon']), 'favicon' => self::url($p['favicon'] ?? $p['icon']), 'light' => self::url($p['light']), 'dark' => self::url($p['dark'] ?? $p['light']),
+            'app' => $p['icon'] === null ? null : self::url($p['app']), 'mark' => self::mark($now), 'look' => Palette::shades($now['main'], $now['accent'])];
+    }
+
+    /** What a page adds after its own style sheet. */
+    public static function css(): string
+    {
+        $now = self::now();
+
+        return Palette::css($now['main'], $now['accent'], $now['font'], $now['font_en']);
+    }
+
+    public static function title(): string
+    {
+        return self::told()[app()->getLocale() === 'en' ? 'title_en' : 'title'];
+    }
+
+    /** @param array<string, mixed> $now */
+    private static function mark(array $now): string
+    {
+        return url('mark/'.strtolower(ltrim($now['main'], '#').'-'.ltrim($now['accent'], '#')).'.svg');
     }
 
     public static function name(): string
@@ -48,10 +80,22 @@ final class Face
         return self::now()[app()->getLocale() === 'en' ? 'name_en' : 'name'];
     }
 
-    /** @param array<string, ?string> $pictures new ones in base64, null takes one away */
-    public static function save(string $name, string $nameEn, array $pictures): void
+    /**
+     * @param  array<string, mixed>  $sent  name, name_en, and of the look what changes; an empty title follows the name
+     * @param  array<string, ?string>  $pictures  new ones in base64, null takes one away
+     */
+    public static function save(array $sent, array $pictures): void
     {
         $now = self::now();
+        $new = ['name' => trim($sent['name']), 'name_en' => trim($sent['name_en'])];
+        foreach (self::START as $key => $start) {
+            $new[$key] = str_starts_with($key, 'title') && array_key_exists($key, $sent) ? (trim((string) $sent[$key]) ?: null) : ($sent[$key] ?? $now[$key]);
+        }
+        [$new['main'], $new['accent']] = [strtoupper($new['main']), strtoupper($new['accent'])];
+        $recoloured = [$new['main'], $new['accent']] !== [$now['main'], $now['accent']];
+        if ($recoloured && $problem = Palette::problem($new['main'], $new['accent'])) {
+            throw ValidationException::withMessages(['main' => $problem]);
+        }
         $kept = $now['pictures'];
         foreach (array_intersect_key($pictures, array_flip(self::PICTURES)) as $which => $file) {
             $kept[$which] = $file === null ? null : self::store($which, $file);
@@ -60,7 +104,11 @@ final class Face
         if (array_key_exists('light', $pictures) && ! isset($pictures['mail'])) {
             $kept['mail'] = $kept['light'] !== null && str_ends_with($kept['light'], '.png') ? $kept['light'] : null;
         }
-        AppSetting::keep('face', ['name' => $name, 'name_en' => $nameEn, 'pictures' => $kept, 'before' => array_diff_key($now, ['before' => 1])]);
+        // The icon of a phone was drawn from the icon or the colours before.
+        if (! isset($pictures['app']) && ($recoloured || array_key_exists('icon', $pictures))) {
+            $kept['app'] = null;
+        }
+        AppSetting::keep('face', $new + ['pictures' => $kept, 'before' => array_diff_key($now, ['before' => 1])]);
     }
 
     public static function back(): bool
@@ -94,7 +142,7 @@ final class Face
             }
             $type = 'png';
         } else {
-            $which === 'mail' && $no('For e-mails the logo has to be a PNG.');
+            in_array($which, ['mail', 'app'], true) && $no('For e-mails and phones the picture has to be a PNG.');
             self::clean($bytes) || $no('Only a PNG or a plain SVG is taken. This file has parts in it that a logo does not need, such as scripts or addresses.');
             $type = 'svg';
         }

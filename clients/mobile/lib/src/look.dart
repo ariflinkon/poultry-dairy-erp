@@ -30,16 +30,60 @@ class Look extends ThemeExtension<Look> {
   /// Text on those two fields, and the quiet white (or black) that lifts things off them.
   final Color onField, fieldTint;
 
-  /// Brand and main button, always with dark text on it.
-  static const yolk = Color(0xffffc21a);
-  static const onYolk = Color(0xff1f1b16);
-  static const yolkButton = LinearGradient(
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-    colors: [Color(0xffffd257), Color(0xffffbb0a)],
+  /// Brand and main button, always with dark text on it. The super admin can choose others ([wear]).
+  static Color yolk = _yolk, onYolk = _onYolk;
+  static LinearGradient yolkButton = _button(_press);
+  static const _yolk = Color(0xffffc21a), _onYolk = Color(0xff1f1b16);
+  static const _press = [Color(0xffffd257), Color(0xffffbb0a)];
+  static LinearGradient _button(List<Color> colours) =>
+      LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: colours);
+
+  static Look light = _light, night = _night;
+  static Object? _worn;
+
+  /// Puts on the colours that the server reckoned from the chosen pair (`look` in the face, app/Hub/Palette.php). Without them the built-in ones count.
+  static void wear(Map<String, dynamic> face) {
+    final sent = face['look'];
+    if (identical(sent, _worn)) return;
+    _worn = sent;
+    List<Color> many(String key) => [for (final c in (sent as Map)[key] as List) _colour(c as String)];
+    try {
+      final button = sent == null ? _press : many('press');
+      final day = sent == null ? _light : _light._on(many('field'));
+      final dark = sent == null ? _night : _night._on(many('night'));
+      final (main, letters) = sent == null
+          ? (_yolk, _onYolk)
+          : (_colour((sent as Map)['accent'] as String), _colour(sent['on'] as String));
+      yolk = main;
+      onYolk = letters;
+      yolkButton = _button(button);
+      light = day;
+      night = dark;
+    } on Object {
+      // Not a look this version knows. What is worn now stays.
+    }
+  }
+
+  static Color _colour(String hex) => Color(0xff000000 | int.parse(hex.substring(1), radix: 16));
+
+  Look _on(List<Color> field) => Look(
+    dark: dark,
+    ground: ground,
+    sheet: sheet,
+    ink: ink,
+    soft: soft,
+    line: line,
+    blue: blue,
+    alarm: alarm,
+    watch: watch,
+    milk: milk,
+    yolkField: field,
+    milkField: milkField,
+    onField: onField,
+    fieldTint: fieldTint,
   );
 
-  static const light = Look(
+  static const _light = Look(
     dark: false,
     ground: Color(0xfff2f4f1),
     sheet: Color(0xffffffff),
@@ -56,7 +100,7 @@ class Look extends ThemeExtension<Look> {
     fieldTint: Color(0xffffffff),
   );
 
-  static const night = Look(
+  static const _night = Look(
     dark: true,
     ground: Color(0xff17140f),
     sheet: Color(0xff231f18),

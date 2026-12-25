@@ -34,7 +34,7 @@ for part in clear-compiled event:clear config:clear route:clear view:clear; do "
 mkdir -p "$WEB"
 touch "$WEB/.farm"
 # Build files of the version before stay for a month, for pages that are still open.
-cp -R public/build "$WEB/"
+cp -R public/build public/brand-fonts "$WEB/"
 cp public/icon.svg public/favicon.ico public/robots.txt deploy/public/index.php deploy/public/.htaccess "$WEB/"
 find "$WEB/build" -type f -mtime +30 -exec sh -c 'w=$0; for f; do [ -f "public/build/${f#"$w"/build/}" ] || rm -f "$f"; done' "$WEB" {} +
 # The web server reads the web folder as another user, whatever the umask of the copy was.

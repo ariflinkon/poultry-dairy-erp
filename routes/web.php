@@ -32,6 +32,8 @@ Route::prefix('site')->middleware(FromHub::class)->withoutMiddleware([StartSessi
     Route::post('admin/{what}', AdminController::class)->where('what', '[a-z/-]+');
 });
 
+Route::get('mark/{main}-{accent}.svg', [FaceController::class, 'mark'])->where(['main' => '[a-fA-F0-9]{6}', 'accent' => '[a-fA-F0-9]{6}'])->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, CheckOriginUnlessBearer::class]);
+Route::get('app.webmanifest', [FaceController::class, 'manifest'])->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, CheckOriginUnlessBearer::class]);
 Route::get('face/{file}', [FaceController::class, 'picture'])->where('file', '[a-f0-9]{40}\.(png|svg)')->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, CheckOriginUnlessBearer::class]);
 
 // Cards for people without an account. The address itself is the key.
@@ -66,4 +68,4 @@ if (app()->environment('local')) {
 }
 
 // Every other address is a page of the web app, which looks at the address itself.
-Route::get('/{page?}', WebAppController::class)->where('page', '^(?!api/|site/|face/|build/|up$).*$')->middleware(PageHeaders::class);
+Route::get('/{page?}', WebAppController::class)->where('page', '^(?!api/|site/|face/|mark/|app\.webmanifest$|build/|up$).*$')->middleware(PageHeaders::class);

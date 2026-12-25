@@ -68,7 +68,7 @@ export type State = {
     today: string;
     me: { id: number; name: string; role: string; can: string[] };
     farm: { name: string; district?: string | null; upazila?: string | null; sample?: 'shown' | 'own' | null; kinds: string[]; mode: string; settings: Record<string, unknown> | unknown[] | null };
-    face?: { name: string; name_en: string; icon: string | null; light: string | null; dark: string | null };
+    face?: { name: string; name_en: string; title?: string; title_en?: string; mark?: string; icon: string | null; light: string | null; dark: string | null };
     known?: Record<string, { id: string; name: string; maker: string | null; source: string }[]>;
     channels?: Partial<Record<'sms' | 'whatsapp' | 'email' | 'share', { mode: string; left: number | null }>>;
     help?: string | null; support_until?: number | null; erase_at?: number | null;

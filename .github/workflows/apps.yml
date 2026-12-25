@@ -15,6 +15,8 @@ permissions:
 
 env:
   FLUTTER: 3.50.4
+  # Whose name, colours and icon the apps get. Change it with the repository variable APP_ADDRESS.
+  BRAND_FROM: ${{ vars.APP_ADDRESS || 'https://geckox.net/farm' }}
 
 jobs:
   android:
@@ -39,6 +41,9 @@ jobs:
           echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
           ~/flutter/bin/flutter config --no-analytics > /dev/null
           cd clients && ~/flutter/bin/flutter pub get --enforce-lockfile
+      - name: Name, colours and icon as the super admin saved them
+        run: node brand.mjs "$BRAND_FROM"
+        working-directory: clients/mobile
       - run: |
           flutter build apk --release --target-platform android-arm,android-arm64
           flutter build appbundle --release
@@ -76,6 +81,9 @@ jobs:
           echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
           ~/flutter/bin/flutter config --no-analytics > /dev/null
           cd clients && ~/flutter/bin/flutter pub get --enforce-lockfile
+      - name: Name, colours and icon as the super admin saved them
+        run: node brand.mjs "$BRAND_FROM"
+        working-directory: clients/mobile
       - run: flutter build ios --release --no-codesign
         working-directory: clients/mobile
       - name: The widget is inside

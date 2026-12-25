@@ -130,10 +130,10 @@ class FarmBar extends StatelessWidget {
                       child: Ink(
                         width: 60,
                         height: 56,
-                        decoration: const BoxDecoration(gradient: Look.yolkButton),
+                        decoration: BoxDecoration(gradient: Look.yolkButton),
                         child: InkWell(
                           onTap: onWrite,
-                          child: const Center(
+                          child: Center(
                             child: Pic('ui/plus', size: 30, color: Look.onYolk, tint: Colors.transparent),
                           ),
                         ),
