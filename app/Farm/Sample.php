@@ -36,7 +36,7 @@ final class Sample
                 'access' => ['status' => 'active', 'entitlements' => ['platforms' => ['web', 'android', 'ios']]]]);
             $farm = Farm::create(['account_id' => $account->id, 'name' => 'নমুনা খামার', 'kinds' => ['broiler', 'sonali', 'layer', 'dairy'], 'sample' => $kind]);
             $current = app(CurrentFarm::class);
-            $current->as($current->run($farm->id, fn () => Membership::create(['user_id' => $account->owner_id, 'role' => 'owner'])), self::fill(...));
+            $current->as($current->run($farm->id, fn () => Membership::create(['user_id' => $account->owner_id, 'role' => 'owner'])), fn () => self::fill(self::lines()));
 
             return $farm;
         });
@@ -62,18 +62,22 @@ final class Sample
         });
     }
 
-    private static function fill(): void
+    /** @return list<array{string, int, array<string, mixed>}> What was written, how many days ago, and its data, in the order in which it happened. */
+    public static function lines(): array
+    {
+        return json_decode(file_get_contents(database_path('sample.json')), true, flags: JSON_THROW_ON_ERROR);
+    }
+
+    /** Writes the lines into the farm that is open now, with real days and ids. */
+    public static function fill(array $lines): void
     {
         $today = Calc::dhakaDate(now()->timestamp);
         $ids = [];
-        $real = function (string $text) use (&$ids, $today) {
-            $text = preg_replace_callback('/@id:(\d+)/', function ($m) use (&$ids) {
-                return $ids[$m[1]] ??= (string) Str::uuid();
-            }, $text);
-
-            return preg_replace_callback('/@day:(-?\d+)/', fn ($m) => Calc::addDays($today, -(int) $m[1]), $text);
-        };
-        foreach (json_decode($real(file_get_contents(database_path('sample.json'))), true, flags: JSON_THROW_ON_ERROR) as [$type, $ago, $data]) {
+        $text = preg_replace_callback('/@id:(\d+)/', function ($m) use (&$ids) {
+            return $ids[$m[1]] ??= (string) Str::uuid();
+        }, json_encode($lines, JSON_THROW_ON_ERROR));
+        $text = preg_replace_callback('/@day:(-?\d+)/', fn ($m) => Calc::addDays($today, -(int) $m[1]), $text);
+        foreach (json_decode($text, true, flags: JSON_THROW_ON_ERROR) as [$type, $ago, $data]) {
             $answer = Desk::take(['uuid' => (string) Str::uuid(), 'type' => $type, 'work_date' => Calc::addDays($today, -$ago), 'data' => $data], 'web', null);
             if ($answer['status'] !== 'done') {
                 throw new RuntimeException("The sample does not fit any more: $type, $ago days ago. ".($answer['message'] ?? ''));

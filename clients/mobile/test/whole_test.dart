@@ -106,7 +106,7 @@ void main() {
   testWidgets('T28 when the package has ended the farm is still seen, the reminders go on, and nothing written is lost', (tester) async {
     final server = busyFarm(kinds: ['dairy']), here = await openApp(tester, phone, server);
     server.other['entries'] = (_, _) => FakeServer.no('package_ended', 'প্যাকেজের মেয়াদ শেষ।', 403);
-    here.write('milk.total', {'session': 'am', 'ml': 5000});
+    here.write('milk.record', {'session': 'am', 'total_ml': 5000});
     await tester.runAsync(here.sync);
     await settle(tester);
     expect(here.last, SyncResult.blocked);

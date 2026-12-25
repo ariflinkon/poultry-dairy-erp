@@ -33,3 +33,14 @@ Database-এর copy রেখে code বসান, তারপর Admin → S
 ## ফেরত যাওয়া
 
 Hub-এ প্রোডাক্ট বন্ধ করলেই মেনু ও পাতা সরে যায়; যাঁরা কিনেছেন তাঁদের অ্যাপ চলে। কোডে ফেরত: `git checkout <আগের commit> && sh deploy/install.sh`।
+
+## নিজের কম্পিউটারে
+
+লাগে: PHP 8.3+, Composer, MariaDB, Node 22 (শুধু ওয়েব বদলালে), Flutter 3.50.4 (শুধু ফোনের অ্যাপে)।
+
+1. Database `farm` ও `farm_test`, user `farm`, password `farm-local`।
+2. `composer install && cp .env.example .env`, `.env`-এ `DB_PASSWORD=farm-local` লিখুন, তারপর `php artisan key:generate && php artisan migrate`।
+3. `php artisan serve --port=8123`, তারপর `APP_URL=http://127.0.0.1:8123 php artisan dev:farms`: ব্রয়লার, লেয়ার, ডেইরি ও মিশ্র, চারটি নমুনা খামার এক বছরের বানানো তথ্যসহ, আর মালিক, ম্যানেজার, কর্মী, ডাক্তার, মাঠকর্মী ও হিসাবরক্ষকের প্রবেশের লিঙ্ক। মিনিট দুয়েক লাগে; একটি চাইলে `--only=dairy`। Live-এ এই কমান্ড চলে না।
+4. ফোনের অ্যাপ: `cd clients/mobile && flutter run`। সব পরীক্ষা: `sh tools/check.sh`।
+
+গাইড: [সুপার অ্যাডমিন](guide/admin.md), [খামারি](guide/farmer.pdf), [কর্মী](guide/worker.pdf), [ডাক্তার](guide/vet.pdf), [store-এ তোলা](../store/listing.md)। পর্দা বদলালে `node tools/guides.mjs` চালালে তিনটি এক পাতা নতুন হয়।

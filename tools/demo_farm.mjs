@@ -152,7 +152,7 @@ for (let k = 0; k < 7; k++) {
     if (age && age % 7 === 0) write(from - age, 'batch.weigh', { batch_id: id, weights: Array.from({ length: 10 }, () => Math.round(41 + 9 * age + (weak ? 1.75 : 1.95) * age * age + luck(60))) });
   }
   write(from - 20, 'expense.add', { kind: 'labour', amount_p: 900000, batch_id: id });
-  write(from - 33, 'batch.sell', { batch_id: id, birds: left, weight_g: left * (weak ? 1980 : 2150), price_p: 15500 + luck(20) * 100 });
+  write(from - 33, 'batch.sell', { batch_id: id, birds: left, weight_g: left * (weak ? 1980 : 2150), price_p: (keep ? 18000 : 15500) + luck(20) * 100 });
   write(from - 33, 'batch.close', { batch_id: id });
 }
 write(1, 'batch.signs', { batch_id: sheds[0].batch, signs: { heat: 1 } });
@@ -224,6 +224,12 @@ write(100, 'paper.save', { id: randomUUID(), what: 'licence', name: 'ট্র�
 if (keep) {
   // Visitors see a farm that is kept up.
   write(54, 'loan.pay', { id: loan, amount_p: 5250000, interest_p: 250000, account: 'cash' });
+  // The milk of the year before the cows were written one by one, so that the year is not a dairy without income.
+  for (let ago = 360; ago > 62; ago -= 2) {
+    const ml = 100000 + luck(17) * 1000;
+    write(ago, 'milk.record', { session: 'am', total_ml: ml });
+    write(ago, 'milk.sell', { ml, price_p: 7000 + luck(4) * 100, account: 'bank' });
+  }
   for (let age = 28; age < 226; age += 28) write(226 - age, 'batch.weigh', { batch_id: layers, weights: Array.from({ length: 20 }, () => Math.round(1750 * (1 - Math.exp(-age / 60))) - 40 + luck(80)) });
 }
 waiting.sort((a, b) => b.ago - a.ago);

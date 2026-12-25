@@ -13,6 +13,8 @@ export function FlockLine({ days, standard, earlier = [], name }: { days: FlockD
     const box = useRef<SVGSVGElement>(null);
     const fill = useId();
     const end = Math.max(7, days.at(-1)!.day, ...standard.map((d) => d.day));
+    // Whole weeks, and fewer of them for hens that live long, so that the numbers never touch.
+    const step = 7 * Math.ceil(end / 70);
     // Of the earlier batch only the days that this one can still be compared with.
     const before = earlier.filter((d) => d.day <= end);
     const most = Math.max(...days.map((d) => d.grams), ...standard.map((d) => d.grams), ...before.map((d) => d.grams)) * 1.08;
@@ -48,7 +50,7 @@ export function FlockLine({ days, standard, earlier = [], name }: { days: FlockD
                 {before.length > 1 && <path className="flock-earlier" d={path(before)} />}
                 <path d={`${line}L${x(days.at(-1)!.day)} ${H - low}L${x(days[0].day)} ${H - low}Z`} fill={`url(#${fill})`} />
                 <line className="flock-ground" x1={side} x2={W - side} y1={H - low} y2={H - low} />
-                {Array.from({ length: Math.floor(end / 7) + 1 }, (_, i) => i * 7).map((d) => (
+                {Array.from({ length: Math.floor(end / step) + 1 }, (_, i) => i * step).map((d) => (
                     <g key={d}><line className="flock-ground" x1={x(d)} x2={x(d)} y1={H - low} y2={H - low + 6} /><text x={x(d)} y={H - 6} textAnchor="middle">{Say.number(d)}</text></g>
                 ))}
                 <path className="flock-line" d={line} />

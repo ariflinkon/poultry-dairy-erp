@@ -108,7 +108,7 @@ function Compare({ batches }: { batches: Batch[] }) {
         [tr('মৃত্যুহার', 'Death rate'), (b) => (b.figures.death_x10 == null ? null : `${Say.fixed(b.figures.death_x10, 1)}%`)],
         [tr('গড় ওজন', 'Average weight'), (b) => (b.figures.avg_g ? `${Say.number(b.figures.avg_g)} ${tr('গ্রাম', 'g')}` : null)],
         [tr('১ কেজিতে খাদ্য (FCR)', 'Feed for 1 kg (FCR)'), (b) => (b.figures.fcr_x100 && b.figures.avg_g ? Say.fixed(b.figures.fcr_x100, 2) : null)],
-        ['EPEF', (b) => (b.figures.epef && b.figures.avg_g ? Say.number(b.figures.epef) : null)],
+        ['EPEF', (b) => (b.kind !== 'layer' && b.figures.epef && b.figures.avg_g ? Say.number(b.figures.epef) : null)],
         [tr('মোট খরচ', 'All costs'), (b) => (b.figures.cost_p == null ? null : Say.taka(b.figures.cost_p))],
         [tr('কেজিতে লোকসান ছাড়া দাম', 'Price per kg without a loss'), (b) => (b.figures.no_loss_price_p == null ? null : Say.taka(b.figures.no_loss_price_p))],
         [tr('লেখা বাকি', 'Not written'), (b) => (b.figures.missing_days ? Say.days(b.figures.missing_days) : null)],
@@ -145,7 +145,7 @@ export function BatchPage({ id }: { id: string }) {
         { words: tr('আছে', 'Birds'), value: Say.number(f.left) },
         { words: tr('মরেছে ও বাতিল', 'Died and culled'), value: `${Say.number(f.dead + f.culled)}${f.death_x10 == null ? '' : ` (${Say.fixed(f.death_x10, 1)}%)`}` },
         f.no_loss_price_p != null ? { words: f.avg_on && f.avg_on < s.today ? tr(`কেজিতে এর নিচে বেচলে লোকসান (${Say.date(f.avg_on)}-এর ওজনে)`, `Below this per kg is a loss (weight of ${Say.date(f.avg_on)})`) : tr('কেজিতে এর নিচে বেচলে লোকসান', 'Below this per kg is a loss'), value: Say.taka(f.no_loss_price_p) } : false,
-        f.epef && f.avg_g ? { words: 'EPEF', value: Say.number(f.epef) } : false,
+        b.kind !== 'layer' && f.epef && f.avg_g ? { words: 'EPEF', value: Say.number(f.epef) } : false,
     ].filter((x) => typeof x === 'object');
     return (
         <div className="page">

@@ -15,6 +15,8 @@ permissions:
 env:
   FLUTTER: 3.50.4
   IMAGE: system-images;android-34;default;x86_64
+  # Both tools look here; by themselves they do not agree on a place.
+  ANDROID_AVD_HOME: /home/runner/avd
 
 concurrency:
   group: speed-${{ github.ref }}
@@ -50,6 +52,7 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           tools="$ANDROID_HOME/cmdline-tools/latest/bin"
           yes | "$tools/sdkmanager" --install emulator platform-tools "$IMAGE" > /dev/null
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$tools/avdmanager" create avd -n weak -k "$IMAGE" -d pixel
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           nohup "$ANDROID_HOME/emulator/emulator" -avd weak -memory 2048 -cores 2 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &

@@ -147,7 +147,7 @@ class _LinePainter extends CustomPainter {
 
     final ink = look.onField;
     // Weeks, as quiet marks on the ground.
-    for (var day = 0; day <= end; day += 7) {
+    for (var day = 0, step = 7 * (end / 70).ceil(); day <= end; day += step) {
       final x = spot(day, 0).dx;
       canvas.drawLine(
         Offset(x, floor),

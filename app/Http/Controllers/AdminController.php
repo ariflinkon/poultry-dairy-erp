@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Calc\Calc;
 use App\Farm\Channels;
 use App\Farm\CurrentFarm;
+use App\Farm\Erase;
 use App\Farm\HerdBook;
 use App\Farm\Lists;
 use App\Farm\Weather;
@@ -156,7 +157,7 @@ class AdminController extends Controller
         $end = $a->access['ends_at'] ?? null;
 
         return [
-            'id' => $a->id, 'name' => $a->name, 'owner' => ['name' => $owner->name, 'geckox_id' => $owner->hub_id], 'state' => self::state($a), 'suspended_reason' => $a->suspended_reason, 'delete_requested_at' => null,
+            'id' => $a->id, 'name' => $a->name, 'owner' => ['name' => $owner->name, 'geckox_id' => $owner->hub_id], 'state' => self::state($a), 'suspended_reason' => $a->suspended_reason, 'delete_requested_at' => $a->erase_at?->subDays(Erase::DAYS)->toIso8601String(),
             'plan_name' => $a->access['plan_name'] ?? $a->access['plan'] ?? null, 'license' => $a->access['license'] ?? null, 'ends_at' => $end === null ? null : Carbon::createFromTimestamp($end)->toIso8601String(),
             'kinds' => $farms->pluck('kinds')->flatten()->unique()->values()->all(),
             'usage' => [
