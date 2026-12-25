@@ -272,6 +272,40 @@ test('27 on the web alone: from a cow that is added to the bill of her milk', as
   assert.equal(after.parties.find((p) => p.name === 'নমুনা মিষ্টির দোকান').owes_us_p, 39000);
 });
 
+test('27 on the web alone: from chicks that come to the card of the closed batch', async () => {
+  await go('/farm');
+  await press('লিখুন');
+  await page.locator('#write-menu').getByText('বাচ্চা তোলা', { exact: true }).click();
+  await page.locator('.drawer').getByText('ব্রয়লার', { exact: true }).click();
+  await page.locator('.drawer').getByText('নতুন শেড', { exact: true }).click();
+  await page.getByLabel('শেডের নাম').fill('পরীক্ষার শেড');
+  await page.getByLabel('কোন দিন তোলা').fill(new Date(Date.now() + 6 * 36e5 - 33 * 864e5).toISOString().slice(0, 10));
+  await page.getByLabel('কেনা বাচ্চা').fill('১০০');
+  await page.getByLabel('একটির দাম').fill('50');
+  await page.getByLabel('ব্যাচের নাম').fill('পরীক্ষার ব্যাচ');
+  await send();
+  const id = await batchId('পরীক্ষার ব্যাচ');
+  await go(`/batch/${id}`);
+  await press('আজকের হিসাব');
+  await page.getByLabel('মরেছে').fill('4');
+  await send();
+  await press('ওজন লিখুন');
+  await page.locator('.drawer textarea').fill('1900 1950 1850');
+  await send();
+  await press('বিক্রি');
+  await page.getByLabel('কয়টি').fill('96');
+  await page.getByLabel('মোট ওজন').fill('182.4');
+  await page.getByLabel('১ কেজির দাম').fill('165');
+  await send();
+  await press('রিপোর্ট কার্ড দেখে শেষ করুন');
+  await press('ব্যাচ বন্ধ করুন');
+  await page.locator('.form-foot button').click();
+  await press('হ্যাঁ, বন্ধ করুন');
+  await saved();
+  const { figures } = (await state()).past.find((b) => b.id === id);
+  assert.deepEqual([figures.sold, figures.dead, figures.income_p], [96, 4, 182400 * 165 / 10]);
+});
+
 test('F051 to F053 a heat, a service and a test turn the wheel of a cow', async () => {
   await about('ধলী', 'গরম হয়েছে');
   await page.getByText('অন্যে উঠলে দাঁড়িয়ে থাকে').click();

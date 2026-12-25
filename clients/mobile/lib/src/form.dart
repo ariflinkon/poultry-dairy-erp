@@ -192,33 +192,48 @@ class TextRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final look = Look.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
-      child: TextField(
-        controller: text,
-        onChanged: onChanged,
-        maxLines: lines,
-        minLines: 1,
-        keyboardType: phone ? TextInputType.phone : null,
-        textCapitalization: TextCapitalization.sentences,
-        style: Words.body.copyWith(color: look.ink),
-        decoration: InputDecoration(
-          labelText: title,
-          hintText: hint,
-          labelStyle: Words.body.copyWith(color: look.soft),
-          hintStyle: Words.body.copyWith(color: look.soft),
-          filled: true,
-          fillColor: look.ground,
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-            borderSide: BorderSide(color: look.soft.withValues(alpha: .45)),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-            borderSide: BorderSide(color: look.ink, width: 2),
-          ),
+    // A label inside the field is one line only, so with large letters it stands above it.
+    final above = MediaQuery.textScalerOf(context).scale(10) > 13;
+    final field = TextField(
+      controller: text,
+      onChanged: onChanged,
+      maxLines: lines,
+      minLines: 1,
+      keyboardType: phone ? TextInputType.phone : null,
+      textCapitalization: TextCapitalization.sentences,
+      style: Words.body.copyWith(color: look.ink),
+      decoration: InputDecoration(
+        labelText: above ? null : title,
+        hintText: hint,
+        hintMaxLines: 4,
+        labelStyle: Words.body.copyWith(color: look.soft),
+        hintStyle: Words.body.copyWith(color: look.soft),
+        filled: true,
+        fillColor: look.ground,
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide(color: look.soft.withValues(alpha: .45)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide(color: look.ink, width: 2),
         ),
       ),
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
+      child: above
+          ? MergeSemantics(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 6,
+                children: [
+                  Text(title, style: Words.body.copyWith(color: look.ink)),
+                  field,
+                ],
+              ),
+            )
+          : field,
     );
   }
 }

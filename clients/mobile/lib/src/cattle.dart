@@ -1107,12 +1107,16 @@ class Portraits extends StatelessWidget {
                                   color: look.ground,
                                   border: Border.all(color: look.line, width: 1.4),
                                 ),
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Pic('ui/camera', size: 26, color: look.soft),
-                                    Text(name(part), style: Words.small.copyWith(color: look.soft)),
-                                  ],
+                                child: Center(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Column(
+                                      children: [
+                                        Pic('ui/camera', size: 26, color: look.soft),
+                                        Text(name(part), style: Words.small.copyWith(color: look.soft)),
+                                      ],
+                                    ),
+                                  ),
                                 ),
                               )
                             : FarmPhoto(have[part]!.id, small: true, key: ValueKey(have[part]!.id)),
