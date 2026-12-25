@@ -31,7 +31,7 @@ class FarmsController extends Controller
         $here = app(CurrentFarm::class)->id();
         $today = Calc::dhakaDate(now()->timestamp);
 
-        return response()->json(['farms' => $this->memberships()->map(fn (Membership $m) => ['person' => $m->id, 'name' => Farm::findOrFail($m->farm_id)->name, 'role' => $m->role, 'here' => $m->farm_id === $here]
+        return response()->json(['farms' => $this->memberships()->map(fn (Membership $m) => ['person' => $m->id, 'name' => ($farm = Farm::findOrFail($m->farm_id))->name, 'sample' => $farm->sample !== null, 'role' => $m->role, 'here' => $m->farm_id === $here]
             + app(CurrentFarm::class)->run($m->farm_id, fn () => $this->figures($m, $today)))->values()]);
     }
 

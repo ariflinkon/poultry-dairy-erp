@@ -10,6 +10,8 @@ return [
     'no_room_birds' => 'This farm may keep :most birds at a time. There is room for :room more. When a batch ends you can place the next one.',
     'no_room_cattle' => 'This farm may keep :most animals at a time. There is room for :room more.',
     'no_room_batches' => 'This farm may run :most batch at a time. Close the running one and then place the next.',
+    'sample' => 'This is a sample farm for everybody to look at, so nothing is saved here. In your own farm you can write.',
+    'sample_soon' => 'A sample farm is being made. Press again in a few minutes.',
     'package_ended' => 'The package has ended. You can still see and download everything, but not write.',
     'id_taken' => 'This name or tag is already used. Choose another.',
     'uuid_reused' => 'The same entry came again with other data. Write it anew.',

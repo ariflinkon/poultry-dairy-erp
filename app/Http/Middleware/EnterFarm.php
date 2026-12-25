@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Farm\CurrentFarm;
 use App\Farm\License;
+use App\Farm\Sample;
 use App\Hub\Hub;
 use App\Hub\Phones;
 use App\Models\AccessToken;
@@ -35,7 +36,8 @@ class EnterFarm
             return $this->no('sign_in', 401);
         }
         $this->farm->enter($member);
-        Hub::freshen(Farm::findOrFail($member->farm_id)->account);
+        $farm = Farm::findOrFail($member->farm_id);
+        Hub::freshen($farm->account);
         app()->setLocale($member->user->locale);
         // A vet with a link comes in by the browser, also when the farm itself bought only the phone app.
         $guest = $member->role === 'vet' && $member->ends_at !== null;
@@ -45,6 +47,9 @@ class EnterFarm
         }
         if ($token->client === 'app' && Phones::tooOld($request)) {
             return $this->no('update_needed', 426);
+        }
+        if ($farm->sample === Sample::SHOWN && ! $request->isMethod('GET')) {
+            return $this->no('sample', 403);
         }
         $request->attributes->set('token', $token);
         if (! $token->used_at || $token->used_at->lt(now()->subMinutes(5))) {

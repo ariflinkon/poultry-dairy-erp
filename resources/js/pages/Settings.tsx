@@ -244,7 +244,7 @@ function NameField({ name, onSave }: { name: string; onSave: (name: string) => P
     );
 }
 
-type FarmRow = { person: number; name: string; role: string; here: boolean; birds?: number; batches?: number; day?: { dead: number; milk_ml: number; eggs: number; feed_g: number }; month?: { cost_p: number; income_p: number }; year?: { batches: number; fcr_x100: number | null; death_x10: number | null; profit_p?: number } };
+type FarmRow = { person: number; name: string; sample: boolean; role: string; here: boolean; birds?: number; batches?: number; day?: { dead: number; milk_ml: number; eggs: number; feed_g: number }; month?: { cost_p: number; income_p: number }; year?: { batches: number; fcr_x100: number | null; death_x10: number | null; profit_p?: number } };
 
 /** Several farms of one person, beside each other (F005). */
 export function FarmsPage() {
@@ -257,6 +257,16 @@ export function FarmsPage() {
         setBusy(true);
         try {
             await enterFarm(person);
+        } catch (e) {
+            if (!(e instanceof Trouble)) throw e;
+            tell(e.message);
+            setBusy(false);
+        }
+    };
+    const practise = async () => {
+        setBusy(true);
+        try {
+            await enterFarm((await call<{ person: number }>('POST', 'farms/sample')).person);
         } catch (e) {
             if (!(e instanceof Trouble)) throw e;
             tell(e.message);
@@ -294,6 +304,11 @@ export function FarmsPage() {
                     </div>
                 )}
             </Panel>
+            {s.me.role === 'owner' && farms.got && !list.some((f) => f.sample) && (
+                <Panel title={tr('নমুনা খামারে চর্চা', 'Try things out in a sample farm')} under={tr('বানানো তথ্যে ভরা একটি খামার, যেখানে ইচ্ছামতো লিখে দেখা যায়। পরে এক চাপে মুছে ফেলবেন।', 'A farm full of invented work, where you can write what you like. One press throws it away again.')}>
+                    <div className="buttons"><Button icon="ui/eye" disabled={busy} onClick={() => void practise()}>{tr('নমুনা খামার খুলুন', 'Open a sample farm')}</Button></div>
+                </Panel>
+            )}
         </div>
     );
 }

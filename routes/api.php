@@ -11,6 +11,7 @@ use App\Http\Controllers\HistoryController;
 use App\Http\Controllers\MessagesController;
 use App\Http\Controllers\PapersController;
 use App\Http\Controllers\PeopleController;
+use App\Http\Controllers\SampleController;
 use App\Http\Controllers\SensorsController;
 use App\Http\Controllers\SharesController;
 use App\Http\Controllers\SignInController;
@@ -23,6 +24,7 @@ Route::middleware('throttle:20,1,door')->prefix('v1')->group(function () {
     Route::post('phone/link', [PeopleController::class, 'link']);
     Route::get('phone/people', [PeopleController::class, 'onPhone']);
     Route::post('phone/pin', [PeopleController::class, 'pinSignIn']);
+    Route::post('sample', [SampleController::class, 'key']);
     Route::get('face', [FaceController::class, 'shown']);
 });
 
@@ -55,6 +57,8 @@ Route::prefix('v1')->middleware(['throttle:farm', EnterFarm::class])->group(func
     Route::get('brings', BringController::class);
     Route::get('farms', [FarmsController::class, 'list']);
     Route::post('farms', [FarmsController::class, 'add']);
+    Route::post('farms/sample', [SampleController::class, 'make'])->middleware('throttle:5,10,sample');
+    Route::post('farms/sample/end', [SampleController::class, 'end']);
     Route::post('farms/switch', [FarmsController::class, 'switch']);
     Route::post('people/{id}/pin', [PeopleController::class, 'pin'])->whereNumber('id');
     Route::post('people/link-code', [PeopleController::class, 'linkCode']);

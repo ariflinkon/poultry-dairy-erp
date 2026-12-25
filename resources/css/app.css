@@ -3722,6 +3722,10 @@ progress {
     height: 0.75rem;
     accent-color: var(--yolk);
 }
+/* Not a trouble, only always there. */
+.trouble.sample {
+    border-color: var(--yolk);
+}
 .lessons {
     columns: 24rem;
     column-gap: 2.5rem;

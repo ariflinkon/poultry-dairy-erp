@@ -208,6 +208,43 @@ void main() {
     expect(Today.tasks(here.farm).map((t) => t['task']), contains('report:month'));
   });
 
+  testWidgets('F142 the sample farm opens without an account, keeps nothing, and an own one goes with one press', (tester) async {
+    final server = bookFarm(), asked = <String>[];
+    (server.state['farm'] as Json)['sample'] = 'shown';
+    server.other['sample'] = (_, _) => {'key': 'key'};
+    server.other['farms'] = (_, _) => {'farms': [{'person': 1, 'name': 'খামার', 'sample': false, 'role': 'owner', 'here': true}]};
+    server.other['farms/sample'] = (_, _) {
+      asked.add('make');
+      server.state['farm'] = {...server.state['farm'] as Json, 'sample': 'own'};
+      server.state['me'] = {...server.state['me'] as Json, 'id': 9};
+      return {'person': 1};
+    };
+    server.other['farms/sample/end'] = (_, _) {
+      asked.add('end');
+      server.state['farm'] = {...server.state['farm'] as Json, 'sample': null};
+      server.state['me'] = {...server.state['me'] as Json, 'id': 1};
+      return {'key': 'key'};
+    };
+    final here = await openAppSignedOut(tester, phone, server);
+    await tapOn(tester, 'আগে নমুনা খামার ঘুরে দেখুন');
+    expect((here.stage, here.sample), (Stage.ready, 'shown'));
+    await tapOn(tester, 'আরও');
+    await tapOn(tester, 'নমুনা খামার থেকে বের হন');
+    expect(here.stage, Stage.signIn);
+
+    (server.state['farm'] as Json)['sample'] = null;
+    await tester.runAsync(here.signIn);
+    await settle(tester);
+    await go(tester, const FarmsPage());
+    await tapOn(tester, 'নমুনা খামারে চর্চা করুন');
+    expect(here.sample, 'own');
+    await tapOn(tester, 'আরও');
+    await tapOn(tester, 'নমুনা খামার মুছে ফেলুন');
+    await tapOn(tester, 'মুছে ফেলুন');
+    expect(asked, ['make', 'end']);
+    expect((here.stage, here.sample), (Stage.ready, null));
+  });
+
   testWidgets('F138 F141 F143 a lesson opens beside its form and with the help, and is read aloud', (tester) async {
     final server = bookFarm();
     server.state['lessons'] = [

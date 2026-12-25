@@ -55,16 +55,18 @@ final class License
      */
     public static function room(): array
     {
-        $most = self::access()['entitlements'] ?? [];
-        $farms = Farm::where('account_id', Farm::findOrFail(app(CurrentFarm::class)->id())->account_id)->pluck('id');
+        $here = Farm::findOrFail(app(CurrentFarm::class)->id());
+        // A sample to try things out on takes no place of the package, and has no limit either.
+        $most = $here->sample === null ? self::access()['entitlements'] ?? [] : [];
+        $farms = Farm::whereNull('sample')->where('account_id', $here->account_id)->pluck('id');
         $running = Batch::withoutGlobalScope('farm')->whereIn('farm_id', $farms)->where('state', '!=', 'closed');
-        $here = [
+        $has = [
             'birds' => fn () => (int) LedgerBalance::withoutGlobalScope('farm')->whereIn('farm_id', $farms)->where('ledger', 'birds')->where('account', 'shed')->whereIn('batch_id', (clone $running)->select('id'))->sum('qty'),
             'cattle' => fn () => Animal::withoutGlobalScope('farm')->whereIn('farm_id', $farms)->whereNotIn('state', HerdBook::GONE)->count(),
             'batches' => fn () => $running->count(),
         ];
 
-        return array_map(fn ($what) => isset($most["max_$what"]) ? max(0, $most["max_$what"] - $here[$what]()) : null, ['birds' => 'birds', 'cattle' => 'cattle', 'batches' => 'batches']);
+        return array_map(fn ($what) => isset($most["max_$what"]) ? max(0, $most["max_$what"] - $has[$what]()) : null, ['birds' => 'birds', 'cattle' => 'cattle', 'batches' => 'batches']);
     }
 
     /** @throws Refused */

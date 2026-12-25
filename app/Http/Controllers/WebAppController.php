@@ -22,6 +22,12 @@ class WebAppController extends Controller
             // A vet has no account to sign in with; the farmer gives a new link.
             return response()->view('share-ended', status: 404)->header('Cache-Control', 'no-store, private');
         }
+        // The sample is made anew every night, and its keys go with it.
+        if ($ended && $request->session()->pull('sample')) {
+            $request->session()->forget('farm_token');
+
+            return redirect('/demo');
+        }
         if ($ended) {
             // An old key would send the person around in a circle between here and the sign-in.
             $request->session()->forget(['farm_token', 'hub_id']);

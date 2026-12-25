@@ -1,9 +1,9 @@
 import { StrictMode, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Core, Say, tr } from './core';
-import { csrf, FarmProvider, laying, Trouble, url, useFarm } from './farm';
+import { call, csrf, FarmProvider, laying, Trouble, url, useFarm } from './farm';
 import { useWriting } from './forms';
-import { Button, cx, Empty, Loading, Opening, Pic, useOpen } from './parts';
+import { Ask, Button, cx, Empty, Loading, Opening, Pic, useOpen } from './parts';
 import { CardPage, DeathsPage, KeepPage, ResultsPage } from './pages/Birds';
 import { BookPage } from './pages/Book';
 import { EggsPage, PlansPage } from './pages/Eggs';
@@ -183,11 +183,40 @@ function Shell() {
                             {trouble.code === 'sign_in' ? <a className="button quiet" href={url('login')} target="_blank" rel="noreferrer">{tr('আবার প্রবেশ করুন', 'Sign in again')}</a> : <Button onClick={() => void reload()}>{tr('আবার চেষ্টা', 'Try again')}</Button>}
                         </div>
                     )}
+                    <SampleNote />
                     <Page path={path} />
                 </main>
             </div>
             {drawer}
         </Opening>
+    );
+}
+
+/** Says on every page that nothing here is real (F142), and is the way out. */
+function SampleNote() {
+    const { s } = useFarm();
+    const open = useOpen();
+    if (!s.farm.sample) return null;
+    const own = s.farm.sample === 'own';
+    return (
+        <div className="trouble sample">
+            <Pic name="ui/eye" size={24} />
+            <p>{own ? tr('এটি নমুনা খামার, সব তথ্য বানানো। ইচ্ছামতো লিখে দেখুন, নিজের খামারে কিছু বদলাবে না।', 'This is a sample farm and everything in it is invented. Write what you like, your own farm stays as it is.')
+                : tr('এটি নমুনা খামার, সব তথ্য বানানো। ঘুরে দেখুন, এখানে কিছু সেভ হয় না।', 'This is a sample farm and everything in it is invented. Look around; nothing is saved here.')}</p>
+            {own ? <Button onClick={() => open(<EndSample />)}>{tr('নমুনা মুছুন', 'Throw it away')}</Button> : <a className="button quiet" href={url('login')}>{tr('নিজের খামার খুলুন', 'Open your own farm')}</a>}
+        </div>
+    );
+}
+
+function EndSample() {
+    const open = useOpen();
+    return (
+        <Ask alarm title={tr('নমুনা খামার মুছবেন?', 'Throw the sample farm away?')} yes={tr('মুছে ফেলুন', 'Throw it away')} onClose={() => open(null)}
+            words={tr('এতে যা লিখেছেন তাও যাবে। নিজের খামারের কিছু বদলাবে না।', 'What you wrote in it goes too. Nothing changes in your own farm.')}
+            onYes={async () => {
+                await call('POST', 'farms/sample/end');
+                location.href = url('');
+            }} />
     );
 }
 

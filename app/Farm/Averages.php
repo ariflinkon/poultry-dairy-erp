@@ -23,7 +23,7 @@ final class Averages
     {
         $today = Calc::dhakaDate(now()->timestamp);
         $all = [];
-        foreach (Farm::where('settings->share_figures', true)->pluck('id') as $id) {
+        foreach (Farm::whereNull('sample')->where('settings->share_figures', true)->pluck('id') as $id) {
             foreach (app(CurrentFarm::class)->run($id, fn () => self::own($today)) as $kind => $figures) {
                 foreach ($figures as $figure => $value) {
                     $all[$kind][$figure][] = $value;

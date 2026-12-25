@@ -1,15 +1,21 @@
 // Fills an empty farm of a developer computer with a year of invented work, for looking at pages and for tests in a browser.
 // Run with: node tools/demo_farm.mjs http://127.0.0.1:8123 "$(php artisan dev:farm --client=web)"
-import { randomUUID } from 'node:crypto';
+// The same farm is the sample that visitors look at (F142): node tools/demo_farm.mjs --keep database/sample.json
+// There a day is written as "@day:12", twelve days ago, and an id as "@id:7", and App\Farm\Sample puts real ones in their place.
+import { randomUUID as anyId } from 'node:crypto';
+import { writeFileSync } from 'node:fs';
 
 const [base, key] = process.argv.slice(2);
+const keep = base === '--keep';
 const today = new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10);
-const day = (n) => new Date(Date.parse(today) - n * 864e5).toISOString().slice(0, 10);
+const day = (n) => (keep ? `@day:${n}` : new Date(Date.parse(today) - n * 864e5).toISOString().slice(0, 10));
+let ids = 0;
+const randomUUID = () => (keep ? `@id:${++ids}` : anyId());
 let seed = 7;
 const luck = (n) => (seed = (seed * 48271) % 2147483647) % n;
 
 const waiting = [];
-const write = (ago, type, data) => waiting.push({ uuid: randomUUID(), type, work_date: day(ago), data });
+const write = (ago, type, data) => waiting.push({ uuid: anyId(), type, work_date: day(ago), data, ago });
 const [starter, grower, bran] = [randomUUID(), randomUUID(), randomUUID()];
 const sheds = [
   { id: randomUUID(), batch: randomUUID(), name: 'শেড ১', kind: 'broiler', birds: 2000, age: 27, daily: 62, place: { x: 40, y: 40, w: 440, h: 240 } },
@@ -184,7 +190,8 @@ write(8, 'statement.save', { id: randomUUID(), party_id: feedDealer, lines: [{ o
 write(9, 'eggs.out', { batch_id: layers, grade: 'good', pieces: 500, way: 'sold', price_p: 1040000, paid_p: 200000, party_id: shop });
 for (const id of [house1, house2]) write(30, 'customer.save', { id: randomUUID(), party_id: id, am_ml: id === house1 ? 2000 : 1000, pm_ml: 1000, price_p: 8000 });
 write(1, 'milk.round', { session: 'am', lines: [{ party_id: house1, ml: 2000, price_p: 8000 }, { party_id: house2, ml: 1000, price_p: 8000 }] });
-write(150, 'loan.save', { id: randomUUID(), party_id: lender, amount_p: 20000000, account: 'cash', dues: [60, 0, -28, -88].map((n) => ({ on: day(n - 5), p: 5250000 })) });
+const loan = randomUUID();
+write(150, 'loan.save', { id: loan, party_id: lender, amount_p: 20000000, account: 'cash', dues: [60, 0, -28, -88].map((n) => ({ on: day(n - 5), p: 5250000 })) });
 write(400, 'machine.save', { id: randomUUID(), what: 'machine', name: 'জেনারেটর', price_p: 8500000, months: 60, end_p: 1000000, account: 'cash' });
 const healed = randomUUID();
 write(6, 'treatment.save', { id: healed, animal_id: cows[0].id, medicine: 'নমুনা ওষুধ ক', reason: 'ওলান শক্ত', dose: 'ডাক্তারের কথামতো', advised_by: 'নমুনা ডাক্তার', antibiotic: true, starts_on: day(6), last_dose_on: day(2), meat_days: 20, milk_days: 5, period_source: example, item_id: drug, used: 50 });
@@ -214,7 +221,17 @@ write(300, 'paper.save', { id: randomUUID(), what: 'registration', name: 'খা
 write(100, 'paper.save', { id: randomUUID(), what: 'licence', name: 'ট্রেড লাইসেন্স', number: 'নমুনা-১২', office: 'ইউনিয়ন পরিষদ', until: day(-190) });
 
 // In the order in which they happened.
-waiting.sort((a, b) => a.work_date.localeCompare(b.work_date));
+if (keep) {
+  // Visitors see a farm that is kept up.
+  write(54, 'loan.pay', { id: loan, amount_p: 5250000, interest_p: 250000, account: 'cash' });
+  for (let age = 28; age < 226; age += 28) write(226 - age, 'batch.weigh', { batch_id: layers, weights: Array.from({ length: 20 }, () => Math.round(1750 * (1 - Math.exp(-age / 60))) - 40 + luck(80)) });
+}
+waiting.sort((a, b) => b.ago - a.ago);
+waiting.forEach((w) => delete w.ago);
+if (keep) {
+  writeFileSync(key, `[\n${waiting.map((w) => JSON.stringify([w.type, Number(w.work_date.slice(5)), w.data])).join(',\n')}\n]\n`);
+  process.exit();
+}
 
 // The key of the web stands in the session, so this signs in like a browser.
 const entered = await fetch(`${base}/dev/enter?key=${key}`, { redirect: 'manual' });

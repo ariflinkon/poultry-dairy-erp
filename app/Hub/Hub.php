@@ -81,11 +81,13 @@ final class Hub
     public static function freshen(Account $account): void
     {
         $old = $account->access_stale || ! $account->access_at || $account->access_at->lt(now()->subMinutes(config('hub.access_minutes')));
-        if (! $old || ! self::ready() || ! Cache::add("access:{$account->id}", 1, 60)) {
+        // Nobody at geckox.net owns the farm that is shown to everybody.
+        $owner = $old ? User::whereKey($account->owner_id)->value('hub_id') : null;
+        if ($owner === null || ! self::ready() || ! Cache::add("access:{$account->id}", 1, 60)) {
             return;
         }
         try {
-            $answer = self::call('access', ['user' => User::whereKey($account->owner_id)->value('hub_id')], 3);
+            $answer = self::call('access', ['user' => $owner], 3);
             self::keepAccess($account, $answer['access'] ?? null);
             Phones::catchUp($account);
         } catch (Throwable $e) {

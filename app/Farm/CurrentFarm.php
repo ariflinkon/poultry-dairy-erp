@@ -29,6 +29,18 @@ final class CurrentFarm
         }
     }
 
+    /** For work in the name of somebody else than who is signed in, or before anybody is. */
+    public function as(Membership $membership, callable $work): mixed
+    {
+        $before = [$this->membership, $this->farmId];
+        $this->enter($membership);
+        try {
+            return $work();
+        } finally {
+            [$this->membership, $this->farmId] = $before;
+        }
+    }
+
     public function leave(): void
     {
         $this->membership = $this->farmId = null;

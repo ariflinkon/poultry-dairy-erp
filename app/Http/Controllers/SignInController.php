@@ -102,6 +102,7 @@ class SignInController extends Controller
     private function member(User $user): ?Membership
     {
         return Membership::withoutGlobalScope('farm')->where('user_id', $user->id)
-            ->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>', now()))->orderByRaw("role = 'owner' DESC")->orderBy('id')->first();
+            ->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>', now()))
+            ->orderByRaw("(SELECT sample FROM farms WHERE farms.id = memberships.farm_id) IS NOT NULL, role = 'owner' DESC")->orderBy('id')->first();
     }
 }

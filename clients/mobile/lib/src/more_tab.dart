@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:farm_core/farm_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -36,6 +38,17 @@ class MoreTab extends StatelessWidget {
       icon: 'ui/user-circle',
       dairy: here.cattle && !here.birds,
       children: [
+        if (here.sample != null)
+          Line(
+            icon: 'ui/eye',
+            title: here.sample == 'own'
+                ? tr('নমুনা খামার মুছে ফেলুন', 'Throw the sample farm away')
+                : tr('নমুনা খামার থেকে বের হন', 'Leave the sample farm'),
+            under: here.sample == 'own'
+                ? tr('সব নমুনা তথ্য যাবে, নিজের খামার খুলবে', 'All of it goes, and your own farm opens')
+                : tr('এখানে যা লেখেন তা জমা থাকে না', 'What you write here is not kept'),
+            onTap: () => here.sample == 'own' ? _throwAway(context) : unawaited(here.leave()),
+          ),
         if (waiting > 0)
           Line(
             icon: 'ui/question',
@@ -204,6 +217,27 @@ class MoreTab extends StatelessWidget {
     );
   }
 
+  Future<void> _throwAway(BuildContext context) async {
+    final here = Here.read(context);
+    final yes = await sure(
+      context,
+      title: tr('নমুনা খামার মুছবেন?', 'Throw the sample farm away?'),
+      words: tr(
+        'এতে যা লিখেছেন তাও যাবে। নিজের খামারের কিছু বদলাবে না।',
+        'What you wrote in it goes too. Nothing changes in your own farm.',
+      ),
+      yes: tr('মুছে ফেলুন', 'Throw it away'),
+      no: tr('থাক', 'Keep it'),
+      alarm: true,
+    );
+    if (!yes) return;
+    try {
+      await here.endSample();
+    } on ApiError catch (e) {
+      if (context.mounted) tell(context, wrong(e));
+    }
+  }
+
   Future<void> _leave(BuildContext context) async {
     final here = Here.read(context),
         linked = await here.phone.secret('linked') != null,
@@ -255,6 +289,19 @@ class FarmsPage extends StatelessWidget {
           load: (api) async => ((await api.get('farms'))['farms'] as List).cast<Json>(),
           build: (context, farms, _) => Column(
             children: [
+              if (owner && !farms.any((f) => f['sample'] == true))
+                Line(
+                  icon: 'ui/eye',
+                  title: tr('নমুনা খামারে চর্চা করুন', 'Try things out in a sample farm'),
+                  under: tr('বানানো তথ্যে ভরা, পরে এক চাপে মুছবেন', 'Full of invented work; one press throws it away'),
+                  onTap: () async {
+                    try {
+                      await here.trySample();
+                    } on ApiError catch (e) {
+                      if (context.mounted) tell(context, wrong(e));
+                    }
+                  },
+                ),
               for (final f in farms)
                 InkWell(
                   onTap: f['here'] == true

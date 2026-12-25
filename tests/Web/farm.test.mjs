@@ -519,6 +519,26 @@ test('F130 F131 F140 a report comes as PDF and as Excel for the chosen days, and
   assert.match(await page.locator('.band').innerText(), /১ [^–]+ – [২৩]/);
 });
 
+test('F142 anybody looks around in the sample farm, and an owner tries things out in one of their own', { timeout: 300_000 }, async () => {
+  execFileSync('php', ['artisan', 'farm:sample', '--missing'], { stdio: 'ignore' });
+  const visitor = await browser.newContext();
+  const seen = await visitor.newPage();
+  await seen.goto(`${base}/demo`);
+  await seen.getByText('ঘুরে দেখুন, এখানে কিছু সেভ হয় না।').waitFor();
+  const answer = await seen.evaluate(async () => (await fetch('/api/v1/entries', { method: 'POST', headers: { Accept: 'application/json' } })).status);
+  assert.ok(answer >= 400);
+  await visitor.close();
+
+  await go('/farms');
+  await press('নমুনা খামার খুলুন');
+  await page.getByText('নিজের খামারে কিছু বদলাবে না।').waitFor();
+  await press('নমুনা মুছুন');
+  await page.locator('dialog').getByRole('button', { name: 'মুছে ফেলুন' }).click();
+  await page.locator('.sample').waitFor({ state: 'detached' });
+  await go('/farms');
+  await page.getByRole('button', { name: 'নমুনা খামার খুলুন' }).waitFor();
+});
+
 test('F138 F141 F143 a lesson stands beside its form, on its own page and with the help', async () => {
   await go('/learn');
   const rules = page.locator('.taught', { hasText: 'কর্মীর সুরক্ষা' });

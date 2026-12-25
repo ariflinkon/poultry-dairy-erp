@@ -3,6 +3,7 @@
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\FaceController;
 use App\Http\Controllers\HubController;
+use App\Http\Controllers\SampleController;
 use App\Http\Controllers\SharesController;
 use App\Http\Controllers\SignInController;
 use App\Http\Controllers\VetLinkController;
@@ -43,6 +44,9 @@ Route::middleware(['throttle:30,1,shown', PageHeaders::class])->group(function (
     Route::get('d/{secret}', [VetLinkController::class, 'page'])->where('secret', '[A-Za-z0-9]{40}');
     Route::post('d/{secret}', [VetLinkController::class, 'enter'])->where('secret', '[A-Za-z0-9]{40}');
 });
+
+// The sample farm, for looking around without an account (F142).
+Route::get('demo', [SampleController::class, 'enter'])->middleware('throttle:30,1,door');
 
 // On a developer's computer there is no geckox.net to sign in at: `php artisan dev:farm --client=web` prints a key for here.
 if (app()->environment('local')) {

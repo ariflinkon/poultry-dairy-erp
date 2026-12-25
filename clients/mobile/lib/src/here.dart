@@ -241,6 +241,20 @@ class Here extends ChangeNotifier with WidgetsBindingObserver {
     await _enter(answer['key'] as String);
   }
 
+  /// The invented farm for everybody to look at (F142). What is written there stays on this phone and goes when they leave.
+  Future<void> look() async =>
+      _enter((await Api(address, '', client: web, app: appIs).post('sample', const {}))['key'] as String);
+
+  /// `shown` for that farm, `own` for one to try things out on, null for a real one.
+  String? get sample => (farm['farm'] as Json)['sample'] as String?;
+
+  /// Throws away the farm that was for trying things out, and goes back to the real one.
+  Future<void> endSample() async {
+    final key = (await api.post('farms/sample/end', const {}))['key'] as String;
+    await _forget(wipe: true);
+    await _enter(key);
+  }
+
   // ---- a phone of the farm, for the workers
 
   List<Person> people = [];
@@ -369,6 +383,8 @@ class Here extends ChangeNotifier with WidgetsBindingObserver {
     stage = await phone.secret('linked') == null ? Stage.signIn : Stage.people;
     notifyListeners();
   }
+
+  Future<void> trySample() async => goToFarm((await api.post('farms/sample', const {}))['person'] as int);
 
   Future<void> goToFarm(int person) async =>
       _enter((await api.post('farms/switch', {'person': person}))['key'] as String);

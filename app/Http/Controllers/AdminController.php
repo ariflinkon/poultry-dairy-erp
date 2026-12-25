@@ -74,28 +74,29 @@ class AdminController extends Controller
 
     private function overview(): array
     {
-        $accounts = Account::all();
+        $accounts = Account::real()->get();
+        $samples = Farm::whereNotNull('sample')->pluck('id');
         $used = $this->lastUse();
         $states = array_fill_keys(['trial', 'active', 'grace', 'read_only', 'suspended'], 0);
         foreach ($accounts as $a) {
             $states[self::state($a)]++;
         }
-        $quiet = Farm::pluck('account_id', 'id')->groupBy(fn ($account) => $account, preserveKeys: true)->filter(fn ($farms) => max([0, ...$farms->keys()->map(fn ($id) => strtotime($used[$id] ?? '1970-01-01'))]) < now()->subDays(self::QUIET_DAYS)->timestamp);
+        $quiet = Farm::whereNull('sample')->pluck('account_id', 'id')->groupBy(fn ($account) => $account, preserveKeys: true)->filter(fn ($farms) => max([0, ...$farms->keys()->map(fn ($id) => strtotime($used[$id] ?? '1970-01-01'))]) < now()->subDays(self::QUIET_DAYS)->timestamp);
         $living = $quiet->keys()->intersect($accounts->filter(fn ($a) => in_array(self::state($a), ['trial', 'active', 'grace'], true))->pluck('id'))->count();
         // Of those whose first trial is over: how many have bought.
         $was = $accounts->filter(fn ($a) => $a->created_at->lt(now()->subDays(14)));
         $bought = $was->filter(fn ($a) => $a->access !== null && ! ($a->access['trial'] ?? false));
-        $entries = fn (int $hours) => DB::table('operations')->where('received_at', '>', now()->subHours($hours))->count();
-        $refused = DB::table('operations')->where('received_at', '>', now()->subDays(7))->where('status', 'refused')->count();
+        $entries = fn (int $hours) => DB::table('operations')->whereNotIn('farm_id', $samples)->where('received_at', '>', now()->subHours($hours))->count();
+        $refused = DB::table('operations')->whereNotIn('farm_id', $samples)->where('received_at', '>', now()->subDays(7))->where('status', 'refused')->count();
         $jobs = DB::table('failed_jobs')->count();
         $ran = Cache::get('scheduler-ran');
         $waiting = ReferenceList::whereNull('approved_at')->whereNull('approved_by')->count();
-        $daily = DB::table('operations')->where('received_at', '>', now()->subDays(14))->selectRaw('DATE(CONVERT_TZ(received_at, "+00:00", "+06:00")) d, COUNT(*) n, COUNT(DISTINCT farm_id) f, SUM(status = "refused") r')->groupBy('d')->orderByDesc('d')->get();
+        $daily = DB::table('operations')->whereNotIn('farm_id', $samples)->where('received_at', '>', now()->subDays(14))->selectRaw('DATE(CONVERT_TZ(received_at, "+00:00", "+06:00")) d, COUNT(*) n, COUNT(DISTINCT farm_id) f, SUM(status = "refused") r')->groupBy('d')->orderByDesc('d')->get();
 
         return [
             'states' => $states,
             'facts' => [
-                ['Farms', number_format(Farm::count()), $accounts->count().' customers', null],
+                ['Farms', number_format(Farm::whereNull('sample')->count()), $accounts->count().' customers', null],
                 ['Quiet for '.self::QUIET_DAYS.' days', number_format($living), 'with a running package or trial', $living > 0 ? 'warning' : null],
                 ['From trial to package', $was->isEmpty() ? 'none yet' : round($bought->count() / $was->count() * 100).'%', $bought->count().' of '.$was->count().' who came more than 14 days ago', null],
                 ['Running batches', number_format(DB::table('batches')->where('state', '!=', 'closed')->count()), 'and '.number_format(DB::table('animals')->whereNotIn('state', HerdBook::GONE)->count()).' animals', null],
@@ -136,7 +137,7 @@ class AdminController extends Controller
     private function customers(Request $request): array
     {
         $d = $request->validate(['search' => 'nullable|string|max:80', 'state' => 'nullable|string', 'page' => 'nullable|integer|min:1', 'per_page' => 'nullable|integer|between:1,100']);
-        $all = Account::when($d['search'] ?? null, fn ($q, $s) => $q->where(fn ($q) => $q->where('name', 'like', '%'.addcslashes($s, '%_\\').'%')->orWhereIn('owner_id', DB::table('users')->where('name', 'like', '%'.addcslashes($s, '%_\\').'%')->select('id'))))
+        $all = Account::real()->when($d['search'] ?? null, fn ($q, $s) => $q->where(fn ($q) => $q->where('name', 'like', '%'.addcslashes($s, '%_\\').'%')->orWhereIn('owner_id', DB::table('users')->where('name', 'like', '%'.addcslashes($s, '%_\\').'%')->select('id'))))
             ->orderByDesc('id')->get()->filter(fn ($a) => ! isset($d['state']) || self::state($a) === $d['state'])->values();
         $each = $d['per_page'] ?? 25;
         $page = new LengthAwarePaginator($all->forPage($d['page'] ?? 1, $each)->values(), $all->count(), $each, $d['page'] ?? 1);
@@ -237,7 +238,7 @@ class AdminController extends Controller
 
     private function channels(): array
     {
-        $by = array_count_values(array_filter(Account::all()->map(fn ($a) => Channels::plan($a->access))->all()));
+        $by = array_count_values(array_filter(Account::real()->get()->map(fn ($a) => Channels::plan($a->access))->all()));
 
         return ['plans' => Channels::PLANS, 'agencies' => array_map(fn ($p) => $by[$p] ?? 0, array_combine(Channels::PLANS, Channels::PLANS)), 'channels' => Channels::all(), 'carriers' => Channels::carriers()];
     }

@@ -486,7 +486,12 @@ class SyncLine extends StatelessWidget {
     return Semantics(
       liveRegion: true,
       child: InkWell(
-        onTap: here.last == SyncResult.signedOut ? here.signInAgain : () => unawaited(here.sync()),
+        onTap: switch (here.last) {
+          // Yesterday's sample farm is gone; there is nothing to sign in to again.
+          SyncResult.signedOut when here.sample == 'shown' => () => unawaited(here.leave()),
+          SyncResult.signedOut => here.signInAgain,
+          _ => () => unawaited(here.sync()),
+        },
         child: Container(
           constraints: const BoxConstraints(minHeight: 48),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),

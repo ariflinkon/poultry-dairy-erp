@@ -149,6 +149,12 @@ class _SignInPageState extends State<SignInPage> {
                                     ),
                               icon: 'ui/qr-code',
                             ),
+                            const SizedBox(height: 10),
+                            Quiet(
+                              tr('আগে নমুনা খামার ঘুরে দেখুন', 'Look around in a sample farm first'),
+                              _busy ? null : () => _do(here.look),
+                              icon: 'ui/eye',
+                            ),
                           ],
                         ),
                       ),

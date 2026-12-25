@@ -55,7 +55,7 @@ final class Around
     public static function farmers(string $district, string $today): array
     {
         return Cache::remember("farmers:$today:".sha1($district), 3600, function () use ($district, $today) {
-            $farms = Farm::where('district', $district)->where('settings->share_prices', true)->pluck('id');
+            $farms = Farm::whereNull('sample')->where('district', $district)->where('settings->share_prices', true)->pluck('id');
             // The only place that reads over several farms: prices alone, and only of farms that joined.
             $sales = DB::table('operations')->whereIn('farm_id', $farms)->whereIn('type', ['batch.sell', 'eggs.out', 'milk.sell'])->where('status', 'done')
                 ->where('work_date', '>', Calc::addDays($today, -self::DAYS))->get(['farm_id', 'type', 'data']);
